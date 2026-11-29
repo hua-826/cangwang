@@ -1,0 +1,19 @@
+{
+  "name": "参悟 · 私人水墨术数研习终端",
+  "short_name": "参悟",
+  "description": "手机优先的传统术数古籍阅读、六爻八字排盘、定向演习与随身 AI 教练应用",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F4F2EC",
+  "theme_color": "#F4F2EC",
+  "icons": [
+    {
+      "src": "./icon.png.JPG",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any maskable"
+    }
+  ]
+}

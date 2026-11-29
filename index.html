@@ -5,11 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-<meta name="apple-mobile-web-app-title" content="藏往" />
+<meta name="apple-mobile-web-app-title" content="参悟" />
 <meta name="theme-color" id="metaThemeColor" content="#F4F2EC" />
-<link rel="apple-touch-icon" sizes="512x512" href="./icon.png.JPG?v=10" />
-<link rel="icon" type="image/jpeg" href="./icon.png.JPG?v=10" />
-<title>藏往 · 水墨术数研习终端 V10</title>
+<link rel="manifest" href="./manifest.json?v=17" />
+<link rel="apple-touch-icon" sizes="512x512" href="./icon.png.JPG?v=17" />
+<link rel="icon" type="image/jpeg" href="./icon.png.JPG?v=17" />
+<title>参悟 · 水墨术数研习终端</title>
 <script src="https://cdn.jsdelivr.net/npm/lunar-javascript@1.6.12/lunar.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js" defer></script>
 <style>
@@ -59,13 +60,14 @@
   --btn-bg: #ECF0F0; --dock-bg: rgba(255, 255, 255, 0.94);
 }
 [data-theme="night"] {
+  color-scheme: dark;
   --bg: #111312; --surface: #1A1D1C; --surface-2: #242826;
-  --border: rgba(244, 240, 232, 0.085);
-  --text: #ECE9E0; --text-2: #9FA39C; --text-3: #6C706A;
+  --border: rgba(244, 240, 232, 0.10);
+  --text: #ECE9E0; --text-2: #A6AAA3; --text-3: #757973;
   --primary: #E6E1D5; --primary-fg: #141615;
-  --accent: #9BB8B0; --accent-soft: rgba(155, 184, 176, 0.15);
-  --seal: #D95B4A; --seal-soft: rgba(217, 91, 74, 0.16);
-  --btn-bg: #242826; --btn-fg: #E6E1D5;
+  --accent: #9BB8B0; --accent-soft: rgba(155, 184, 176, 0.16);
+  --seal: #D95B4A; --seal-soft: rgba(217, 91, 74, 0.18);
+  --btn-bg: #262B29; --btn-fg: #ECE9E0;
   --dock-bg: rgba(26, 29, 28, 0.94);
   --shadow-sm: 0 4px 18px rgba(0, 0, 0, 0.36);
   --shadow-md: 0 14px 36px rgba(0, 0, 0, 0.58);
@@ -75,11 +77,11 @@
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 
 html, body {
-  margin: 0; padding: 0; width: 100%; height: 100%;
+  margin: 0; padding: 0; width: 100%; max-width: 100vw; height: 100%;
   background: var(--bg); color: var(--text);
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", "Hiragino Sans GB", sans-serif;
   font-size: 15.5px; -webkit-font-smoothing: antialiased;
-  overflow: hidden;
+  overflow: hidden; overflow-x: hidden;
   transition: background 0.35s var(--ease), color 0.25s var(--ease);
 }
 button, input, textarea, select { font-family: inherit; color: inherit; outline: none; }
@@ -106,7 +108,7 @@ button:active { transform: scale(0.96); }
 .header-row { display: flex; align-items: center; justify-content: space-between; height: 42px; gap: 6px; }
 .header-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .brand-wrap { display: inline-flex; align-items: center; gap: 7px; }
-.brand-name { font-family: "Songti SC", "STSong", "Noto Serif SC", Georgia, serif; font-size: 23px; font-weight: 700; letter-spacing: 0.08em; }
+.brand-name { font-family: "Songti SC", "STSong", "Noto Serif SC", Georgia, serif; font-size: 22px; font-weight: 700; letter-spacing: 0.06em; white-space: nowrap; flex-shrink: 0; }
 .brand-seal { width: 7px; height: 7px; border-radius: 50%; background: var(--seal); box-shadow: 0 0 8px var(--seal-soft); flex-shrink: 0; }
 .brand-sub { font-size: 12.5px; color: var(--text-3); font-weight: 500; white-space: nowrap; }
 .overlay-title { font-family: "Songti SC", "STSong", serif; font-size: 17.5px; font-weight: 700; letter-spacing: 0.03em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -132,16 +134,19 @@ button:active { transform: scale(0.96); }
 .pill-mini.xs { padding: 3.5px 9px; font-size: 11.5px; }
 
 /* 侧边抽屉 */
-.drawer-backdrop { position: fixed; inset: 0; background: rgba(16, 18, 16, 0.34); backdrop-filter: blur(5px); z-index: 90; opacity: 0; pointer-events: none; transition: opacity 0.25s var(--ease); }
-.drawer-backdrop.open { opacity: 1; pointer-events: auto; }
+.drawer-backdrop { position: fixed; inset: 0; background: rgba(16, 18, 16, 0.34); backdrop-filter: blur(5px); z-index: 90; display: none; }
+.drawer-backdrop.open { display: block; animation: fadeInMask 0.2s var(--ease); }
 .side-drawer {
   position: fixed; top: 0; bottom: 0; left: 0; width: 288px; max-width: 83vw;
   background: var(--surface); z-index: 95; padding: calc(var(--safe-top) + 22px) 18px calc(var(--safe-bottom) + 24px);
   box-shadow: 16px 0 42px rgba(0, 0, 0, 0.14);
-  transform: translateX(-105%); transition: transform 0.3s var(--ease);
-  display: flex; flex-direction: column; overflow-y: auto;
+  display: none; flex-direction: column; overflow-y: auto;
 }
-.side-drawer.open { transform: translateX(0); }
+.side-drawer.open { display: flex; animation: drawerSlideIn 0.26s var(--ease); }
+@keyframes fadeInMask { from { opacity: 0; } to { opacity: 1; } }
+@keyframes drawerSlideIn { from { transform: translateX(-100%); } to { transform: translateX(0); } }
+@keyframes overlaySlideIn { from { transform: translateX(28px); opacity: 0.2; } to { transform: translateX(0); opacity: 1; } }
+@keyframes sheetSlideUp { from { transform: translateY(36px); opacity: 0.4; } to { transform: translateY(0); opacity: 1; } }
 .drawer-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; padding-bottom: 14px; border-bottom: 1px solid var(--border); }
 .drawer-mark { width: 42px; height: 42px; border-radius: 13px; background: var(--bg); border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; }
 .drawer-brand { font-family: "Songti SC", "STSong", serif; font-size: 21px; font-weight: 700; letter-spacing: 0.08em; }
@@ -158,8 +163,8 @@ button:active { transform: scale(0.96); }
 
 /* 主视图与滚动区 */
 .views-wrap { position: relative; flex: 1; overflow: hidden; z-index: 2; }
-.view-page { position: absolute; inset: 0; display: flex; flex-direction: column; opacity: 0; pointer-events: none; transform: translateY(5px); transition: opacity 0.22s var(--ease), transform 0.24s var(--ease); }
-.view-page.active { opacity: 1; pointer-events: auto; transform: translateY(0); }
+.view-page { position: absolute; inset: 0; display: none; flex-direction: column; }
+.view-page.active { display: flex; }
 .scroll-area { flex: 1; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; padding: 6px 18px calc(var(--dock-space) + var(--safe-bottom) + 22px); }
 .scroll-area::-webkit-scrollbar { display: none; }
 
@@ -186,7 +191,8 @@ button:active { transform: scale(0.96); }
 .chip.accent { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
 .chip.seal { background: var(--seal-soft); color: var(--seal); font-weight: 600; }
 .btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 13px 18px; border-radius: 15px; background: var(--primary); color: var(--primary-fg); font-size: 15px; font-weight: 600; box-shadow: 0 6px 18px rgba(20, 22, 20, 0.14); }
-.btn-secondary { display: inline-flex; align-items: center; justify-content: center; gap: 5px; padding: 9.5px 13px; border-radius: 13px; background: var(--btn-bg); color: var(--btn-fg); font-size: 13.5px; font-weight: 500; }
+.btn-secondary { display: inline-flex; align-items: center; justify-content: center; gap: 5px; padding: 9.5px 13px; border-radius: 13px; background: var(--btn-bg); color: var(--btn-fg); border: 1px solid var(--border); font-size: 13.5px; font-weight: 500; }
+.btn-secondary.active, .btn-secondary.accent { background: var(--primary); color: var(--primary-fg); border-color: transparent; font-weight: 600; }
 .empty-box { text-align: center; padding: 36px 20px; color: var(--text-3); }
 .empty-box p { margin: 10px 0 16px; font-size: 14px; line-height: 1.72; }
 
@@ -251,8 +257,9 @@ button:active { transform: scale(0.96); }
 
 /* 盘头四行版式与六爻无换行排版 */
 .case-header-grid { display: flex; flex-direction: column; gap: 6px; font-size: 13.5px; color: var(--text-2); line-height: 1.55; padding-bottom: 8px; border-bottom: 1px dashed var(--border); }
-.case-header-row { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.case-header-row { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; }
 .case-header-row strong { color: var(--text); font-weight: 600; }
+.case-time-nowrap { white-space: nowrap; }
 .gz-banner { background: var(--primary); color: var(--primary-fg); text-align: center; padding: 10px 12px; border-radius: 14px; font-size: 14px; font-weight: 600; letter-spacing: 0.04em; margin: 10px 0; }
 
 .ly-row {
@@ -263,6 +270,12 @@ button:active { transform: scale(0.96); }
 @keyframes yaoReveal { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
 .ly-row:last-child { border-bottom: none; }
 .ly-row.yongshen { background: var(--accent-soft); border-radius: 10px; }
+.ly-row.focus-dim { opacity: 0.46; }
+.ly-row.focus-yuan { background: rgba(58, 125, 92, 0.11); border-radius: 10px; }
+.ly-row.focus-ji { background: var(--seal-soft); border-radius: 10px; }
+.ly-row.focus-rel { background: rgba(156, 114, 58, 0.12); border-radius: 10px; }
+.ly-focus-bar { margin-top: 8px; padding: 9px 11px; border-radius: 12px; background: var(--accent-soft); color: var(--accent); font-size: 12.5px; line-height: 1.62; }
+.term-hl { border-bottom: 1.2px dotted var(--accent); cursor: pointer; padding-bottom: 1px; }
 .ly-main-cell, .ly-bian-cell { display: flex; align-items: center; gap: 3px; white-space: nowrap; overflow: hidden; }
 .yao-svg { width: 30px; height: 8px; display: inline-flex; justify-content: space-between; flex-shrink: 0; }
 .yao-svg.yang { background: var(--text); border-radius: 2px; }
@@ -273,6 +286,8 @@ button:active { transform: scale(0.96); }
 .yao-badge.ying { color: var(--text-2); background: var(--surface-2); }
 .yao-badge.kong { color: var(--accent); border: 1px solid var(--accent); background: transparent; }
 .yao-badge.ys { color: #FAF8F3; background: var(--accent); }
+.yao-badge.yuan { color: #FAF8F3; background: var(--wx-wood); }
+.yao-badge.ji { color: #FAF8F3; background: var(--seal); }
 .wx-木 { color: var(--wx-wood); } .wx-火 { color: var(--wx-fire); } .wx-土 { color: var(--wx-earth); } .wx-金 { color: var(--wx-metal); } .wx-水 { color: var(--wx-water); }
 
 .exam-tag-btn { padding: 2px 6.5px; border-radius: 6px; background: var(--bg); color: var(--text-2); font-size: 11px; border: 1px solid var(--border); }
@@ -280,8 +295,13 @@ button:active { transform: scale(0.96); }
 .exam-tag-btn.rel { color: var(--accent); background: var(--accent-soft); border-color: transparent; font-weight: 600; }
 .ruler-insight-bar { margin-top: 10px; padding: 9px 12px; border-radius: 12px; background: var(--accent-soft); color: var(--accent); font-size: 12.5px; line-height: 1.65; }
 
-/* 专业三页签八字细盘 */
-.bz-tab-bar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 12px; }
+/* 专业四页签八字细盘（含格局喜忌、27神煞点查与流月7柱联动） */
+.bz-tab-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-bottom: 12px; }
+.bz-shensha-btn { display: inline-block; padding: 1.5px 4.5px; margin: 1.5px 1px; border-radius: 6px; background: var(--bg); border: 1px solid var(--border); font-size: 10.5px; color: var(--text-2); line-height: 1.35; }
+.bz-tag-pill { display: inline-flex; align-items: center; padding: 3px 8px; margin: 2px 3px 2px 0; border-radius: 999px; background: var(--surface); border: 1px solid var(--border); font-size: 12px; color: var(--text-2); }
+.bz-dm-col { background: var(--accent-soft); }
+.bz-pattern-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin: 10px 0; }
+.bz-pattern-cell { padding: 9px 7px; border-radius: 13px; background: var(--bg); text-align: center; border: 1px solid var(--border); }
 .bz-info-table { display: flex; flex-direction: column; gap: 7px; font-size: 13px; }
 .bz-info-row { display: flex; justify-content: space-between; gap: 10px; padding-bottom: 7px; border-bottom: 1px dashed var(--border); }
 .bz-info-row:last-child { border-bottom: none; padding-bottom: 0; }
@@ -298,13 +318,49 @@ button:active { transform: scale(0.96); }
 .wx-season-bar span { padding: 6px 2px; }
 .party-bar { height: 10px; border-radius: 999px; background: var(--surface-2); overflow: hidden; display: flex; margin: 6px 0; }
 
-/* 书房书架与在线古籍 */
+/* 书房书架与在线古籍（古籍竖排题签封面） */
+.continue-read-card {
+  display: flex; align-items: center; gap: 13px;
+  padding: 14px 15px; border-radius: 18px; margin-bottom: 14px;
+  background: linear-gradient(135deg, var(--surface) 0%, var(--accent-soft) 100%);
+  border: 1px solid var(--border); cursor: pointer;
+}
+.continue-mini-cover {
+  width: 48px; height: 64px; border-radius: 6px 9px 9px 6px;
+  flex-shrink: 0; position: relative; overflow: hidden;
+  display: flex; align-items: center; justify-content: flex-end; padding: 5px;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.22);
+}
+.continue-mini-slip {
+  background: #F5F0E6; color: #1E201E; font-family: "Songti SC", "STSong", serif;
+  font-size: 9px; font-weight: 700; writing-mode: vertical-rl;
+  padding: 3px 2px; max-height: 52px; overflow: hidden; border-radius: 2px;
+  letter-spacing: 1px;
+}
 .books-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px 14px; padding-top: 4px; }
 .book-item { display: flex; flex-direction: column; cursor: pointer; }
-.book-cover { position: relative; width: 100%; aspect-ratio: 2 / 2.82; border-radius: 5px 13px 13px 5px; box-shadow: var(--shadow-book); overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; padding: 13px 10px 10px 15px; }
+.book-cover {
+  position: relative; width: 100%; aspect-ratio: 2 / 2.82;
+  border-radius: 6px 12px 12px 6px;
+  box-shadow: var(--shadow-book), inset 3px 0 0 rgba(255, 255, 255, 0.08);
+  overflow: hidden; display: flex; flex-direction: column; justify-content: space-between;
+  padding: 11px 10px 9px 16px;
+}
 .book-cover::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 8px; background: linear-gradient(90deg, rgba(0,0,0,0.24), rgba(255,255,255,0.14) 58%, rgba(0,0,0,0.05)); }
+.book-cover-stitch { position: absolute; left: 10px; top: 0; bottom: 0; width: 1px; border-left: 1px dashed rgba(255, 255, 255, 0.24); pointer-events: none; }
+.book-cover-slip {
+  align-self: flex-end;
+  background: rgba(247, 243, 234, 0.94); color: #1C1E1C;
+  border: 1px solid rgba(30, 30, 30, 0.22); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+  padding: 7px 5px; border-radius: 2px;
+  writing-mode: vertical-rl; text-orientation: upright;
+  font-family: "Songti SC", "STSong", "Noto Serif SC", serif;
+  font-size: 13.5px; font-weight: 700; letter-spacing: 1.5px; line-height: 1.25;
+  max-height: 136px; overflow: hidden; position: relative; z-index: 2;
+}
+.book-cover-pdf-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.24; filter: sepia(0.25) contrast(1.05); pointer-events: none; z-index: 1; }
 .book-cover-title { font-family: "Songti SC", "STSong", serif; font-size: 13.5px; font-weight: 700; line-height: 1.4; color: #F7F4EC; position: relative; z-index: 2; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-.book-cover-foot { position: relative; z-index: 2; display: flex; justify-content: space-between; font-size: 10px; color: rgba(247,244,236,0.78); }
+.book-cover-foot { position: relative; z-index: 2; display: flex; justify-content: space-between; font-size: 10px; color: rgba(247, 244, 236, 0.80); }
 .book-meta { margin-top: 8px; display: flex; justify-content: space-between; align-items: flex-start; gap: 3px; }
 .book-name { font-size: 13px; font-weight: 600; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 
@@ -318,6 +374,40 @@ button:active { transform: scale(0.96); }
 .study-card-sub { font-size: 13px; color: var(--text-2); line-height: 1.58; }
 .study-card-foot { margin-top: 8px; display: flex; align-items: center; justify-content: space-between; font-size: 11.5px; color: var(--text-3); }
 .flashcard-stage { min-height: 245px; background: var(--surface); border-radius: 24px; border: 1px solid var(--border); box-shadow: var(--shadow-sm); padding: 22px 20px; display: flex; flex-direction: column; justify-content: space-between; cursor: pointer; margin-bottom: 14px; }
+
+/* 实战演习：单行紧凑滑动题目目录与看盘/易混对照 */
+.prac-toc-bar { display: flex; align-items: center; gap: 5px; margin-bottom: 10px; }
+.prac-toc-arrow {
+  width: 30px; height: 30px; border-radius: 9px; flex-shrink: 0;
+  background: var(--surface); border: 1px solid var(--border); color: var(--text-2);
+  font-size: 15px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center;
+}
+.prac-toc-strip { flex: 1; min-width: 0; display: flex; align-items: center; gap: 5px; overflow-x: auto; padding: 2px 0; scrollbar-width: none; }
+.prac-toc-strip::-webkit-scrollbar { display: none; }
+.prac-toc-btn {
+  flex: 0 0 auto; position: relative; min-width: 32px; height: 30px; padding: 0 8px;
+  border-radius: 9px; background: var(--surface); border: 1px solid var(--border);
+  color: var(--text-2); font-size: 12px; font-weight: 600;
+  display: inline-flex; align-items: center; justify-content: center; gap: 3px; white-space: nowrap;
+}
+.prac-toc-btn.active { background: var(--primary); color: var(--primary-fg); border-color: transparent; }
+.prac-toc-btn .toc-dot { width: 5.5px; height: 5.5px; border-radius: 50%; flex-shrink: 0; }
+.prac-toc-btn .toc-dot.ok { background: var(--wx-wood); }
+.prac-toc-btn .toc-dot.weak { background: var(--seal); }
+.prac-nav-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+.pipeline-step {
+  display: flex; gap: 12px; padding: 13px 14px; border-radius: 18px;
+  background: var(--surface); border: 1px solid var(--border); box-shadow: var(--shadow-sm); margin-bottom: 10px;
+}
+.pipeline-num {
+  width: 28px; height: 28px; border-radius: 50%; background: var(--accent-soft); color: var(--accent);
+  font-family: "Songti SC", serif; font-size: 14px; font-weight: 700;
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 2px;
+}
+.compare-card { background: var(--surface); border-radius: 18px; border: 1px solid var(--border); padding: 14px; box-shadow: var(--shadow-sm); margin-bottom: 11px; }
+.compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0; }
+.compare-col { padding: 10px; border-radius: 12px; background: var(--bg); font-size: 13px; line-height: 1.62; }
+.compare-col-title { font-size: 13px; font-weight: 700; margin-bottom: 4px; }
 
 /* 备忘录与日历三行紧凑格子 */
 .note-toolbar { display: flex; align-items: center; gap: 7px; overflow-x: auto; padding: 9px 14px; background: var(--surface); border-bottom: 1px solid var(--border); }
@@ -365,19 +455,43 @@ button:active { transform: scale(0.96); }
 .drag-group-row.dragging { background: var(--surface); box-shadow: var(--shadow-md); border-color: var(--accent); opacity: 0.92; z-index: 5; }
 .drag-handle { color: var(--text-3); font-size: 17px; padding: 0 4px; cursor: grab; }
 
-/* 参悟聊天 + 图片上传预览 */
+/* 问师（参悟 AI 全宽沉浸对话） + 图片上传预览 */
+.canwu-strip-row { display: flex; align-items: center; gap: 8px; padding: 8px 0 4px; }
+.canwu-strip-row .cat-strip { flex: 1; min-width: 0; padding: 0; }
+.mentor-toggle-btn {
+  flex-shrink: 0; padding: 6.5px 12px; border-radius: 999px;
+  font-size: 13px; font-weight: 600; white-space: nowrap;
+  background: var(--surface); border: 1px solid var(--border); color: var(--text-2);
+}
+.mentor-toggle-btn.active { background: var(--seal); border-color: var(--seal); color: #FAF8F3; }
 .chat-wrap { flex: 1; position: relative; display: flex; flex-direction: column; overflow: hidden; }
-.chat-messages { flex: 1; overflow-y: auto; padding: 10px 18px 14px; -webkit-overflow-scrolling: touch; }
+.chat-messages { flex: 1; display: flex; flex-direction: column; overflow-y: auto; padding: 12px 16px 20px; -webkit-overflow-scrolling: touch; }
 .msg-row { margin-bottom: 14px; display: flex; flex-direction: column; }
-.msg-row.user { align-items: flex-end; }
-.msg-row.ai { align-items: flex-start; }
-.msg-bubble { max-width: 90%; padding: 13px 16px; border-radius: 20px; font-size: 15px; line-height: 1.72; word-break: break-word; }
-.msg-row.user .msg-bubble { background: var(--primary); color: var(--primary-fg); border-bottom-right-radius: 6px; }
-.msg-row.ai .msg-bubble { background: var(--surface); border: 1px solid var(--border); box-shadow: var(--shadow-sm); border-bottom-left-radius: 6px; }
+.msg-row.user { align-items: flex-end; align-self: flex-end; max-width: 84%; margin-top: 6px; }
+.msg-row.ai { align-items: flex-start; align-self: stretch; width: 100%; max-width: 100%; }
+.msg-bubble { word-break: break-word; }
+.msg-row.user .msg-bubble {
+  max-width: 100%; padding: 10px 14px; border-radius: 18px 18px 4px 18px;
+  background: var(--primary); color: var(--primary-fg); font-size: 15px; line-height: 1.65;
+}
+.msg-row.ai .msg-bubble {
+  width: 100%; max-width: 100%; padding: 4px 2px 6px;
+  background: transparent; border: none; box-shadow: none; border-radius: 0;
+  font-size: 15.8px; line-height: 1.88; color: var(--text);
+}
+.ai-coach-badge { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--accent); margin-bottom: 6px; }
+.ai-followups-wrap { display: flex; flex-direction: column; gap: 7px; margin: 12px 0 6px; width: 100%; }
+.ai-followup-pill {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  text-align: left; padding: 9px 13px; border-radius: 13px;
+  background: var(--surface); border: 1px solid var(--border); color: var(--text);
+  font-size: 13.5px; line-height: 1.45; cursor: pointer;
+}
+.ai-followup-pill:active { background: var(--accent-soft); border-color: var(--accent); }
 .msg-bubble strong { font-weight: 700; background: linear-gradient(transparent 68%, var(--accent-soft) 68%); padding: 0 2px; }
 .msg-img-thumb { display: block; max-width: 210px; max-height: 220px; border-radius: 12px; margin-bottom: 8px; object-fit: cover; border: 1px solid rgba(255,255,255,0.2); }
 .ref-jump { display: inline-flex; padding: 2px 8px; margin: 0 2px; border-radius: 8px; font-size: 13px; font-weight: 600; background: var(--accent-soft); color: var(--accent); cursor: pointer; }
-.msg-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
+.msg-actions { display: flex; flex-wrap: wrap; gap: 6px; width: 100%; padding-left: 2px; margin-top: 6px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
 .msg-act-btn { padding: 5px 11px; border-radius: 999px; font-size: 12px; background: var(--btn-bg); color: var(--text-2); }
 .scroll-latest-btn { position: absolute; right: 18px; bottom: 146px; padding: 7px 13px; border-radius: 999px; background: var(--primary); color: var(--primary-fg); font-size: 12.5px; font-weight: 600; box-shadow: var(--shadow-md); opacity: 0; pointer-events: none; transition: all 0.2s; z-index: 15; }
 .scroll-latest-btn.show { opacity: 1; pointer-events: auto; }
@@ -386,8 +500,21 @@ button:active { transform: scale(0.96); }
 .chat-img-preview-box { position: relative; display: inline-block; }
 .chat-img-preview-box img { width: 54px; height: 54px; border-radius: 12px; object-fit: cover; border: 1px solid var(--border); }
 .chat-img-del { position: absolute; top: -6px; right: -6px; width: 20px; height: 20px; border-radius: 50%; background: var(--seal); color: #fff; font-size: 12px; display: flex; align-items: center; justify-content: center; }
-.chat-input-bar { padding: 6px 14px calc(var(--safe-bottom) + 84px); background: transparent; display: flex; align-items: flex-end; gap: 7px; }
-.chat-input { flex: 1; min-height: 42px; max-height: 112px; padding: 10px 14px; border-radius: 22px; border: 1px solid var(--border); background: var(--surface); font-size: 15px; line-height: 1.4; resize: none; box-shadow: var(--shadow-sm); }
+.canwu-quick-bar { display: flex; align-items: center; gap: 6px; overflow-x: auto; padding: 2px 14px 4px; scrollbar-width: none; }
+.canwu-quick-bar::-webkit-scrollbar { display: none; }
+.canwu-quick-pill {
+  flex: 0 0 auto; padding: 4.5px 10px; border-radius: 999px;
+  font-size: 12px; font-weight: 500; color: var(--text-2);
+  background: var(--surface); border: 1px solid var(--border); white-space: nowrap;
+}
+.canwu-quick-pill:active { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+.chat-input-bar { padding: 4px 14px calc(var(--safe-bottom) + 84px); background: transparent; display: flex; align-items: flex-end; gap: 7px; }
+.chat-input {
+  flex: 1; height: 42px; min-height: 42px; max-height: 112px;
+  padding: 10px 14px; border-radius: 21px; border: 1px solid var(--border);
+  background: var(--surface); font-size: 14.5px; line-height: 20px;
+  resize: none; overflow-y: hidden; box-shadow: var(--shadow-sm);
+}
 .send-btn { width: 40px; height: 40px; border-radius: 50%; background: var(--primary); color: var(--primary-fg); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
 
 /* 底部悬浮宣纸胶囊底座 */
@@ -398,55 +525,232 @@ button:active { transform: scale(0.96); }
 .nav-item.active { background: var(--primary); color: var(--primary-fg); font-weight: 600; box-shadow: 0 4px 14px rgba(20, 22, 20, 0.16); }
 
 /* 全屏浮层与起点/微信读书级水墨阅读器 */
-.overlay-page { position: fixed; inset: 0; max-width: 560px; margin: 0 auto; background: var(--bg); z-index: 60; display: flex; flex-direction: column; transform: translateX(100%); transition: transform 0.3s var(--ease); pointer-events: none; }
-.overlay-page.open { transform: translateX(0); pointer-events: auto; }
+.overlay-page {
+  position: fixed; inset: 0; max-width: 560px; margin: 0 auto;
+  background: var(--bg); z-index: 60; display: none; flex-direction: column;
+  overflow: hidden;
+}
+.overlay-page.open {
+  display: flex; animation: overlaySlideIn 0.22s var(--ease);
+}
 
-.reader-shell { --r-bg: #F5F1E6; --r-fg: #26231F; --r-muted: #7C766B; --r-bar: #F5F1E6; background: var(--r-bg); color: var(--r-fg); }
-.reader-shell[data-paper="white"] { --r-bg: #FFFFFF; --r-fg: #1E1F20; --r-muted: #7B7E82; --r-bar: #FFFFFF; }
-.reader-shell[data-paper="parchment"] { --r-bg: #EFE3C8; --r-fg: #34291A; --r-muted: #7B674E; --r-bar: #EFE3C8; }
-.reader-shell[data-paper="green"] { --r-bg: #E3ECE4; --r-fg: #1F2D24; --r-muted: #5F7265; --r-bar: #E3ECE4; }
-.reader-shell[data-paper="slate"] { --r-bg: #26292B; --r-fg: #D5D9DC; --r-muted: #868D92; --r-bar: #2B2F31; }
-.reader-shell[data-paper="night"] { --r-bg: #0D0F0E; --r-fg: #C4C0B5; --r-muted: #666A64; --r-bar: #131615; }
-.reader-shell[data-paper="warm"] #pdfCanvas, .reader-shell[data-paper="parchment"] #pdfCanvas { filter: sepia(0.14); }
-.reader-shell[data-paper="night"] #pdfCanvas, .reader-shell[data-paper="slate"] #pdfCanvas { filter: invert(0.90) hue-rotate(180deg); }
+/* 阅读器五套护眼主题：宣纸 / 牛皮 / 护眼 / 夜月深空 / 墨黑 */
+.reader-shell {
+  --r-bg: #F5F1E6; --r-fg: #2B2620; --r-muted: #7C7265;
+  --r-bar: rgba(245, 241, 230, 0.96); --r-bar-border: rgba(43, 38, 32, 0.11);
+  --r-btn-bg: rgba(43, 38, 32, 0.08); --r-btn-fg: #2B2620;
+  background: radial-gradient(circle at 20% 10%, #FAF6EE, #F1EAD9);
+  color: var(--r-fg);
+}
+.reader-shell[data-paper="kraft"] {
+  --r-bg: #E6DAC0; --r-fg: #2F251B; --r-muted: #72614C;
+  --r-bar: rgba(230, 218, 192, 0.96); --r-bar-border: rgba(47, 37, 27, 0.13);
+  --r-btn-bg: rgba(47, 37, 27, 0.09); --r-btn-fg: #2F251B;
+  background: linear-gradient(180deg, #E9DFC9, #E1D4B8);
+}
+.reader-shell[data-paper="green"] {
+  --r-bg: #DAE8DE; --r-fg: #1F2E24; --r-muted: #587260;
+  --r-bar: rgba(218, 232, 222, 0.96); --r-bar-border: rgba(31, 46, 36, 0.12);
+  --r-btn-bg: rgba(31, 46, 36, 0.09); --r-btn-fg: #1F2E24;
+  background: linear-gradient(180deg, #DFECE2, #D2E3D7);
+}
+.reader-shell[data-paper="moon"] {
+  color-scheme: dark;
+  --r-bg: #0E1420; --r-fg: #D4DCE8; --r-muted: #8B9BB2;
+  --r-bar: rgba(15, 21, 33, 0.96); --r-bar-border: rgba(212, 220, 232, 0.14);
+  --r-btn-bg: rgba(212, 220, 232, 0.12); --r-btn-fg: #E2E9F3;
+  background:
+    radial-gradient(circle at 82% 8%, rgba(236, 240, 250, 0.30) 0%, rgba(190, 205, 232, 0.12) 11%, rgba(20, 26, 38, 0) 32%),
+    radial-gradient(1.5px 1.5px at 18% 14%, rgba(255,255,255,0.45), transparent),
+    radial-gradient(1.2px 1.2px at 42% 24%, rgba(255,255,255,0.35), transparent),
+    radial-gradient(1.5px 1.5px at 66% 18%, rgba(255,255,255,0.38), transparent),
+    radial-gradient(1px 1px at 28% 42%, rgba(255,255,255,0.28), transparent),
+    radial-gradient(1.2px 1.2px at 76% 36%, rgba(255,255,255,0.3), transparent),
+    linear-gradient(180deg, #0D121B 0%, #121824 55%, #0C1017 100%);
+}
+.reader-shell[data-paper="dark"] {
+  color-scheme: dark;
+  --r-bg: #111314; --r-fg: #C4C9CE; --r-muted: #7C8389;
+  --r-bar: rgba(19, 21, 22, 0.96); --r-bar-border: rgba(255, 255, 255, 0.11);
+  --r-btn-bg: rgba(255, 255, 255, 0.10); --r-btn-fg: #D5D9DC;
+  background: #121314;
+}
+.reader-shell[data-paper="warm"] #pdfPagesViewport canvas, .reader-shell[data-paper="kraft"] #pdfPagesViewport canvas { filter: sepia(0.14); }
+.reader-shell[data-paper="moon"] #pdfPagesViewport canvas, .reader-shell[data-paper="dark"] #pdfPagesViewport canvas { filter: invert(0.90) hue-rotate(180deg); }
+.reader-shell[data-paper="moon"] .reader-modern-block,
+.reader-shell[data-paper="dark"] .reader-modern-block { background: rgba(255, 255, 255, 0.06); color: #D4DCE8; }
+.reader-shell[data-paper="moon"] .reader-insight-box,
+.reader-shell[data-paper="dark"] .reader-insight-box { background: rgba(94, 152, 138, 0.16); color: #CFE3DE; }
+.reader-shell[data-paper="moon"] .reader-mode-bar button.active,
+.reader-shell[data-paper="dark"] .reader-mode-bar button.active { background: #E6E1D5; color: #141615; }
 
 .reader-dim-veil { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; z-index: 18; }
-.reader-topbar, .reader-botbar { position: absolute; left: 0; right: 0; background: var(--r-bar); z-index: 22; transition: transform 0.25s var(--ease), opacity 0.22s; }
-.reader-topbar { top: 0; padding: calc(var(--safe-top) + 10px) 12px 10px; border-bottom: 1px solid rgba(128,128,128,0.14); display: flex; align-items: center; justify-content: space-between; gap: 6px; }
-.reader-botbar { bottom: 0; padding: 11px 14px calc(var(--safe-bottom) + 12px); border-top: 1px solid rgba(128,128,128,0.14); }
+.reader-topbar, .reader-botbar { position: absolute; left: 0; right: 0; background: var(--r-bar); color: var(--r-fg); z-index: 22; transition: transform 0.25s var(--ease), opacity 0.22s; }
+.reader-topbar { top: 0; padding: calc(var(--safe-top) + 10px) 12px 10px; border-bottom: 1px solid var(--r-bar-border); display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.reader-topbar .btn-ghost { color: var(--r-fg); }
+.reader-botbar { bottom: 0; padding: 10px 14px calc(var(--safe-bottom) + 12px); border-top: 1px solid var(--r-bar-border); }
+.reader-botbar .btn-secondary { background: var(--r-btn-bg); color: var(--r-btn-fg); border-color: transparent; }
 .reader-shell.bars-hidden .reader-topbar { transform: translateY(-110%); opacity: 0; pointer-events: none; }
 .reader-shell.bars-hidden .reader-botbar { transform: translateY(110%); opacity: 0; pointer-events: none; }
-.reader-content-wrap { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: calc(var(--safe-top) + 64px) 22px calc(var(--safe-bottom) + 74px); }
-.reader-para { margin: 0 0 1em; text-align: justify; border-radius: 10px; padding: 4px 6px; transition: background 0.18s; cursor: pointer; }
+.reader-content-wrap { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: calc(var(--safe-top) + 64px) 22px calc(var(--safe-bottom) + 96px); }
+.reader-content-wrap.pdf-immersive { padding: calc(var(--safe-top) + 56px) 6px calc(var(--safe-bottom) + 92px); }
+.reader-shell.bars-hidden .reader-content-wrap.pdf-immersive { padding-top: calc(var(--safe-top) + 6px); padding-bottom: calc(var(--safe-bottom) + 28px); }
+.pdf-ctrl-bar {
+  position: sticky; top: 4px; z-index: 12;
+  display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  padding: 6px 10px; margin: 0 4px 8px; border-radius: 12px;
+  background: var(--r-bar); border: 1px solid var(--r-bar-border);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  color: var(--r-fg); font-size: 12px;
+}
+.pdf-ctrl-group { display: flex; align-items: center; gap: 5px; }
+.pdf-ctrl-btn { padding: 4px 8px; border-radius: 8px; background: var(--r-bar); color: var(--r-fg); border: 1px solid var(--r-bar-border); font-size: 12px; font-weight: 600; white-space: nowrap; }
+.pdf-pages-viewport { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; text-align: center; }
+.pdf-page-box { display: inline-block; margin-bottom: 10px; position: relative; }
+.pdf-page-box canvas { display: block; border-radius: 6px; box-shadow: 0 4px 16px rgba(0,0,0,0.12); margin: 0 auto; }
+.pdf-page-badge { font-size: 11px; color: var(--r-muted); margin-top: 4px; text-align: center; }
+.reader-text-stage { user-select: text; -webkit-user-select: text; padding-bottom: 42px; }
+.reader-para { margin: 0 0 0.95em; text-align: justify; text-indent: 2em; letter-spacing: 0.04em; border-radius: 8px; padding: 4px 6px; transition: background 0.18s; cursor: pointer; user-select: text; -webkit-user-select: text; }
 .reader-para.orig-sub { font-size: 0.88em; color: var(--r-muted); margin-bottom: 0.35em; }
 .reader-para.active-tap { background: rgba(128, 128, 128, 0.14); }
+.reader-para.hl-mark { background: rgba(196, 152, 65, 0.16); border-bottom: 1.5px dashed rgba(180, 126, 42, 0.65); }
+.reader-para.multi-picked { background: rgba(74, 124, 114, 0.20); outline: 1.5px solid var(--accent); }
+.reader-margin-note { margin: -4px 0 14px 8px; padding: 8px 11px; border-left: 2.5px solid var(--accent); background: rgba(74, 124, 114, 0.08); border-radius: 0 10px 10px 0; font-size: 13.5px; line-height: 1.65; text-indent: 0; }
 .reader-modern-block { margin: 0 0 1.25em; padding: 11px 14px; border-left: 3px solid var(--accent); background: rgba(128,128,128,0.075); border-radius: 0 12px 12px 0; font-size: 1em; line-height: 1.85; }
 .reader-insight-box { margin: 12px 0 18px; padding: 12px 14px; border-radius: 14px; background: rgba(184, 59, 42, 0.08); border-left: 3px solid var(--seal); font-size: 0.92em; line-height: 1.76; }
-.reader-chapter-divider { margin: 26px 0 18px; padding-top: 16px; border-top: 1px dashed rgba(128,128,128,0.28); text-align: center; font-family: "Songti SC", serif; font-size: 1.05em; font-weight: 700; opacity: 0.85; }
-.reader-mode-bar { display: inline-flex; background: rgba(128,128,128,0.14); border-radius: 999px; padding: 3px; gap: 2px; }
-.reader-mode-bar button { padding: 4.5px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 600; color: inherit; opacity: 0.72; }
+.reader-chapter-divider { margin: 12px 0 18px; padding-top: 12px; border-top: 1px dashed var(--r-bar-border); text-align: center; font-family: "Songti SC", serif; font-size: 1.05em; font-weight: 700; opacity: 0.9; }
+.reader-chapter-divider:first-child { margin-top: 0; padding-top: 0; border-top: none; }
+.reader-mode-bar { display: inline-flex; background: var(--r-btn-bg); border-radius: 999px; padding: 3px; gap: 2px; }
+.reader-mode-bar button { padding: 4.5px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 600; color: var(--r-fg); opacity: 0.78; white-space: nowrap; }
 .reader-mode-bar button.active { background: var(--primary); color: var(--primary-fg); opacity: 1; }
-.reader-mini-foot { position: fixed; bottom: calc(var(--safe-bottom) + 8px); left: 20px; right: 20px; max-width: 520px; margin: 0 auto; display: flex; justify-content: space-between; font-size: 11px; color: var(--r-muted); pointer-events: none; z-index: 5; }
+.reader-progress-trigger {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  width: 100%; padding: 7px 11px; border-radius: 10px;
+  background: var(--r-btn-bg); font-size: 12px; color: var(--r-fg);
+  cursor: pointer; margin-bottom: 9px; white-space: nowrap;
+}
+.reader-progress-trigger .prog-left { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.reader-progress-trigger .prog-right { flex-shrink: 0; font-weight: 600; color: var(--accent); }
+.reader-shell[data-paper="moon"] .reader-progress-trigger .prog-right,
+.reader-shell[data-paper="dark"] .reader-progress-trigger .prog-right { color: #9BB8B0; }
+.reader-mini-foot { position: absolute; bottom: calc(var(--safe-bottom) + 8px); left: 20px; right: 20px; display: flex; justify-content: space-between; font-size: 11px; color: var(--r-muted); pointer-events: none; z-index: 5; }
 .sel-popover { position: fixed; bottom: calc(var(--safe-bottom) + 116px); left: 50%; transform: translateX(-50%); background: var(--primary); color: var(--primary-fg); border-radius: 999px; padding: 6px 10px; display: none; align-items: center; gap: 6px; box-shadow: var(--shadow-md); z-index: 75; white-space: nowrap; }
 .sel-popover.show { display: flex; }
 .sel-popover button { color: inherit; padding: 5px 9px; border-radius: 999px; background: rgba(255,255,255,0.16); font-size: 12px; }
 
+/* 翻页过渡动画：左右平移 + 仿真卷页 */
+@keyframes rSlideNext { from { opacity: 0.45; transform: translateX(36px); } to { opacity: 1; transform: translateX(0); } }
+@keyframes rSlidePrev { from { opacity: 0.45; transform: translateX(-36px); } to { opacity: 1; transform: translateX(0); } }
+@keyframes rCurlNext {
+  0% { opacity: 0.35; transform: perspective(900px) rotateY(-18deg) translateX(28px); box-shadow: -14px 0 28px rgba(0,0,0,0.22); }
+  100% { opacity: 1; transform: perspective(900px) rotateY(0deg) translateX(0); box-shadow: none; }
+}
+@keyframes rCurlPrev {
+  0% { opacity: 0.35; transform: perspective(900px) rotateY(18deg) translateX(-28px); box-shadow: 14px 0 28px rgba(0,0,0,0.22); }
+  100% { opacity: 1; transform: perspective(900px) rotateY(0deg) translateX(0); box-shadow: none; }
+}
+.r-anim-slide-next { animation: rSlideNext 0.24s cubic-bezier(0.22,1,0.36,1); }
+.r-anim-slide-prev { animation: rSlidePrev 0.24s cubic-bezier(0.22,1,0.36,1); }
+.r-anim-curl-next { animation: rCurlNext 0.32s cubic-bezier(0.22,1,0.36,1); transform-origin: left center; }
+.r-anim-curl-prev { animation: rCurlPrev 0.32s cubic-bezier(0.22,1,0.36,1); transform-origin: right center; }
+
+/* 书内右下角悬浮 AI & 听 圆钮、多选栏、伴读与活盘抽屉 */
+.reader-fab-stack { position: absolute; right: 14px; bottom: 112px; z-index: 26; display: flex; align-items: center; gap: 8px; transition: opacity 0.22s; }
+.reader-shell.bars-hidden .reader-fab-stack { opacity: 0.45; }
+.reader-fab-btn {
+  width: 42px; height: 42px; border-radius: 50%;
+  background: rgba(28, 32, 30, 0.80); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(255,255,255,0.18); color: #F4F2EC; font-size: 13.5px; font-weight: 700;
+  display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 14px rgba(0,0,0,0.28); cursor: pointer;
+}
+.reader-fab-btn.ai-fab { background: rgba(45, 92, 84, 0.90); }
+.multi-sel-bar {
+  position: absolute; left: 50%; transform: translateX(-50%); bottom: 162px; z-index: 28;
+  background: rgba(24,27,26,0.94); color: #F5F2EB; padding: 8px 12px; border-radius: 99px;
+  display: none; align-items: center; gap: 10px; box-shadow: 0 6px 20px rgba(0,0,0,0.35);
+  font-size: 13px; white-space: nowrap;
+}
+.multi-sel-bar.show { display: flex; }
+.multi-sel-bar button { color: #F5F2EB; font-size: 13px; font-weight: 600; padding: 3px 6px; }
+.inreader-drawer-mask {
+  position: fixed; inset: 0; z-index: 210; background: rgba(0,0,0,0.42);
+  display: none; align-items: flex-end; justify-content: center;
+}
+.inreader-drawer-mask.open { display: flex; }
+.inreader-drawer-panel {
+  width: 100%; max-width: 560px; height: 58vh; background: var(--surface); color: var(--text);
+  border-radius: 20px 20px 0 0; display: flex; flex-direction: column;
+  box-shadow: 0 -8px 28px rgba(0,0,0,0.28); transition: height 0.24s var(--ease); overflow: hidden;
+}
+.inreader-drawer-panel.full { height: 92vh; }
+.inreader-drawer-head { padding: 10px 14px 8px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-shrink: 0; }
+.inreader-drawer-body { flex: 1; overflow-y: auto; padding: 12px 14px; -webkit-overflow-scrolling: touch; }
+.inreader-drawer-foot { padding: 8px 12px calc(10px + var(--safe-bottom)); border-top: 1px solid var(--border); background: var(--surface); display: flex; gap: 8px; align-items: flex-end; flex-shrink: 0; }
+
 /* 底部抽屉与表单 */
-.sheet-backdrop { position: fixed; inset: 0; background: rgba(16, 18, 16, 0.42); z-index: 105; opacity: 0; pointer-events: none; transition: opacity 0.22s; display: flex; align-items: flex-end; justify-content: center; }
-.sheet-backdrop.open { opacity: 1; pointer-events: auto; }
-.sheet-panel { width: 100%; max-width: 560px; max-height: 86vh; background: var(--surface); color: var(--text); border-radius: 26px 26px 0 0; padding: 12px 18px calc(var(--safe-bottom) + 24px); overflow-y: auto; transform: translateY(100%); transition: transform 0.28s var(--ease); }
-.sheet-backdrop.open .sheet-panel { transform: translateY(0); }
+.sheet-backdrop {
+  position: fixed; inset: 0; background: rgba(16, 18, 16, 0.44); z-index: 200;
+  display: none; align-items: flex-end; justify-content: center; overflow: hidden;
+}
+.sheet-backdrop.open { display: flex; animation: fadeInMask 0.18s var(--ease); }
+.sheet-panel { width: 100%; max-width: 560px; max-height: 86vh; background: var(--surface); color: var(--text); border-radius: 26px 26px 0 0; padding: 12px 18px calc(var(--safe-bottom) + 24px); overflow-y: auto; overflow-x: hidden; }
+.sheet-backdrop.open .sheet-panel { animation: sheetSlideUp 0.24s var(--ease); }
 .sheet-handle { width: 38px; height: 4px; border-radius: 999px; background: var(--border); margin: 0 auto 14px; }
 .form-field { margin-bottom: 12px; }
 .form-label { display: block; font-size: 13px; font-weight: 600; color: var(--text-2); margin-bottom: 6px; }
-.form-input, .form-textarea, .form-select { width: 100%; padding: 10.5px 13px; border-radius: 13px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 14.5px; }
+.form-input, .form-textarea, .form-select { width: 100%; min-width: 0; padding: 10.5px 13px; border-radius: 13px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 14.5px; }
 .form-textarea { min-height: 78px; resize: vertical; line-height: 1.58; }
-.paper-dot { width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--border); flex-shrink: 0; }
-.paper-dot.active { border-color: var(--seal); transform: scale(1.1); }
+.paper-pill-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; padding: 4px 0; }
+.paper-dot { height: 34px; padding: 0 4px; border-radius: 999px; border: 1.5px solid rgba(128,128,128,0.35); font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; }
+.paper-dot.active { border-color: var(--seal); box-shadow: 0 0 0 1.5px var(--seal); }
 .dt-cols { display: grid; grid-template-columns: 1.2fr 1fr 1fr 0.9fr 0.9fr; gap: 6px; margin: 14px 0; }
 
-.toast { position: fixed; top: calc(var(--safe-top) + 18px); left: 50%; transform: translate(-50%, -18px); background: var(--primary); color: var(--primary-fg); padding: 11px 18px; border-radius: 999px; font-size: 14px; font-weight: 500; box-shadow: var(--shadow-md); opacity: 0; pointer-events: none; z-index: 150; transition: all 0.24s var(--ease); max-width: 88vw; text-align: center; }
-.toast.show { opacity: 1; transform: translate(-50%, 0); }
+.toast { position: fixed; top: calc(var(--safe-top) + 18px); left: 50%; transform: translate(-50%, -18px); background: var(--primary); color: var(--primary-fg); padding: 11px 18px; border-radius: 999px; font-size: 14px; font-weight: 500; box-shadow: var(--shadow-md); opacity: 0; pointer-events: none; z-index: 260; transition: all 0.24s var(--ease); max-width: min(88vw, 350px); text-align: center; display: none; }
+.toast.show { display: block; opacity: 1; transform: translate(-50%, 0); }
+
+/* 复盘 / 应期提醒横幅 */
+.review-banner {
+  background: var(--surface); border: 1px solid var(--seal); border-radius: 18px;
+  padding: 12px 14px; margin-bottom: 12px; box-shadow: var(--shadow-sm);
+  display: flex; flex-direction: column; gap: 8px;
+}
+.review-banner-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.review-banner-title { font-size: 13.5px; font-weight: 700; color: var(--seal); }
+.review-banner-sub { font-size: 12.5px; color: var(--text-2); line-height: 1.5; }
+.review-banner-acts { display: flex; gap: 8px; align-items: center; }
+.gh-guide-details { margin-top: 8px; font-size: 12px; color: var(--text-3); line-height: 1.65; }
+.gh-guide-details summary { cursor: pointer; color: var(--accent); font-weight: 600; }
+
+/* 设置抽屉 3 分页与左边缘右滑返回水墨提示标 */
+.settings-seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 4px; border-radius: 14px; background: var(--bg); border: 1px solid var(--border); margin-bottom: 14px; }
+.settings-seg button { padding: 7.5px 4px; border-radius: 10px; font-size: 13px; font-weight: 600; color: var(--text-2); }
+.settings-seg button.active { background: var(--primary); color: var(--primary-fg); }
+.settings-pane { display: none; }
+.settings-pane.active { display: block; }
+.edge-back-pill {
+  position: fixed; left: 0; top: 50%; z-index: 250; pointer-events: none;
+  transform: translate(-100%, -50%); opacity: 0;
+  padding: 9px 14px 9px 10px; border-radius: 0 999px 999px 0;
+  background: var(--primary); color: var(--primary-fg);
+  font-size: 13px; font-weight: 600; box-shadow: var(--shadow-md);
+  transition: opacity 0.14s ease;
+}
+.edge-back-pill.ready { background: var(--accent); }
+.drawer-sync-box { margin-top: 14px; padding: 12px; border-radius: 15px; background: var(--bg); border: 1px solid var(--border); }
+.pin-lock-overlay {
+  position: fixed; inset: 0; z-index: 300; background: var(--bg); color: var(--text);
+  display: none; flex-direction: column; align-items: center; justify-content: center; padding: 28px 24px;
+}
+.pin-lock-overlay.open { display: flex; }
+.pin-dots { display: flex; gap: 14px; margin: 22px 0 28px; }
+.pin-dot { width: 13px; height: 13px; border-radius: 50%; border: 1.8px solid var(--text-2); transition: all 0.16s; }
+.pin-dot.filled { background: var(--primary); border-color: var(--primary); transform: scale(1.1); }
+.pin-pad { display: grid; grid-template-columns: repeat(3, 68px); gap: 14px; }
+.pin-key {
+  width: 68px; height: 68px; border-radius: 50%; background: var(--surface);
+  border: 1px solid var(--border); font-size: 22px; font-weight: 600; color: var(--text);
+  display: flex; align-items: center; justify-content: center; box-shadow: var(--shadow-sm);
+}
 </style>
 </head>
 <body>
@@ -461,7 +765,7 @@ button:active { transform: scale(0.96); }
           <svg width="26" height="26" viewBox="0 0 32 32" fill="none"><path d="M22.5 7.5A11 11 0 1 0 26.8 17.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="24.5" cy="9.5" r="2.2" fill="var(--seal)"/></svg>
         </div>
         <div>
-          <div class="drawer-brand">藏往</div>
+          <div class="drawer-brand">参悟</div>
           <div class="drawer-sub">大道至简 · 私人术数终端</div>
         </div>
       </div>
@@ -516,11 +820,22 @@ button:active { transform: scale(0.96); }
         <span class="drawer-txt">多AI模型 · 书站 · 备份</span>
       </button>
     </div>
+    <div class="drawer-sync-box" id="drawerSyncBox">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:7px;">
+        <span style="font-size:12px;font-weight:700;color:var(--accent);">加密云保险箱</span>
+        <button style="font-size:11.5px;color:var(--text-3);" onclick="closeSideDrawer();openSettings('sync')">去配置 ›</button>
+      </div>
+      <div id="drawerGhStatus" style="font-size:11.5px;color:var(--text-3);margin-bottom:8px;line-height:1.45;">未配置 GitHub 私有同步</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+        <button class="btn-secondary" style="padding:7px 4px;font-size:12px;" onclick="closeSideDrawer();pushToGithubVault(false)">加密推送</button>
+        <button class="btn-secondary" style="padding:7px 4px;font-size:12px;color:var(--accent);font-weight:600;" onclick="closeSideDrawer();pullFromGithubVault()">云端拉回</button>
+      </div>
+    </div>
   </aside>
 
   <div class="views-wrap">
-    <!-- 1. 排盘主视图 -->
-    <section class="view-page active" id="view-divine">
+    <!-- 1. 书房（默认首屏：清爽纯书架 + 双通道找书 + 译一段） -->
+    <section class="view-page active" id="view-library">
       <header class="top-header">
         <div class="header-row">
           <div class="header-left">
@@ -528,7 +843,27 @@ button:active { transform: scale(0.96); }
               <svg viewBox="0 0 24 24"><line x1="4" y1="7" x2="20" y2="7"></line><line x1="4" y1="12" x2="20" y2="12"></line><line x1="4" y1="17" x2="14" y2="17"></line></svg>
               <span class="backup-dot" id="backupDot"></span>
             </button>
-            <div class="brand-wrap"><span class="brand-name">藏往</span><span class="brand-seal"></span></div>
+            <span class="brand-name">书房</span>
+          </div>
+          <div class="header-actions">
+            <button class="pill-mini xs" onclick="openSheet('sheet-quick-trans')">译一段</button>
+            <button class="pill-mini xs accent" onclick="openOnlineBookSheet()">在线找书</button>
+            <button class="pill-mini xs" onclick="openSheet('sheet-import')">+ 导入</button>
+          </div>
+        </div>
+      </header>
+      <div class="scroll-area" id="libraryScrollArea"></div>
+    </section>
+
+    <!-- 2. 排盘主视图 -->
+    <section class="view-page" id="view-divine">
+      <header class="top-header">
+        <div class="header-row">
+          <div class="header-left">
+            <button class="icon-btn" onclick="openSideDrawer()" aria-label="菜单">
+              <svg viewBox="0 0 24 24"><line x1="4" y1="7" x2="20" y2="7"></line><line x1="4" y1="12" x2="20" y2="12"></line><line x1="4" y1="17" x2="14" y2="17"></line></svg>
+            </button>
+            <div class="brand-wrap"><span class="brand-name">参悟</span><span class="brand-seal"></span></div>
           </div>
           <div class="header-actions">
             <button class="pill-mini xs" onclick="openHistoryOverlay()">历史</button>
@@ -551,25 +886,7 @@ button:active { transform: scale(0.96); }
       <div class="scroll-area" id="divineScrollArea"></div>
     </section>
 
-    <!-- 2. 书房（清爽纯书架 + 双通道找书 + 译一段收纳到右上角） -->
-    <section class="view-page" id="view-library">
-      <header class="top-header">
-        <div class="header-row">
-          <div class="header-left">
-            <button class="icon-btn" onclick="openSideDrawer()"><svg viewBox="0 0 24 24"><line x1="4" y1="7" x2="20" y2="7"></line><line x1="4" y1="12" x2="20" y2="12"></line><line x1="4" y1="17" x2="14" y2="17"></line></svg></button>
-            <span class="brand-name">书房</span>
-          </div>
-          <div class="header-actions">
-            <button class="pill-mini xs" onclick="openSheet('sheet-quick-trans')">译一段</button>
-            <button class="pill-mini xs accent" onclick="openOnlineBookSheet()">在线找书</button>
-            <button class="pill-mini xs" onclick="openSheet('sheet-import')">+ 导入</button>
-          </div>
-        </div>
-      </header>
-      <div class="scroll-area" id="libraryScrollArea"></div>
-    </section>
-
-    <!-- 3. 研习（七门阶梯知识库 + 实战练习） -->
+    <!-- 3. 研习（实战演习 + 阶梯断法库） -->
     <section class="view-page" id="view-study">
       <header class="top-header">
         <div class="header-row">
@@ -583,21 +900,21 @@ button:active { transform: scale(0.96); }
         </div>
         <div class="seg-wrap">
           <div class="seg-slider" id="studySlider"></div>
-          <button class="seg-btn active" data-ssub="kb" onclick="switchStudySub('kb')">阶梯知识库</button>
-          <button class="seg-btn" data-ssub="practice" onclick="switchStudySub('practice')">实战练习</button>
+          <button class="seg-btn active" data-ssub="practice" onclick="switchStudySub('practice')">实战演习</button>
+          <button class="seg-btn" data-ssub="kb" onclick="switchStudySub('kb')">断法库</button>
         </div>
       </header>
       <div class="scroll-area" id="studyScrollArea"></div>
     </section>
 
-    <!-- 4. 参悟（多 AI 切换 + 支持上传照片识图 + 大白话教练） -->
+    <!-- 4. 参悟（内置参悟 AI：长上下文不失忆 + 多模型切换 + 照片识图 + 直接断/带徒练） -->
     <section class="view-page" id="view-canwu">
       <header class="top-header">
         <div class="header-row">
           <div class="header-left">
             <button class="icon-btn" onclick="openSideDrawer()"><svg viewBox="0 0 24 24"><line x1="4" y1="7" x2="20" y2="7"></line><line x1="4" y1="12" x2="20" y2="12"></line><line x1="4" y1="17" x2="14" y2="17"></line></svg></button>
             <span class="brand-name">参悟</span>
-            <button class="pill-mini xs accent" id="canwuModelBadge" onclick="openSettings()">模型</button>
+            <button class="pill-mini xs accent" id="canwuModelBadge" onclick="openSettings('ai')">模型</button>
           </div>
           <div class="header-actions">
             <button class="pill-mini xs" onclick="openThreadDrawer()">记录</button>
@@ -607,7 +924,10 @@ button:active { transform: scale(0.96); }
             </button>
           </div>
         </div>
-        <div class="cat-strip" id="canwuRoomStrip"></div>
+        <div class="canwu-strip-row">
+          <div class="cat-strip" id="canwuRoomStrip"></div>
+          <button class="mentor-toggle-btn" id="canwuMentorBtn" onclick="toggleCanwuMentorMode()">直接断</button>
+        </div>
       </header>
       <div class="chat-wrap">
         <div class="chat-messages" id="chatMessages"></div>
@@ -619,6 +939,13 @@ button:active { transform: scale(0.96); }
           </div>
           <span style="font-size:12px;color:var(--text-3);" id="chatImgModeHint">已附照片 · 发送时自动识图分析</span>
         </div>
+        <div class="canwu-quick-bar" id="canwuQuickBar">
+          <button class="canwu-quick-pill" onclick="canwuQuickBarAction('book')">查原书</button>
+          <button class="canwu-quick-pill" onclick="canwuQuickBarAction('profile')">看学情</button>
+          <button class="canwu-quick-pill" onclick="canwuQuickBarAction('note')">速记笔记</button>
+          <button class="canwu-quick-pill" onclick="canwuQuickBarAction('memo')">记备忘</button>
+          <button class="canwu-quick-pill" onclick="canwuQuickBarAction('theme')">切主题</button>
+        </div>
         <div class="chat-input-bar">
           <input type="file" id="chatImgInput" accept="image/*" style="display:none;" onchange="handleChatImageSelect(event)" />
           <button class="icon-btn" onclick="document.getElementById('chatImgInput').click()" title="上传照片">
@@ -627,7 +954,7 @@ button:active { transform: scale(0.96); }
           <button class="icon-btn" onclick="startVoiceInput('chatInput')" title="语音输入">
             <svg viewBox="0 0 24 24"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="23"></line></svg>
           </button>
-          <textarea class="chat-input" id="chatInput" rows="1" placeholder="问断法、发照片看盘或考我一题..." oninput="autoResizeInput(this)"></textarea>
+          <textarea class="chat-input" id="chatInput" rows="1" placeholder="问断法、查书或发图看盘" oninput="autoResizeInput(this)"></textarea>
           <button class="send-btn" id="sendBtn" onclick="sendCanwuMessage()" aria-label="发送">
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
           </button>
@@ -636,16 +963,16 @@ button:active { transform: scale(0.96); }
     </section>
   </div>
 
-  <!-- 悬浮宣纸底栏 -->
+  <!-- 悬浮宣纸底栏：固定顺序【书房 → 排盘 → 研习 → 参悟】 -->
   <div class="bottom-nav-wrap">
     <nav class="bottom-nav">
-      <button class="nav-item active" data-tab="divine" onclick="switchMainTab('divine')">
-        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><path d="M12 3a4.5 4.5 0 0 1 0 9 4.5 4.5 0 0 0 0 9"></path><circle cx="12" cy="7.5" r="0.9" fill="currentColor"></circle><circle cx="12" cy="16.5" r="0.9" fill="currentColor"></circle></svg>
-        <span>排盘</span>
-      </button>
-      <button class="nav-item" data-tab="library" onclick="switchMainTab('library')">
+      <button class="nav-item active" data-tab="library" onclick="switchMainTab('library')">
         <svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
         <span>书房</span>
+      </button>
+      <button class="nav-item" data-tab="divine" onclick="switchMainTab('divine')">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><path d="M12 3a4.5 4.5 0 0 1 0 9 4.5 4.5 0 0 0 0 9"></path><circle cx="12" cy="7.5" r="0.9" fill="currentColor"></circle><circle cx="12" cy="16.5" r="0.9" fill="currentColor"></circle></svg>
+        <span>排盘</span>
       </button>
       <button class="nav-item" data-tab="study" onclick="switchMainTab('study')">
         <svg viewBox="0 0 24 24"><polygon points="12 2 2 7 12 12 22 7 12 2"></polygon><polyline points="2 17 12 22 22 17"></polyline><polyline points="2 12 12 17 22 12"></polyline></svg>
@@ -780,10 +1107,24 @@ button:active { transform: scale(0.96); }
   </div>
   <div class="reader-content-wrap" id="readerContentWrap">
     <div id="readerPdfStage" style="display:none;text-align:center;">
-      <canvas id="pdfCanvas" style="max-width:100%;height:auto;border-radius:10px;box-shadow:0 4px 18px rgba(0,0,0,0.08);"></canvas>
-      <div id="pdfPageHint" style="font-size:12px;opacity:0.65;margin-top:10px;"></div>
+      <div class="pdf-ctrl-bar" id="pdfCtrlBar">
+        <div class="pdf-ctrl-group">
+          <button class="pdf-ctrl-btn" onclick="adjustPdfZoom(-0.25)">－</button>
+          <span id="pdfZoomLabel" style="min-width:40px;text-align:center;font-weight:600;">100%</span>
+          <button class="pdf-ctrl-btn" onclick="adjustPdfZoom(0.25)">＋</button>
+          <button class="pdf-ctrl-btn" onclick="resetPdfZoom()">适应宽</button>
+        </div>
+        <div class="pdf-ctrl-group">
+          <button class="pdf-ctrl-btn" id="pdfFlowModeBtn" onclick="togglePdfFlowMode()">连滑</button>
+          <button class="pdf-ctrl-btn" onclick="togglePdfFullscreen()">全屏</button>
+        </div>
+      </div>
+      <div class="pdf-pages-viewport" id="pdfPagesViewport">
+        <canvas id="pdfCanvas" style="max-width:100%;height:auto;border-radius:8px;box-shadow:0 4px 18px rgba(0,0,0,0.10);"></canvas>
+      </div>
+      <div id="pdfPageHint" style="font-size:12px;opacity:0.65;margin-top:8px;"></div>
     </div>
-    <div id="readerTextStage"></div>
+    <div id="readerTextStage" class="reader-text-stage"></div>
     <div id="readerPagerBtns" style="display:flex;justify-content:space-between;gap:12px;margin-top:26px;padding-bottom:26px;">
       <button class="btn-secondary" style="flex:1;" onclick="readerStep(-1)">上一页</button>
       <button class="btn-secondary" style="flex:1;" onclick="readerStep(1)">下一页</button>
@@ -791,23 +1132,95 @@ button:active { transform: scale(0.96); }
   </div>
   <div class="reader-mini-foot"><span id="readerFootLeft"></span><span id="readerFootRight"></span></div>
   <div class="reader-botbar">
-    <div style="display:flex;align-items:center;gap:8px;margin-bottom:9px;">
-      <span id="readerBookTitle" style="font-size:12px;opacity:0.75;max-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></span>
-      <input type="range" id="readerRange" min="1" max="1" value="1" style="flex:1;accent-color:var(--accent);" oninput="readerJump(Number(this.value))" />
-      <span id="readerRangeText" style="font-size:11.5px;opacity:0.75;min-width:44px;text-align:right;">1/1</span>
-    </div>
+    <span id="readerBookTitle" style="display:none;"></span>
+    <button class="reader-progress-trigger" id="readerProgressTrigger" onclick="openReaderJumpModal()">
+      <span class="prog-left" id="readerProgLeft">第 1 章</span>
+      <span class="prog-right" id="readerProgRight">进度 0% · 跳转 ▾</span>
+    </button>
     <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px;">
       <button class="btn-secondary" style="padding:7.5px 2px;font-size:11.5px;" onclick="openReaderToc()">目录</button>
       <button class="btn-secondary" style="padding:7.5px 2px;font-size:11.5px;" onclick="openTypoSheet()">设置</button>
       <button class="btn-secondary" style="padding:7.5px 2px;font-size:11.5px;" onclick="openBatchTransSheet()">批译</button>
       <button class="btn-secondary" style="padding:7.5px 2px;font-size:11.5px;" onclick="openTtsSheet()">听书</button>
-      <button class="btn-secondary" style="padding:7.5px 2px;font-size:11.5px;color:var(--accent);font-weight:600;" onclick="castCaseFromReaderPage()">排活盘</button>
+      <button class="btn-secondary" style="padding:7.5px 2px;font-size:11.5px;font-weight:600;" onclick="castCaseFromReaderPage()">排活盘</button>
     </div>
+  </div>
+  <div class="reader-fab-stack" id="readerFabStack">
+    <button class="reader-fab-btn ai-fab" onclick="openInReaderAiDrawer()" title="书内 AI 伴读">AI</button>
+  </div>
+  <div class="multi-sel-bar" id="multiSelBar">
+    <span id="multiSelCount">已选</span>
+    <button onclick="copyMultiOrSelectedText()">复制</button>
+    <button style="color:#8ED6C5;" onclick="askInReaderAiWithSelection()">书内问AI</button>
+    <button onclick="annotateSelectedPara()">写眉批</button>
+    <button style="opacity:0.7;" onclick="clearReaderSelectionState()">取消</button>
   </div>
   <div class="sel-popover" id="selPopover">
     <button onclick="paraActionSimple()">更通俗讲</button>
     <button onclick="paraActionAsk()">问参悟</button>
     <button onclick="paraActionNote()">存笔记</button>
+  </div>
+</div>
+
+<!-- 书内弹窗与抽屉：防误触进度跳转 / 书内 AI 伴读 / 书内活盘 -->
+<div class="inreader-drawer-mask" id="readerJumpModal" onclick="if(event.target.id==='readerJumpModal')closeReaderJumpModal()">
+  <div class="inreader-drawer-panel" style="height:auto;max-height:70vh;padding:16px 16px calc(18px + var(--safe-bottom));">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <strong style="font-size:16px;">阅读进度与精准跳转</strong>
+      <button class="pill-mini xs" onclick="closeReaderJumpModal()">关闭</button>
+    </div>
+    <div id="jumpModalSummary" style="font-size:13.5px;color:var(--text-2);margin-bottom:12px;line-height:1.6;"></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;">
+      <button class="btn-secondary" onclick="readerStep(-1);updateJumpModalUI()">‹ 上一章</button>
+      <button class="btn-secondary" onclick="readerStep(1);updateJumpModalUI()">下一章 ›</button>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;margin-bottom:12px;">
+      <span style="font-size:13.5px;flex-shrink:0;">跳到第</span>
+      <input type="number" id="jumpTargetNumInput" class="form-input" style="text-align:center;" min="1" />
+      <span style="font-size:13.5px;flex-shrink:0;">章</span>
+      <button class="btn-primary" style="padding:9px 16px;flex-shrink:0;" onclick="confirmDirectChapterJump()">跳转</button>
+    </div>
+    <div style="padding:10px 12px;border-radius:12px;background:var(--bg);">
+      <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text-3);margin-bottom:6px;">
+        <span>防误触预览滑尺（需点确认才跳转）</span>
+        <span id="safeSliderPreviewTxt">第 1 章</span>
+      </div>
+      <input type="range" id="safeJumpSlider" min="1" max="100" value="1" style="width:100%;accent-color:var(--accent);" oninput="document.getElementById('safeSliderPreviewTxt').textContent='预览：第 '+this.value+' 章';document.getElementById('jumpTargetNumInput').value=this.value;" />
+    </div>
+  </div>
+</div>
+<div class="inreader-drawer-mask" id="inReaderAiDrawer" onclick="if(event.target.id==='inReaderAiDrawer')closeInReaderAiDrawer()">
+  <div class="inreader-drawer-panel" id="inReaderAiPanel">
+    <div class="inreader-drawer-head">
+      <div style="display:flex;align-items:center;gap:6px;min-width:0;">
+        <strong style="font-size:15px;white-space:nowrap;">✦ 参悟伴读</strong>
+        <span class="pill-mini xs accent" id="inReaderAiBookTag" style="overflow:hidden;text-overflow:ellipsis;max-width:130px;">伴读中</span>
+      </div>
+      <div style="display:flex;gap:5px;flex-shrink:0;">
+        <button class="pill-mini xs" id="inReaderAiSizeBtn" onclick="toggleInReaderAiFull()">全屏</button>
+        <button class="pill-mini xs" onclick="state.reader.aiMsgs=[];renderInReaderAiMessages()">清空</button>
+        <button class="pill-mini xs" onclick="closeInReaderAiDrawer()">收起</button>
+      </div>
+    </div>
+    <div id="inReaderAiQuoteBar" style="display:none;padding:8px 14px;background:var(--bg);border-bottom:1px solid var(--border);font-size:12.5px;color:var(--text-2);"></div>
+    <div class="inreader-drawer-body" id="inReaderAiMessages"></div>
+    <div class="inreader-drawer-foot">
+      <textarea id="inReaderAiInput" class="form-textarea" style="min-height:40px;max-height:92px;padding:9px 12px;flex:1;" placeholder="问这段什么意思、实战怎么断..."></textarea>
+      <button class="btn-primary" style="padding:10px 14px;flex-shrink:0;" id="inReaderAiSendBtn" onclick="sendInReaderAiMessage()">发送</button>
+    </div>
+  </div>
+</div>
+<div class="inreader-drawer-mask" id="inReaderChartDrawer" onclick="if(event.target.id==='inReaderChartDrawer')closeInReaderChartDrawer()">
+  <div class="inreader-drawer-panel" id="inReaderChartPanel">
+    <div class="inreader-drawer-head">
+      <strong style="font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" id="inReaderChartTitle">古例互动活盘（对照原书看）</strong>
+      <div style="display:flex;gap:5px;flex-shrink:0;">
+        <button class="pill-mini xs seal" onclick="saveInlineChartToBlindBank()">收为盲断题</button>
+        <button class="pill-mini xs accent" onclick="expandInReaderChartFull()">完整卷宗</button>
+        <button class="pill-mini xs" onclick="closeInReaderChartDrawer()">收起</button>
+      </div>
+    </div>
+    <div class="inreader-drawer-body" id="inReaderChartBody"></div>
   </div>
 </div>
 
@@ -901,13 +1314,21 @@ button:active { transform: scale(0.96); }
     <div class="sheet-handle"></div>
     <h3 style="margin:0 0 10px;font-size:17px;">双通道找书 · 告别扫描版烦恼</h3>
     <div class="card" style="padding:13px;">
-      <div style="font-size:13.5px;font-weight:700;margin-bottom:6px;">通道一：经典公版古籍直搜（100% 纯文字一键入架）</div>
-      <div style="display:flex;gap:7px;margin-bottom:8px;">
-        <input type="text" id="onlineBookQuery" class="form-input" placeholder="搜书名：如 增删卜易、滴天髓、子平真诠..." />
-        <button class="btn-primary" style="padding:8px 14px;flex-shrink:0;" id="wikiSearchBtn" onclick="searchWikisourceBooks()">搜索</button>
+      <div style="font-size:13.5px;font-weight:700;margin-bottom:6px;">通道一：六爻 / 八字经典公版书单（100% 纯文字一键整本入架）</div>
+      <div style="font-size:11.5px;color:var(--text-3);margin-bottom:7px;">点下方书名直接抓取中文维基文库完整分卷，告别残页；也可自定义输入书名搜索：</div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:9px;">
+        <button class="chip accent" style="padding:4.5px 9px;font-size:12px;" onclick="importWikisourceBook('增刪卜易', this)">✦ 增删卜易</button>
+        <button class="chip accent" style="padding:4.5px 9px;font-size:12px;" onclick="importWikisourceBook('卜筮正宗', this)">✦ 卜筮正宗</button>
+        <button class="chip accent" style="padding:4.5px 9px;font-size:12px;" onclick="importWikisourceBook('火珠林', this)">✦ 火珠林</button>
+        <button class="chip" style="padding:4.5px 9px;font-size:12px;" onclick="importWikisourceBook('周易', this)">周易</button>
+        <button class="chip" style="padding:4.5px 9px;font-size:12px;" onclick="importWikisourceBook('滴天髓', this)">滴天髓</button>
+        <button class="chip" style="padding:4.5px 9px;font-size:12px;" onclick="importWikisourceBook('子平真詮', this)">子平真诠</button>
+        <button class="chip" style="padding:4.5px 9px;font-size:12px;" onclick="importWikisourceBook('淵海子平', this)">渊海子平</button>
+        <button class="chip" style="padding:4.5px 9px;font-size:12px;" onclick="importWikisourceBook('梅花易數', this)">梅花易数</button>
       </div>
-      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;">
-        <button class="chip" style="padding:4px 9px;font-size:12px;" onclick="document.getElementById('onlineBookQuery').value='增删卜易';searchWikisourceBooks()">增删卜易</button><button class="chip" style="padding:4px 9px;font-size:12px;" onclick="document.getElementById('onlineBookQuery').value='卜筮正宗';searchWikisourceBooks()">卜筮正宗</button><button class="chip" style="padding:4px 9px;font-size:12px;" onclick="document.getElementById('onlineBookQuery').value='滴天髓';searchWikisourceBooks()">滴天髓</button><button class="chip" style="padding:4px 9px;font-size:12px;" onclick="document.getElementById('onlineBookQuery').value='子平真诠';searchWikisourceBooks()">子平真诠</button><button class="chip" style="padding:4px 9px;font-size:12px;" onclick="document.getElementById('onlineBookQuery').value='渊海子平';searchWikisourceBooks()">渊海子平</button><button class="chip" style="padding:4px 9px;font-size:12px;" onclick="document.getElementById('onlineBookQuery').value='梅花易数';searchWikisourceBooks()">梅花易数</button><button class="chip" style="padding:4px 9px;font-size:12px;" onclick="document.getElementById('onlineBookQuery').value='周易';searchWikisourceBooks()">周易</button>
+      <div style="display:flex;gap:7px;margin-bottom:8px;">
+        <input type="text" id="onlineBookQuery" class="form-input" placeholder="搜更多公版古籍：如 黄金策、易隐、三命通会..." />
+        <button class="btn-primary" style="padding:8px 14px;flex-shrink:0;" id="wikiSearchBtn" onclick="searchWikisourceBooks()">搜索</button>
       </div>
       <div id="wikiSearchResults" style="max-height:220px;overflow-y:auto;"></div>
     </div>
@@ -968,9 +1389,10 @@ button:active { transform: scale(0.96); }
       <button class="pill-mini xs accent" onclick="toggleCurrentPageBookmark()">+ 存书签</button>
     </div>
     <div class="form-field"><label class="form-label">翻页手势模式</label>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-        <button class="btn-secondary" id="pmScrollBtn" onclick="updateTypo('pageMode','scroll')">上下无缝连滑</button>
-        <button class="btn-secondary" id="pmSwipeBtn" onclick="updateTypo('pageMode','swipe')">左右滑/点两侧翻页</button>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;">
+        <button class="btn-secondary" id="pmScrollBtn" onclick="updateTypo('pageMode','scroll')">上下连滑</button>
+        <button class="btn-secondary" id="pmSwipeBtn" onclick="updateTypo('pageMode','swipe')">左右平移</button>
+        <button class="btn-secondary" id="pmCurlBtn" onclick="updateTypo('pageMode','curl')">仿真卷页</button>
       </div>
     </div>
     <div class="form-field"><label class="form-label">亮度调节：<span id="typoBrightVal">100</span>%</label><input type="range" min="35" max="100" step="5" id="typoBrightRange" style="width:100%;accent-color:var(--accent);" oninput="updateTypo('brightness', Number(this.value))" /></div>
@@ -981,21 +1403,37 @@ button:active { transform: scale(0.96); }
     </div>
     <div class="form-field"><label class="form-label">字体</label>
       <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;">
-        <button class="btn-secondary" onclick="updateTypo('fontFam','serif')">书宋</button>
-        <button class="btn-secondary" onclick="updateTypo('fontFam','kai')">楷体</button>
-        <button class="btn-secondary" onclick="updateTypo('fontFam','sans')">黑体</button>
+        <button class="btn-secondary" data-font="serif" onclick="updateTypo('fontFam','serif')">书宋</button>
+        <button class="btn-secondary" data-font="kai" onclick="updateTypo('fontFam','kai')">楷体</button>
+        <button class="btn-secondary" data-font="sans" onclick="updateTypo('fontFam','sans')">黑体</button>
       </div>
     </div>
-    <div class="form-field"><label class="form-label">6 种护眼纸色</label>
-      <div style="display:flex;justify-content:space-between;padding:4px 4px;">
-        <button class="paper-dot" data-p="warm" style="background:#F5F1E6;" onclick="updateTypo('paper','warm')" title="宣纸"></button>
-        <button class="paper-dot" data-p="white" style="background:#FFFFFF;" onclick="updateTypo('paper','white')" title="素白"></button>
-        <button class="paper-dot" data-p="parchment" style="background:#EFE3C8;" onclick="updateTypo('paper','parchment')" title="羊皮"></button>
-        <button class="paper-dot" data-p="green" style="background:#E3ECE4;" onclick="updateTypo('paper','green')" title="竹青"></button>
-        <button class="paper-dot" data-p="slate" style="background:#26292B;" onclick="updateTypo('paper','slate')" title="深岩"></button>
-        <button class="paper-dot" data-p="night" style="background:#0D0F0E;" onclick="updateTypo('paper','night')" title="夜墨"></button>
+    <div class="form-field"><label class="form-label">5 种护眼纸色</label>
+      <div class="paper-pill-row">
+        <button class="paper-dot" data-p="warm" style="background:#F4EFE6;color:#2B2620;" onclick="updateTypo('paper','warm')">宣纸</button>
+        <button class="paper-dot" data-p="kraft" style="background:#E6DAC0;color:#2F251B;" onclick="updateTypo('paper','kraft')">牛皮</button>
+        <button class="paper-dot" data-p="green" style="background:#DAE8DE;color:#1F2E24;" onclick="updateTypo('paper','green')">护眼</button>
+        <button class="paper-dot" data-p="moon" style="background:#111927;color:#E5ECFA;" onclick="updateTypo('paper','moon')">🌙夜月</button>
+        <button class="paper-dot" data-p="dark" style="background:#121314;color:#C4C9CE;" onclick="updateTypo('paper','dark')">墨黑</button>
       </div>
     </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px;">
+      <button class="btn-secondary" id="typoSimpBtn" onclick="toggleReaderSimpDisplay()">繁体转简体：关</button>
+      <button class="btn-secondary" onclick="cleanCurrentBookFormatting()">清理杂乱空格页码</button>
+    </div>
+    <button class="btn-secondary" style="width:100%;margin-top:8px;" onclick="convertCurrentBookToSimplified()">将本书全部原文永久转为简体并重排章节</button>
+  </div>
+</div>
+
+<!-- 读经眉批总集抽屉 -->
+<div class="sheet-backdrop" id="sheet-annotations" onclick="backdropClose(event,'sheet-annotations')">
+  <div class="sheet-panel">
+    <div class="sheet-handle"></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <h3 style="margin:0;font-size:17px;">我的读经眉批总集</h3>
+      <span class="pill-mini xs accent" id="annVaultCount">0 条</span>
+    </div>
+    <div id="annVaultBody"></div>
   </div>
 </div>
 
@@ -1044,6 +1482,9 @@ button:active { transform: scale(0.96); }
         <button id="tocTabBm" onclick="renderReaderToc('bm')">书签</button>
       </div>
     </div>
+    <div id="readerTocSearchWrap" style="margin-bottom:8px;">
+      <input type="text" id="readerTocSearch" class="form-input" style="padding:8px 12px;font-size:13.5px;" placeholder="搜章节名（如：用神、旬空、求财）..." oninput="renderReaderToc('ch')" />
+    </div>
     <div id="readerTocList"></div>
   </div>
 </div>
@@ -1056,12 +1497,61 @@ button:active { transform: scale(0.96); }
     <h3 style="margin:0 0 12px;font-size:17px;">AI 自动编写深度专题</h3>
     <div class="form-field"><label class="form-label">放入门类</label>
       <select id="aiDictGroupSelect" class="form-select">
-        <option value="六爻">六爻</option><option value="八字">八字</option><option value="奇门">奇门</option>
-        <option value="梅花">梅花</option><option value="六壬">六壬</option><option value="紫微">紫微</option><option value="风水">风水</option>
+        <option value="六爻">六爻</option><option value="八字">八字</option><option value="梅花">梅花</option><option value="风水">风水</option>
       </select>
     </div>
-    <div class="form-field"><label class="form-label">想深挖的专题</label><input type="text" id="aiDictTopicInput" class="form-input" placeholder="如：六爻测合伙生意、八字看伤官见官、奇门伏吟反吟" /></div>
+    <div class="form-field"><label class="form-label">想深挖的专题</label><input type="text" id="aiDictTopicInput" class="form-input" placeholder="如：六爻测合伙生意、八字看伤官见官" /></div>
     <button class="btn-primary" style="width:100%;" id="aiDictGenBtn" onclick="generateAndSaveDictTopic()">生成三层干货并永久存入</button>
+  </div>
+</div>
+
+<!-- 定向特训出题抽屉 -->
+<div class="sheet-backdrop" id="sheet-targeted-drill" onclick="backdropClose(event,'sheet-targeted-drill')">
+  <div class="sheet-panel">
+    <div class="sheet-handle"></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <h3 style="margin:0;font-size:17px;">定向特训 · 组合考点出题</h3>
+      <span class="pill-mini xs accent" id="drillCatBadge">六爻</span>
+    </div>
+    <div class="form-field">
+      <label class="form-label">1. 点选要专攻的考点（可多选组合）</label>
+      <div id="drillTagChips" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 0.8fr;gap:8px;margin-bottom:12px;">
+      <div>
+        <label class="form-label">题型</label>
+        <select id="drillModeSel" class="form-select" style="padding:8px 6px;font-size:13px;">
+          <option value="flash">碎片闪卡</option>
+          <option value="blind">选盘盲断</option>
+          <option value="yingqi">应期推演</option>
+          <option value="flaw">断语挑刺</option>
+        </select>
+      </div>
+      <div>
+        <label class="form-label">难度</label>
+        <select id="drillLevelSel" class="form-select" style="padding:8px 6px;font-size:13px;">
+          <option value="入门">入门</option>
+          <option value="进阶">进阶</option>
+          <option value="高阶">高阶</option>
+        </select>
+      </div>
+      <div>
+        <label class="form-label">题数</label>
+        <select id="drillCountSel" class="form-select" style="padding:8px 6px;font-size:13px;">
+          <option value="1">1 题</option>
+          <option value="3" selected>3 题</option>
+          <option value="5">5 题</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-field">
+      <label class="form-label">2. 补充要求（选填，例如指定《增删卜易》或某个易混场景）</label>
+      <textarea id="drillCustomReq" class="form-textarea" style="min-height:60px;" placeholder="例：重点出假空遇暗动、忌神化退神的实战混合题..."></textarea>
+    </div>
+    <div style="display:grid;grid-template-columns:1.35fr 1fr;gap:8px;">
+      <button class="btn-primary" id="runTargetedDrillBtn" onclick="runTargetedDrillAI()">AI 定向出题入库</button>
+      <button class="btn-secondary" onclick="runTargetedDrillOffline()">离线按考点组题</button>
+    </div>
   </div>
 </div>
 
@@ -1118,97 +1608,193 @@ button:active { transform: scale(0.96); }
   </div>
 </div>
 
-<!-- 11. 综合设置抽屉（多 AI 模型自由切换 + 视觉识图模型 + 外部书站域名 + 备份） -->
+<!-- 11. 综合设置抽屉（3分页：常用外观 / AI与书站 / 同步备份） -->
 <div class="sheet-backdrop" id="sheet-settings" onclick="backdropClose(event,'sheet-settings')">
   <div class="sheet-panel">
     <div class="sheet-handle"></div>
-    <h3 style="margin:0 0 14px;font-size:18px;">外观 · 多AI模型 · 书站与备份</h3>
-    <div class="card">
-      <div class="form-label">水墨主题风格</div>
-      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px;">
-        <button class="btn-secondary" onclick="setAppTheme('shuimo')">宣纸水墨</button>
-        <button class="btn-secondary" onclick="setAppTheme('jade')">寒玉极简</button>
-        <button class="btn-secondary" onclick="setAppTheme('night')">松烟夜墨</button>
-      </div>
-      <label style="display:flex;align-items:center;gap:8px;font-size:14px;"><input type="checkbox" id="cfgCoinSound" /> 开启灵石落盘清脆玉音</label>
+    <h3 style="margin:0 0 10px;font-size:18px;">设置 · AI 模型与加密备份</h3>
+    <div class="settings-seg" id="settingsSegBar">
+      <button class="active" data-stab="general" onclick="switchSettingsTab('general')">常用外观</button>
+      <button data-stab="ai" onclick="switchSettingsTab('ai')">AI 与书站</button>
+      <button data-stab="sync" onclick="switchSettingsTab('sync')">同步备份</button>
     </div>
 
-    <div class="card">
-      <div class="card-head" style="margin-bottom:8px;">
-        <span class="card-title">多 AI 引擎（哪个厉害连哪个，随时切换）</span>
-      </div>
-      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;">
-        <button class="chip" onclick="applyAiPreset('deepseek')">DeepSeek</button>
-        <button class="chip" onclick="applyAiPreset('qwen')">通义千问</button>
-        <button class="chip" onclick="applyAiPreset('zhipu')">智谱清言</button>
-        <button class="chip" onclick="applyAiPreset('kimi')">Kimi</button>
-        <button class="chip" onclick="applyAiPreset('gemini_oai')">中转/Gemini</button>
-      </div>
-      <div class="form-field"><label class="form-label">主力文字模型（可配多个方案一键切换）</label>
-        <select id="cfgActiveProfile" class="form-select" onchange="switchAiProfileInUI(this.value)"></select>
-      </div>
-      <div class="form-field"><input type="text" id="cfgProfName" class="form-input" placeholder="方案名（如：DeepSeek主力 / 千问Max）" /></div>
-      <div class="form-field"><input type="password" id="cfgApiKey" class="form-input" placeholder="API Key（sk-...）" /></div>
-      <div class="form-field"><input type="text" id="cfgBaseUrl" class="form-input" placeholder="接口地址（如 https://api.deepseek.com）" /></div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
-        <input type="text" id="cfgFlashModel" class="form-input" placeholder="日常极速模型" />
-        <input type="text" id="cfgProModel" class="form-input" placeholder="深度推理模型" />
-      </div>
-      <div style="display:grid;grid-template-columns:1fr auto;gap:8px;margin-bottom:12px;">
-        <select id="cfgUseTier" class="form-select"><option value="flash">日常极速档（翻译/日常）</option><option value="pro">深度推理档（复杂卦例）</option></select>
-        <button class="btn-secondary" onclick="addNewAiProfile()">+ 存为新方案</button>
-      </div>
-
-      <div style="padding-top:10px;border-top:1px dashed var(--border);">
-        <div class="form-label" style="color:var(--accent);">照片识图专配模型（发照片给参悟 / 扫描PDF识字）</div>
-        <div style="font-size:12px;color:var(--text-3);margin-bottom:8px;">选填：推荐填智谱免费识图 glm-4v-flash 或千问 qwen-vl-plus；留空则自动用本地文字识别兜底。</div>
-        <div style="display:flex;gap:6px;margin-bottom:8px;">
-          <button class="chip" onclick="applyVisionPreset('zhipu_v')">填智谱免费识图</button>
-          <button class="chip" onclick="applyVisionPreset('qwen_v')">填通义千问识图</button>
+    <div class="settings-pane active" id="settingsPane-general">
+      <div class="card">
+        <div class="form-label">水墨主题风格</div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px;">
+          <button class="btn-secondary" data-app-theme="shuimo" onclick="setAppTheme('shuimo')">宣纸水墨</button>
+          <button class="btn-secondary" data-app-theme="jade" onclick="setAppTheme('jade')">寒玉极简</button>
+          <button class="btn-secondary" data-app-theme="night" onclick="setAppTheme('night')">松烟夜墨</button>
         </div>
-        <div class="form-field"><input type="password" id="cfgVisKey" class="form-input" placeholder="识图 API Key（同主力接口可留空复用）" /></div>
-        <div style="display:grid;grid-template-columns:1.2fr 1fr;gap:8px;margin-bottom:8px;">
-          <input type="text" id="cfgVisBaseUrl" class="form-input" placeholder="识图接口 Base URL" />
-          <input type="text" id="cfgVisModel" class="form-input" placeholder="模型名如 glm-4v-flash" />
+        <label style="display:flex;align-items:center;gap:8px;font-size:14px;margin-bottom:9px;"><input type="checkbox" id="cfgEdgeSwipeBack" onchange="state.settings.edgeSwipeBack=this.checked;saveSettingsMeta();showToast(this.checked?'已开启左边缘右滑返回':'已关闭左边缘右滑返回')" /> 开启左边缘右滑返回（iPhone 手感）</label>
+        <label style="display:flex;align-items:center;gap:8px;font-size:14px;margin-bottom:9px;"><input type="checkbox" id="cfgCoinSound" /> 开启灵石落盘清脆玉音</label>
+        <label style="display:flex;align-items:center;gap:8px;font-size:14px;margin-bottom:10px;"><input type="checkbox" id="cfgRedactNames" /> 发给 AI 前自动隐藏真实姓名与手机号</label>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-top:1px dashed var(--border);">
+          <div>
+            <div style="font-size:14px;font-weight:600;">本地 4 位隐私锁</div>
+            <div id="pinLockStatusTxt" style="font-size:12px;color:var(--text-3);">未开启（开启后打开参悟需输 4 位密码）</div>
+          </div>
+          <button class="pill-mini xs accent" id="pinLockCfgBtn" onclick="configurePrivacyPinLock()">开启隐私锁</button>
+        </div>
+        <div style="padding-top:10px;border-top:1px dashed var(--border);">
+          <label style="display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;"><input type="checkbox" id="cfgEnableLabCats" onchange="toggleLabCategories(this.checked)" /> 实验室扩展门类（奇门 / 六壬 / 紫微）</label>
+          <div style="font-size:12px;color:var(--text-3);margin-top:4px;line-height:1.5;">默认关闭，主界面聚焦六爻、八字、书房与参悟；需要体验奇门/六壬/紫微时可随时开启。</div>
         </div>
       </div>
-
-      <label style="display:flex;align-items:center;gap:8px;font-size:14px;margin:8px 0;"><input type="checkbox" id="cfgRedactNames" /> 发给 AI 前自动隐藏真实姓名与手机号</label>
-      <div class="form-field"><label class="form-label">本命日柱（日历天时共振提示，选填）</label><input type="text" id="cfgMyDayPillar" class="form-input" placeholder="如：甲子、丙午" /></div>
-      <div class="form-field"><label class="form-label">我的外部找书网站模板（{q} 代表书名，随时可换新域名）</label><input type="text" id="cfgExtBookUrl" class="form-input" placeholder="https://z-lib.gs/s/{q}" /></div>
-      <button class="btn-primary" style="width:100%;" onclick="saveGeneralSettings()">保存全部设置</button>
-      <div id="costStatsBox" style="margin-top:8px;font-size:12px;color:var(--text-3);"></div>
-    </div>
-
-    <div class="card">
-      <div class="form-label">一键备份到手机 iCloud / 文件（换手机防丢）</div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
-        <button class="btn-secondary" id="packBackupBtn" onclick="prepareLocalBackup()">1. 生成备份包</button>
-        <button class="btn-primary" id="saveBackupBtn" onclick="triggerLocalBackupSave()" disabled style="opacity:0.45;">2. 存到 iCloud</button>
+      <div class="card">
+        <div class="form-field"><label class="form-label">本命日柱（日历天时共振提示，选填）</label><input type="text" id="cfgMyDayPillar" class="form-input" placeholder="如：甲子、丙午" /></div>
+        <div class="form-field">
+          <label class="form-label">打开「参悟」默认首屏页面</label>
+          <select id="cfgStartTab" class="form-select" onchange="state.settings.startTab=this.value;saveSettingsMeta();showToast('已更新默认首屏页')">
+            <option value="library">书房（优先读书打地基）</option>
+            <option value="divine">排盘（优先起卦排盘）</option>
+            <option value="study">研习（优先实战演习）</option>
+            <option value="canwu">参悟（直接找参悟 AI 教练）</option>
+          </select>
+        </div>
+        <button class="btn-primary" style="width:100%;" onclick="saveGeneralSettings()">保存全部设置</button>
       </div>
-      <button class="btn-secondary" style="width:100%;" onclick="document.getElementById('importBackupFile').click()">从文件恢复备份</button>
-      <input type="file" id="importBackupFile" accept=".json" style="display:none;" onchange="importLocalBackup(event)" />
     </div>
 
-    <div class="card">
-      <div class="form-label">Cloudflare D1 云同步（进阶选配）</div>
-      <div class="form-field"><input type="url" id="cfgSyncUrl" class="form-input" placeholder="Worker 同步地址（选填）" /></div>
-      <div class="form-field"><input type="password" id="cfgVaultPass" class="form-input" placeholder="私人保险箱口令（选填）" /></div>
-      <label style="display:flex;align-items:center;gap:8px;font-size:13.5px;margin-bottom:10px;"><input type="checkbox" id="cfgE2eEncrypt" /> 本地 AES-256 端到端加密</label>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:6px;">
-        <button class="btn-secondary" onclick="pushToCloudD1()">上传云端</button>
-        <button class="btn-secondary" onclick="pullFromCloudD1()">云端拉回</button>
+    <div class="settings-pane" id="settingsPane-ai">
+      <div class="card">
+        <div class="card-head" style="margin-bottom:8px;">
+          <span class="card-title">多 AI 引擎（哪个厉害连哪个，随时切换）</span>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;">
+          <button class="chip" onclick="applyAiPreset('deepseek')">DeepSeek</button>
+          <button class="chip" onclick="applyAiPreset('qwen')">通义千问</button>
+          <button class="chip" onclick="applyAiPreset('zhipu')">智谱清言</button>
+          <button class="chip" onclick="applyAiPreset('kimi')">Kimi</button>
+          <button class="chip" onclick="applyAiPreset('gemini_oai')">中转/Gemini</button>
+        </div>
+        <div class="form-field"><label class="form-label">主力文字模型（可配多个方案一键切换）</label>
+          <select id="cfgActiveProfile" class="form-select" onchange="switchAiProfileInUI(this.value)"></select>
+        </div>
+        <div class="form-field"><input type="text" id="cfgProfName" class="form-input" placeholder="方案名（如：DeepSeek主力 / 千问Max）" /></div>
+        <div class="form-field"><input type="password" id="cfgApiKey" class="form-input" placeholder="API Key（sk-...）" /></div>
+        <div class="form-field"><input type="text" id="cfgBaseUrl" class="form-input" placeholder="接口地址（如 https://api.deepseek.com）" /></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
+          <input type="text" id="cfgFlashModel" class="form-input" placeholder="日常极速模型" />
+          <input type="text" id="cfgProModel" class="form-input" placeholder="深度推理模型" />
+        </div>
+        <div style="display:grid;grid-template-columns:1fr auto;gap:8px;margin-bottom:12px;">
+          <select id="cfgUseTier" class="form-select"><option value="flash">日常极速档（翻译/日常）</option><option value="pro">深度推理档（复杂卦例）</option></select>
+          <button class="btn-secondary" onclick="addNewAiProfile()">+ 存为新方案</button>
+        </div>
+
+        <div style="padding-top:10px;border-top:1px dashed var(--border);">
+          <div class="form-label" style="color:var(--accent);">照片识图专配模型（发照片给参悟 / 扫描PDF识字）</div>
+          <div style="font-size:12px;color:var(--text-3);margin-bottom:8px;">选填：推荐填智谱免费识图 glm-4v-flash 或千问 qwen-vl-plus；留空则自动用本地文字识别兜底。</div>
+          <div style="display:flex;gap:6px;margin-bottom:8px;">
+            <button class="chip" onclick="applyVisionPreset('zhipu_v')">填智谱免费识图</button>
+            <button class="chip" onclick="applyVisionPreset('qwen_v')">填通义千问识图</button>
+          </div>
+          <div class="form-field"><input type="password" id="cfgVisKey" class="form-input" placeholder="识图 API Key（同主力接口可留空复用）" /></div>
+          <div style="display:grid;grid-template-columns:1.2fr 1fr;gap:8px;margin-bottom:8px;">
+            <input type="text" id="cfgVisBaseUrl" class="form-input" placeholder="识图接口 Base URL" />
+            <input type="text" id="cfgVisModel" class="form-input" placeholder="模型名如 glm-4v-flash" />
+          </div>
+        </div>
+
+        <div class="form-field"><label class="form-label">我的外部找书网站模板（{q} 代表书名，随时可换新域名）</label><input type="text" id="cfgExtBookUrl" class="form-input" placeholder="https://annas-archive.org/search?q={q}" /></div>
+        <button class="btn-primary" style="width:100%;" onclick="saveGeneralSettings()">保存全部设置</button>
+        <div id="costStatsBox" style="margin-top:8px;font-size:12px;color:var(--text-3);"></div>
       </div>
-      <div id="cloudSyncStatus" style="font-size:12px;color:var(--text-3);"></div>
     </div>
-    <div class="card"><div id="storageStatsBox" style="font-size:13px;color:var(--text-2);line-height:1.6;"></div></div>
+
+    <div class="settings-pane" id="settingsPane-sync">
+      <div class="card">
+        <div class="card-head" style="margin-bottom:8px;">
+          <span class="card-title">GitHub 私有仓库加密同步</span>
+          <span class="pill-mini xs accent">推荐 · 换机不丢</span>
+        </div>
+        <div style="font-size:12px;color:var(--text-3);line-height:1.55;margin-bottom:10px;">
+          所有数据先在手机本地用 AES-256-GCM 加密，再推送到你自己的 GitHub 私有仓库，跨设备随时加密拉回恢复。建议在 Safari 点分享 →「添加到主屏幕」独立使用，防止系统清理缓存。
+        </div>
+        <div class="form-field"><input type="text" id="cfgGhRepo" class="form-input" placeholder="私有仓库名（例：hua-826/cangwang-vault）" /></div>
+        <div style="display:grid;grid-template-columns:0.85fr 1.45fr;gap:8px;margin-bottom:10px;">
+          <input type="text" id="cfgGhBranch" class="form-input" placeholder="分支（默认 main）" />
+          <input type="text" id="cfgGhPath" class="form-input" placeholder="文件名（cangwang-sync.enc.json）" />
+        </div>
+        <div class="form-field"><input type="password" id="cfgGhToken" class="form-input" placeholder="GitHub Token（仅需单库 Contents 读写权限）" /></div>
+        <div class="form-field"><input type="password" id="cfgGhPass" class="form-input" placeholder="本地加密口令（自定义密码，换机恢复时必用）" /></div>
+        <label style="display:flex;align-items:center;gap:8px;font-size:13.5px;margin-bottom:7px;"><input type="checkbox" id="cfgGhIncludeBooks" /> 同时加密同步书房纯文字书籍（不含大体积PDF）</label>
+        <label style="display:flex;align-items:center;gap:8px;font-size:13.5px;margin-bottom:10px;"><input type="checkbox" id="cfgGhAutoSync" /> 新增档案/笔记后自动静默推送</label>
+        <div style="display:grid;grid-template-columns:0.9fr 1.05fr 1.05fr;gap:7px;margin-bottom:8px;">
+          <button class="btn-secondary" style="padding:9px 4px;font-size:12.5px;" id="ghTestBtn" onclick="testGithubSyncConnection()">测试连接</button>
+          <button class="btn-primary" style="padding:9px 4px;font-size:12.5px;" id="ghPushBtn" onclick="pushToGithubVault(false)">加密推送</button>
+          <button class="btn-secondary" style="padding:9px 4px;font-size:12.5px;color:var(--accent);font-weight:600;" id="ghPullBtn" onclick="pullFromGithubVault()">拉回恢复</button>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:8px;">
+          <button class="btn-secondary" style="padding:8px 4px;font-size:12px;" onclick="copyGhRecoveryCode()">复制换机配置串</button>
+          <button class="btn-secondary" style="padding:8px 4px;font-size:12px;" onclick="importGhRecoveryCode()">粘贴换机配置串</button>
+        </div>
+        <div id="ghSyncStatus" style="font-size:12px;color:var(--text-3);line-height:1.5;"></div>
+        <details class="gh-guide-details">
+          <summary>怎么 1 分钟配好 GitHub 私有仓库？点我查看</summary>
+          <div style="margin-top:6px;">
+            1. 在 GitHub 新建一个 <strong>Private（私有）</strong> 仓库（如 <code>cangwang-vault</code>，勾选 Add a README）。<br/>
+            2. 打开 GitHub Settings → Developer settings → Personal access tokens → Fine-grained tokens → 新建 Token，只选这个私有仓库，权限勾选 <strong>Contents: Read and write</strong>。<br/>
+            3. 把仓库名、Token 和你自定的加密口令填到上面，点「测试连接」通过即可长期免费同步。
+          </div>
+        </details>
+      </div>
+
+      <div class="card">
+        <div class="form-label">一键备份到手机 iCloud / 文件（换手机防丢）</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
+          <button class="btn-secondary" id="packBackupBtn" onclick="prepareLocalBackup()">1. 生成备份包</button>
+          <button class="btn-primary" id="saveBackupBtn" onclick="triggerLocalBackupSave()" disabled style="opacity:0.45;">2. 存到 iCloud</button>
+        </div>
+        <button class="btn-secondary" style="width:100%;" onclick="document.getElementById('importBackupFile').click()">从文件恢复备份</button>
+        <input type="file" id="importBackupFile" accept=".json" style="display:none;" onchange="importLocalBackup(event)" />
+      </div>
+
+      <div class="card">
+        <div class="form-label">Cloudflare D1 云同步（进阶选配）</div>
+        <div class="form-field"><input type="url" id="cfgSyncUrl" class="form-input" placeholder="Worker 同步地址（选填）" /></div>
+        <div class="form-field"><input type="password" id="cfgVaultPass" class="form-input" placeholder="私人保险箱口令（选填）" /></div>
+        <label style="display:flex;align-items:center;gap:8px;font-size:13.5px;margin-bottom:10px;"><input type="checkbox" id="cfgE2eEncrypt" /> 本地 AES-256 端到端加密</label>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:6px;">
+          <button class="btn-secondary" onclick="pushToCloudD1()">上传云端</button>
+          <button class="btn-secondary" onclick="pullFromCloudD1()">云端拉回</button>
+        </div>
+        <div id="cloudSyncStatus" style="font-size:12px;color:var(--text-3);"></div>
+      </div>
+      <div class="card"><div id="storageStatsBox" style="font-size:13px;color:var(--text-2);line-height:1.6;"></div></div>
+    </div>
   </div>
 </div>
 
+<div class="pin-lock-overlay" id="privacyLockOverlay">
+  <div style="font-family:'Songti SC',serif;font-size:28px;font-weight:700;letter-spacing:0.12em;">参悟</div>
+  <div style="font-size:13px;color:var(--text-3);margin-top:6px;" id="pinLockHint">请输入 4 位隐私锁密码</div>
+  <div class="pin-dots" id="pinLockDots">
+    <span class="pin-dot"></span><span class="pin-dot"></span><span class="pin-dot"></span><span class="pin-dot"></span>
+  </div>
+  <div class="pin-pad">
+    <button class="pin-key" onclick="tapPinLockKey('1')">1</button>
+    <button class="pin-key" onclick="tapPinLockKey('2')">2</button>
+    <button class="pin-key" onclick="tapPinLockKey('3')">3</button>
+    <button class="pin-key" onclick="tapPinLockKey('4')">4</button>
+    <button class="pin-key" onclick="tapPinLockKey('5')">5</button>
+    <button class="pin-key" onclick="tapPinLockKey('6')">6</button>
+    <button class="pin-key" onclick="tapPinLockKey('7')">7</button>
+    <button class="pin-key" onclick="tapPinLockKey('8')">8</button>
+    <button class="pin-key" onclick="tapPinLockKey('9')">9</button>
+    <button class="pin-key" style="font-size:13px;color:var(--text-3);" onclick="clearPinLockInput()">清空</button>
+    <button class="pin-key" onclick="tapPinLockKey('0')">0</button>
+    <button class="pin-key" style="font-size:18px;" onclick="backspacePinLockKey()">⌫</button>
+  </div>
+</div>
+
+<div class="edge-back-pill" id="edgeBackIndicator">‹ 返回</div>
 <div class="toast" id="toast"></div>
 
-<script src="./engine.js?v=10"></script>
-<script src="./study.js?v=10"></script>
-<script src="./app.js?v=10"></script>
+<script src="./engine.js?v=17"></script>
+<script src="./study.js?v=17"></script>
+<script src="./app.js?v=17"></script>
 </body>
 </html>

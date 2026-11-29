@@ -1,4 +1,4 @@
-// ==================== 藏往 V11 · 沉浸书房、起点/微信读书级阅读器、书内AI伴读与古籍重排 (study.js) ====================
+// ==================== 参悟 V11 · 沉浸书房、起点/微信读书级阅读器、书内AI伴读与古籍重排 (study.js) ====================
 const COVER_PALETTES = [
   { bg: 'linear-gradient(155deg,#252C29,#151917)', slip: '#F5F0E6', ink: '#1E201E', tag: '松烟墨' },
   { bg: 'linear-gradient(155deg,#273C38,#14221F)', slip: '#F4F1E8', ink: '#1D2926', tag: '黛青' },
@@ -8,15 +8,91 @@ const COVER_PALETTES = [
   { bg: 'linear-gradient(155deg,#333B30,#1C221A)', slip: '#F3F2E8', ink: '#22281F', tag: '竹青' }
 ];
 
+const CHAPTER_HEADING_LINE_RE = /^\s*(?:第[零一二三四五六七八九十百千0-9]+[章节卷篇回节]|卷[之]?[零一二三四五六七八九十百千0-9]+|序言|自序|凡例|总论|總論|目录|目錄|附录|附錄|(?:[一二三四五六七八九十]{1,3}[、.．]\s*[\u4e00-\u9fa5]{2,18})|(?:占[\u4e00-\u9fa5]{1,10}[章篇])|(?:[\u4e00-\u9fa5]{2,12}章第[零一二三四五六七八九十百千0-9]+)|(?:【[^】]{2,18}】))[^\n]{0,28}$/;
+
+// 离线古籍高频繁简对照表（覆盖易学/六爻/八字经典常见字，零外部依赖）
+const TRAD_CHARS = '刪陰陽兌離動靜變沖剋絕歲運氣數書經傳論驗決斷詳說雜義體發開關門宮龍雀陳蛇祿馬貴顯災禍醫訟產學業試仕遠歸來尋風穴盤羅針歷節時閏臘萬億無為與於從復進飛實虛偽難易強興勝敗順輕廣狹淺內剛晝濕濁純獨雙眾滿會應問對見長現話講記語詞讀寫點畫圖紙筆頁條節篇卷題錄註釋編譯選錄舉例證據圖表類種門派師徒學問答聽講練測算推演課局傳象辭傳繫說序雜卦爻詞應世財孫兄父鬼剋洩耗扶助救護沖合刑害破穿絕墓庫旺相休囚死絕胎養長沐冠臨帝衰病庫藏透會拱暗進退反伏遊歸魂魄飛伏神煞貴驛桃華將國劫亡德艷鸞喜魁罡輿孤寡堂館敗錯羅網辰元亨利貞吉兇悔吝無咎厲終始先後上下左右前後東西南北中春夏秋冬寒暖燥濕清濁剛柔動靜虛實真偽是非對錯成敗得失進退聚散離合興衰存亡安危禍福壽夭貧富貴賤榮辱喜怒哀樂憂思驚恐愛恨恩怨親友鄰里夫妻兒女父母兄弟姊妹君臣師友官民農工商賈財利祿位功名科舉考試仕途升遷調動辭職創業合夥投資買賣交易貨款債務官司訴訟爭執和解疾病醫藥傷災出行遠行歸期音信尋人失物盜賊田宅房屋墳塋風水氣象陰晴雨雪雷電風雲日月星辰歲時節氣';
+const SIMP_CHARS = '删阴阳兑离动静变冲克绝岁运气数书经传论验决断详说杂义体发开关门宫龙雀陈蛇禄马贵显灾祸医讼产学业试仕远归来寻风穴盘罗针历节时闰腊万亿无为与于从复进飞实虚伪难易强兴胜败顺轻广狭浅内刚昼湿浊纯独双众满会应问对见长现话讲记语词读写点画图纸笔页条节篇卷题录注释编译选录举例证据图表类种门派师徒学问答听讲练测算推演课局传象辞传系说序杂卦爻词应世财孙兄父鬼克泄耗扶助救护冲合刑害破穿绝墓库旺相休囚死绝胎养长沐冠临帝衰病库藏透会拱暗进退反伏游归魂魄飞伏神煞贵驿桃华将国劫亡德艳鸾喜魁罡舆孤寡堂馆败错罗网辰元亨利贞吉凶悔吝无咎厉终始先后上下左右前后东西南北中春夏秋冬寒暖燥湿清浊刚柔动静虚实真伪是非对错成败得失进退聚散离合兴衰存亡安危祸福寿夭贫富贵贱荣辱喜怒哀乐忧思惊恐爱恨恩怨亲友邻里夫妻儿女父母兄弟姊妹君臣师友官民农工商贾财利禄位功名科举考试仕途升迁调动辞职创业合伙投资买卖交易货款债务官司诉讼争执和解疾病医药伤灾出行远行归期音信寻人失物盗贼田宅房屋坟茔风水气象阴晴雨雪雷电风云日月星辰岁时节气';
+const TRAD_TO_SIMP_MAP = (() => {
+  const m = {};
+  const len = Math.min(TRAD_CHARS.length, SIMP_CHARS.length);
+  for (let i = 0; i < len; i++) {
+    if (TRAD_CHARS[i] !== SIMP_CHARS[i]) m[TRAD_CHARS[i]] = SIMP_CHARS[i];
+  }
+  Object.assign(m, { '鶴':'鹤','詮':'诠','淵':'渊','籤':'签','佔':'占','剋':'克','沖':'冲','儘':'尽','餘':'余','歷':'历','曆':'历','氣':'气','無':'无','為':'为','與':'与','於':'于','從':'从','來':'来','復':'复','後':'后','裏':'里','裡':'里','點':'点','當':'当','應':'应','變':'变','動':'动','靜':'静','發':'发','開':'开','關':'关','見':'见','問':'问','說':'说','話':'话','讀':'读','寫':'写','記':'记','證':'证','斷':'断','決':'决','驗':'验','論':'论','經':'经','書':'书','傳':'传','圖':'图','義':'义','體':'体','數':'数','歲':'岁','運':'运','時':'时','節':'节','萬':'万','財':'财','孫':'孙','貴':'贵','顯':'显','災':'灾','禍':'祸','醫':'医','訟':'讼','學':'学','業':'业','試':'试','遠':'远','歸':'归','尋':'寻','風':'风','盤':'盘','羅':'罗','針':'针','龍':'龙','陳':'陈','祿':'禄','馬':'马','實':'实','虛':'虚','偽':'伪','難':'难','強':'强','興':'兴','勝':'胜','順':'顺','輕':'轻','廣':'广','狹':'狭','淺':'浅','內':'内','剛':'刚','晝':'昼','濕':'湿','濁':'浊','純':'纯','獨':'独','雙':'双','眾':'众','滿':'满','會':'会','對':'对','長':'长','現':'现','講':'讲','語':'语','詞':'词','畫':'画','紙':'纸','筆':'笔','頁':'页','條':'条','題':'题','錄':'录','註':'注','釋':'释','編':'编','譯':'译','選':'选','舉':'举','據':'据','類':'类','種':'种','門':'门','師':'师','聽':'听','練':'练','測':'测','課':'课','辭':'辞','繫':'系','雜':'杂','陰':'阴','陽':'阳','兌':'兑','離':'离','刪':'删','絕':'绝','遊':'游','飛':'飞','進':'进','洩':'泄','護':'护','兇':'凶','終':'终','東':'东','愛':'爱','樂':'乐','驚':'惊','親':'亲','鄰':'邻','兒':'儿','買':'买','賣':'卖','貨':'货','債':'债','務':'务','爭':'争','執':'执','藥':'药','傷':'伤','盜':'盗','賊':'贼','墳':'坟','塋':'茔','雲':'云','電':'电','農':'农','賈':'贾','遷':'迁','創':'创','夥':'伙','資':'资','職':'职','辭':'辞','舉':'举','鐵':'铁','銀':'银','錢':'钱','銅':'铜','鐘':'钟','鏡':'镜','劍':'剑','寶':'宝','鑑':'鉴','鐵':'铁','鐵':'铁' });
+  return m;
+})();
+
+function convertTradToSimp(text) {
+  return String(text || '').replace(/[\u4e00-\u9fff]/g, ch => TRAD_TO_SIMP_MAP[ch] || ch);
+}
+
+const READER_TERM_RE = /(月破|暗动|日破|旬空|化进神|化退神|回头生|回头克|反吟|伏吟|伏神|飞神|随鬼入墓|游魂|归魂|三合|六冲|六合)/g;
+function highlightReaderTermsHtml(rawText) {
+  const txt = state.settings.readerSimp ? convertTradToSimp(rawText) : rawText;
+  return escapeHtml(txt).replace(READER_TERM_RE, `<span class="term-hl" onclick="event.stopPropagation();openTagTip('$1')">$1</span>`);
+}
+
 function cleanBookText(raw) {
-  return String(raw || '')
+  const pre = String(raw || '')
     .replace(/\r\n/g, '\n')
     .replace(/\u3000+/g, ' ')
     .replace(/[ \t]{2,}/g, ' ')
     .replace(/^\s*[-—–·\s]*\d{1,4}[-—–·\s]*$/gm, '')
-    .replace(/([^\n。！？；：”’）】])\n(?=[\u4e00-\u9fa5])/g, '$1')
-    .replace(/\n{3,}/g, '\n\n')
-    .trim();
+    .replace(/^\s*第\s*[零一二三四五六七八九十百千0-9]+\s*页(?:\s*[/／共]\s*[零一二三四五六七八九十百千0-9]+\s*页?)?\s*$/gm, '')
+    .replace(/^\s*Page\s*\d+(?:\s*(?:of|\/)\s*\d+)?\s*$/gim, '');
+  const lines = pre.split('\n');
+  const out = [];
+  for (let i = 0; i < lines.length; i++) {
+    let cur = lines[i].trim();
+    if (!cur) {
+      if (out.length && out[out.length - 1] !== '') out.push('');
+      continue;
+    }
+    if (CHAPTER_HEADING_LINE_RE.test(cur)) {
+      if (out.length && out[out.length - 1] !== '') out.push('');
+      out.push(cur);
+      out.push('');
+    } else {
+      cur = cur
+        .replace(/([\u4e00-\u9fa5，。！？；：、（）《》])\s+([\u4e00-\u9fa5，。！？；：、（）《》])/g, '$1$2')
+        .replace(/([\u4e00-\u9fa5，。！？；：、（）《》])\s+([\u4e00-\u9fa5，。！？；：、（）《》])/g, '$1$2');
+      const prev = out.length ? out[out.length - 1] : '';
+      if (prev && !/[。！？；：”’）】]$/.test(prev) && /^[\u4e00-\u9fa5]/.test(cur)) {
+        out[out.length - 1] = prev + cur;
+      } else {
+        out.push(cur);
+      }
+    }
+  }
+  return out.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+
+async function cleanCurrentBookFormatting() {
+  const book = state.books.find(b => b.id === state.reader.bookId);
+  if (!book) return showToast('请先打开一本书');
+  const chs = state.chapters.filter(c => c.bookId === book.id);
+  if (!chs.length) return showToast('本书暂无可清理的正文章节');
+  let changed = 0;
+  for (const ch of chs) {
+    if (!ch.content || !ch.content.trim()) continue;
+    const cleaned = cleanBookText(ch.content);
+    const cleanedTitle = (ch.title || '').replace(/\s+/g, ' ').trim();
+    if (cleaned !== ch.content || cleanedTitle !== ch.title) {
+      ch.content = cleaned;
+      if (cleanedTitle) ch.title = cleanedTitle;
+      await dbPut('chapters', ch);
+      changed++;
+    }
+  }
+  if (Array.isArray(book.toc) && book.toc.length) {
+    book.toc = book.toc.map(t => ({ ...t, title: (t.title || '').replace(/\s+/g, ' ').trim() }));
+    await dbPut('books', book);
+  }
+  if (changed > 0) await markDirty();
+  closeSheet('sheet-typo');
+  await renderReaderPage(0, 0);
+  showToast(changed > 0 ? `已清理《${book.title}》共 ${changed} 章杂乱空格与页码` : `《${book.title}》排版已很干净，无需清理`);
 }
 
 function smartSplitTextToChapters(rawText, fallbackTitle = '正文') {
@@ -27,18 +103,18 @@ function smartSplitTextToChapters(rawText, fallbackTitle = '正文') {
   let m;
   while ((m = headingRe.exec(clean)) !== null) {
     const t = m[1].trim();
-    if (t.length >= 2 && t.length <= 36) hits.push({ title: t, index: m.index });
+    if (t.length >= 2 && t.length <= 36) hits.push({ title: t, index: m.index, endIdx: m.index + m[0].length });
   }
-  // 过滤间隔过密（<60字）的疑似目录项
+  // 过滤间隔过密（<35字）的疑似纯目录项
   const validHits = [];
   for (let i = 0; i < hits.length; i++) {
     const nextIdx = i + 1 < hits.length ? hits[i + 1].index : clean.length;
-    if (nextIdx - hits[i].index >= 80 || validHits.length === 0) validHits.push(hits[i]);
+    if (nextIdx - hits[i].index >= 35 || validHits.length === 0) validHits.push(hits[i]);
   }
   const parts = [];
   const pushChunked = (title, body) => {
     const text = body.trim();
-    if (text.length < 15) return;
+    if (text.length < 10) return;
     if (text.length <= 2600) {
       parts.push({ title, content: text });
     } else {
@@ -49,11 +125,11 @@ function smartSplitTextToChapters(rawText, fallbackTitle = '正文') {
     }
   };
   if (validHits.length >= 2) {
-    if (validHits[0].index > 100) pushChunked('卷首 / 序言', clean.slice(0, validHits[0].index));
+    if (validHits[0].index > 80) pushChunked('卷首 / 序言', clean.slice(0, validHits[0].index));
     for (let i = 0; i < validHits.length; i++) {
-      const start = validHits[i].index;
+      const bodyStart = validHits[i].endIdx;
       const end = i + 1 < validHits.length ? validHits[i + 1].index : clean.length;
-      pushChunked(validHits[i].title, clean.slice(start, end));
+      pushChunked(validHits[i].title, clean.slice(bodyStart, end));
     }
   } else {
     let seg = 1;
@@ -64,328 +140,14 @@ function smartSplitTextToChapters(rawText, fallbackTitle = '正文') {
   return parts;
 }
 
-// ==================== 0. 注入起点/微信读书级氛围样式与书内浮层组件 ====================
-let v11ReaderStyleInjected = false;
-function ensureV11ReaderUI() {
-  if (v11ReaderStyleInjected) return;
-  v11ReaderStyleInjected = true;
-  const st = document.createElement('style');
-  st.id = 'v11ReaderStyle';
-  st.textContent = `
-    /* 书房继续阅读卡片 */
-    .continue-read-card {
-      display: flex; align-items: center; gap: 13px;
-      padding: 14px 15px; border-radius: 18px; margin-bottom: 14px;
-      background: linear-gradient(135deg, var(--surface) 0%, var(--accent-soft) 100%);
-      border: 1px solid var(--border); cursor: pointer;
-    }
-    .continue-mini-cover {
-      width: 48px; height: 64px; border-radius: 6px 9px 9px 6px;
-      flex-shrink: 0; position: relative; overflow: hidden;
-      display: flex; align-items: center; justify-content: flex-end; padding: 5px;
-      box-shadow: 0 4px 10px rgba(0,0,0,0.22);
-    }
-    .continue-mini-slip {
-      background: #F5F0E6; color: #1E201E; font-family: 'Songti SC', serif;
-      font-size: 9px; font-weight: 700; writing-mode: vertical-rl;
-      padding: 3px 2px; max-height: 52px; overflow: hidden; border-radius: 2px;
-      letter-spacing: 1px;
-    }
-    /* 线装古籍竖排题签封面 */
-    .book-cover-antique {
-      position: relative; overflow: hidden;
-      border-radius: 6px 12px 12px 6px !important;
-      box-shadow: 0 6px 16px rgba(0,0,0,0.18), inset 3px 0 0 rgba(255,255,255,0.08);
-      display: flex !important; flex-direction: column; justify-content: space-between;
-      padding: 12px 12px 10px 18px !important;
-    }
-    .book-cover-stitch {
-      position: absolute; left: 10px; top: 0; bottom: 0; width: 1px;
-      border-left: 1px dashed rgba(255,255,255,0.24);
-      pointer-events: none;
-    }
-    .book-cover-slip {
-      align-self: flex-end;
-      background: rgba(247, 243, 234, 0.94);
-      color: #1C1E1C;
-      border: 1px solid rgba(30,30,30,0.22);
-      box-shadow: 0 2px 6px rgba(0,0,0,0.18);
-      padding: 8px 6px;
-      border-radius: 2px;
-      writing-mode: vertical-rl;
-      text-orientation: upright;
-      font-family: 'Songti SC','STSong','Noto Serif SC',serif;
-      font-size: 16px;
-      font-weight: 700;
-      letter-spacing: 2.5px;
-      line-height: 1.25;
-      max-height: 128px;
-      overflow: hidden;
-      position: relative;
-      z-index: 2;
-    }
-    .book-cover-pdf-bg {
-      position: absolute; inset: 0; width: 100%; height: 100%;
-      object-fit: cover; opacity: 0.24; filter: sepia(0.25) contrast(1.05);
-      pointer-events: none; z-index: 1;
-    }
-    .book-cover-foot { position: relative; z-index: 2; }
-
-    /* 阅读器 5 套氛围主题（含微信读书夜月深空） */
-    #readerOverlay[data-paper="warm"] {
-      background: radial-gradient(circle at 20% 10%, #FAF6EE, #F1EAD9) !important;
-      color: #2B2620 !important; --r-muted: #7C7265;
-    }
-    #readerOverlay[data-paper="kraft"] {
-      background: linear-gradient(180deg, #E9DFC9, #E1D4B8) !important;
-      color: #2F251B !important; --r-muted: #72614C;
-    }
-    #readerOverlay[data-paper="green"] {
-      background: linear-gradient(180deg, #DFECE2, #D2E3D7) !important;
-      color: #1F2E24 !important; --r-muted: #587260;
-    }
-    #readerOverlay[data-paper="dark"] {
-      background: #121314 !important;
-      color: #B9BFC4 !important; --r-muted: #6C7378;
-    }
-    #readerOverlay[data-paper="moon"] {
-      background:
-        radial-gradient(circle at 82% 8%, rgba(236, 240, 250, 0.34) 0%, rgba(190, 205, 232, 0.14) 11%, rgba(20, 26, 38, 0) 32%),
-        radial-gradient(1.5px 1.5px at 18% 14%, rgba(255,255,255,0.45), transparent),
-        radial-gradient(1.2px 1.2px at 42% 24%, rgba(255,255,255,0.35), transparent),
-        radial-gradient(1.5px 1.5px at 66% 18%, rgba(255,255,255,0.38), transparent),
-        radial-gradient(1px 1px at 28% 42%, rgba(255,255,255,0.28), transparent),
-        radial-gradient(1.2px 1.2px at 76% 36%, rgba(255,255,255,0.3), transparent),
-        linear-gradient(180deg, #0D121B 0%, #121824 55%, #0C1017 100%) !important;
-      color: #C7D0DC !important; --r-muted: #768499;
-    }
-    #readerOverlay[data-paper="moon"] .reader-modern-block,
-    #readerOverlay[data-paper="dark"] .reader-modern-block {
-      background: rgba(255,255,255,0.06) !important; color: #D4DCE8 !important;
-    }
-    #readerOverlay[data-paper="moon"] .reader-insight-box,
-    #readerOverlay[data-paper="dark"] .reader-insight-box {
-      background: rgba(94, 152, 138, 0.14) !important; color: #CFE3DE !important;
-    }
-
-    /* 段落沉浸排版与自由拖选复制 */
-    #readerTextStage {
-      user-select: text !important; -webkit-user-select: text !important;
-      padding-bottom: 42px;
-    }
-    #readerTextStage .reader-para {
-      text-indent: 2em;
-      letter-spacing: 0.04em;
-      margin-bottom: 0.95em;
-      user-select: text !important; -webkit-user-select: text !important;
-      border-radius: 8px;
-      transition: background 0.18s;
-    }
-    #readerTextStage .reader-para.hl-mark {
-      background: rgba(196, 152, 65, 0.16);
-      border-bottom: 1.5px dashed rgba(180, 126, 42, 0.65);
-      padding: 4px 6px;
-    }
-    #readerTextStage .reader-para.multi-picked {
-      background: rgba(74, 124, 114, 0.18) !important;
-      outline: 1.5px solid var(--accent);
-      padding: 4px 6px;
-    }
-    .reader-top-chap-hint {
-      font-size: 12px; color: var(--r-muted, var(--text-3));
-      padding: 2px 0 10px; opacity: 0.82;
-      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    }
-    .reader-margin-note {
-      margin: -4px 0 14px 8px;
-      padding: 8px 11px;
-      border-left: 2.5px solid var(--accent);
-      background: rgba(74, 124, 114, 0.08);
-      border-radius: 0 10px 10px 0;
-      font-size: 13.5px; line-height: 1.65;
-      text-indent: 0 !important;
-    }
-
-    /* 撤掉底部误触裸露滑块，改为清爽进度点击条 */
-    #readerRange, #readerRangeText { display: none !important; }
-    .reader-progress-trigger {
-      display: flex; align-items: center; justify-content: space-between;
-      width: 100%; padding: 6px 10px; border-radius: 10px;
-      background: rgba(128,128,128,0.10); font-size: 12px;
-      color: inherit; cursor: pointer; margin-bottom: 4px;
-    }
-
-    /* 翻页过渡动画：左右平移 + 仿真卷页 */
-    @keyframes rSlideNext { from { opacity: 0.45; transform: translateX(36px); } to { opacity: 1; transform: translateX(0); } }
-    @keyframes rSlidePrev { from { opacity: 0.45; transform: translateX(-36px); } to { opacity: 1; transform: translateX(0); } }
-    @keyframes rCurlNext {
-      0% { opacity: 0.35; transform: perspective(900px) rotateY(-18deg) translateX(28px); box-shadow: -14px 0 28px rgba(0,0,0,0.22); }
-      100% { opacity: 1; transform: perspective(900px) rotateY(0deg) translateX(0); box-shadow: none; }
-    }
-    @keyframes rCurlPrev {
-      0% { opacity: 0.35; transform: perspective(900px) rotateY(18deg) translateX(-28px); box-shadow: 14px 0 28px rgba(0,0,0,0.22); }
-      100% { opacity: 1; transform: perspective(900px) rotateY(0deg) translateX(0); box-shadow: none; }
-    }
-    .r-anim-slide-next { animation: rSlideNext 0.24s cubic-bezier(0.22,1,0.36,1); }
-    .r-anim-slide-prev { animation: rSlidePrev 0.24s cubic-bezier(0.22,1,0.36,1); }
-    .r-anim-curl-next { animation: rCurlNext 0.32s cubic-bezier(0.22,1,0.36,1); transform-origin: left center; }
-    .r-anim-curl-prev { animation: rCurlPrev 0.32s cubic-bezier(0.22,1,0.36,1); transform-origin: right center; }
-
-    /* 微信读书风：右下角悬浮 AI & 听 圆钮 */
-    .reader-fab-stack {
-      position: fixed; right: 14px; bottom: 112px; z-index: 62;
-      display: flex; align-items: center; gap: 8px;
-      transition: opacity 0.22s;
-    }
-    #readerOverlay:not(.open) .reader-fab-stack { display: none !important; }
-    #readerOverlay.bars-hidden .reader-fab-stack { opacity: 0.45; }
-    .reader-fab-btn {
-      width: 42px; height: 42px; border-radius: 50%;
-      background: rgba(28, 32, 30, 0.78); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
-      border: 1px solid rgba(255,255,255,0.18);
-      color: #F4F2EC; font-size: 13.5px; font-weight: 700;
-      display: flex; align-items: center; justify-content: center;
-      box-shadow: 0 4px 14px rgba(0,0,0,0.28); cursor: pointer;
-    }
-    .reader-fab-btn.ai-fab { background: rgba(54, 102, 92, 0.88); }
-
-    /* 书内半屏 / 全屏 AI 伴读抽屉 & 下半屏活盘抽屉 */
-    .inreader-drawer-mask {
-      position: fixed; inset: 0; z-index: 86;
-      background: rgba(0,0,0,0.38); display: none;
-      align-items: flex-end; justify-content: center;
-    }
-    .inreader-drawer-mask.open { display: flex; }
-    .inreader-drawer-panel {
-      width: 100%; max-width: 560px; height: 58vh;
-      background: var(--surface); color: var(--text);
-      border-radius: 20px 20px 0 0;
-      display: flex; flex-direction: column;
-      box-shadow: 0 -8px 28px rgba(0,0,0,0.28);
-      transition: height 0.24s cubic-bezier(0.22,1,0.36,1);
-      overflow: hidden;
-    }
-    .inreader-drawer-panel.full { height: 92vh; }
-    .inreader-drawer-head {
-      padding: 10px 14px 8px; border-bottom: 1px solid var(--border);
-      display: flex; align-items: center; justify-content: space-between; gap: 8px;
-      flex-shrink: 0;
-    }
-    .inreader-drawer-body {
-      flex: 1; overflow-y: auto; padding: 12px 14px;
-      -webkit-overflow-scrolling: touch;
-    }
-    .inreader-drawer-foot {
-      padding: 8px 12px calc(10px + env(safe-area-inset-bottom, 0px));
-      border-top: 1px solid var(--border); background: var(--surface);
-      display: flex; gap: 8px; align-items: flex-end; flex-shrink: 0;
-    }
-    .multi-sel-bar {
-      position: fixed; left: 50%; transform: translateX(-50%); bottom: 162px; z-index: 75;
-      background: rgba(24,27,26,0.92); color: #F5F2EB;
-      padding: 8px 12px; border-radius: 99px;
-      display: none; align-items: center; gap: 10px;
-      box-shadow: 0 6px 20px rgba(0,0,0,0.35); font-size: 13px; white-space: nowrap;
-    }
-    .multi-sel-bar.show { display: flex; }
-    .multi-sel-bar button { color: #F5F2EB; font-size: 13px; font-weight: 600; padding: 3px 6px; }
-  `;
-  document.head.appendChild(st);
-
-  // 注入悬浮球、多选栏、进度跳转弹窗、书内 AI 伴读抽屉、书内活盘抽屉
-  const overlay = document.getElementById('readerOverlay');
-  if (overlay && !document.getElementById('readerFabStack')) {
-    overlay.insertAdjacentHTML('beforeend', `
-      <div class="reader-fab-stack" id="readerFabStack">
-        <button class="reader-fab-btn ai-fab" onclick="openInReaderAiDrawer()" title="书内 AI 伴读">AI</button>
-        <button class="reader-fab-btn" onclick="openTtsSheet()" title="听书">听</button>
-      </div>
-      <div class="multi-sel-bar" id="multiSelBar">
-        <span id="multiSelCount">已选</span>
-        <button onclick="copyMultiOrSelectedText()">复制</button>
-        <button style="color:#8ED6C5;" onclick="askInReaderAiWithSelection()">书内问AI</button>
-        <button onclick="annotateSelectedPara()">写眉批</button>
-        <button style="opacity:0.7;" onclick="clearReaderSelectionState()">取消</button>
-      </div>
-      <div class="inreader-drawer-mask" id="readerJumpModal" onclick="if(event.target.id==='readerJumpModal')closeReaderJumpModal()">
-        <div class="inreader-drawer-panel" style="height:auto;max-height:70vh;padding:16px 16px calc(18px + env(safe-area-inset-bottom,0px));">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-            <strong style="font-size:16px;">阅读进度与精准跳转</strong>
-            <button class="pill-mini xs" onclick="closeReaderJumpModal()">关闭</button>
-          </div>
-          <div id="jumpModalSummary" style="font-size:13.5px;color:var(--text-2);margin-bottom:12px;line-height:1.6;"></div>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;">
-            <button class="btn-secondary" onclick="readerStep(-1);updateJumpModalUI()">‹ 上一章</button>
-            <button class="btn-secondary" onclick="readerStep(1);updateJumpModalUI()">下一章 ›</button>
-          </div>
-          <div style="display:flex;gap:8px;align-items:center;margin-bottom:12px;">
-            <span style="font-size:13.5px;flex-shrink:0;">跳到第</span>
-            <input type="number" id="jumpTargetNumInput" class="form-input" style="text-align:center;" min="1" />
-            <span style="font-size:13.5px;flex-shrink:0;">章</span>
-            <button class="btn-primary" style="padding:9px 16px;flex-shrink:0;" onclick="confirmDirectChapterJump()">跳转</button>
-          </div>
-          <div style="padding:10px 12px;border-radius:12px;background:var(--bg);">
-            <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text-3);margin-bottom:6px;">
-              <span>防误触预览滑尺（需点确认才跳转）</span>
-              <span id="safeSliderPreviewTxt">第 1 章</span>
-            </div>
-            <input type="range" id="safeJumpSlider" min="1" max="100" value="1" style="width:100%;accent-color:var(--accent);" oninput="document.getElementById('safeSliderPreviewTxt').textContent='预览：第 '+this.value+' 章';document.getElementById('jumpTargetNumInput').value=this.value;" />
-          </div>
-        </div>
-      </div>
-      <div class="inreader-drawer-mask" id="inReaderAiDrawer" onclick="if(event.target.id==='inReaderAiDrawer')closeInReaderAiDrawer()">
-        <div class="inreader-drawer-panel" id="inReaderAiPanel">
-          <div class="inreader-drawer-head">
-            <div style="display:flex;align-items:center;gap:8px;">
-              <strong style="font-size:15px;">✦ 书内伴读 · 参悟 AI</strong>
-              <span class="pill-mini xs accent" id="inReaderAiBookTag">伴读中</span>
-            </div>
-            <div style="display:flex;gap:6px;">
-              <button class="pill-mini xs" id="inReaderAiSizeBtn" onclick="toggleInReaderAiFull()">全屏</button>
-              <button class="pill-mini xs" onclick="state.reader.aiMsgs=[];renderInReaderAiMessages()">清空</button>
-              <button class="pill-mini xs" onclick="closeInReaderAiDrawer()">收起</button>
-            </div>
-          </div>
-          <div id="inReaderAiQuoteBar" style="display:none;padding:8px 14px;background:var(--bg);border-bottom:1px solid var(--border);font-size:12.5px;color:var(--text-2);"></div>
-          <div class="inreader-drawer-body" id="inReaderAiMessages"></div>
-          <div class="inreader-drawer-foot">
-            <textarea id="inReaderAiInput" class="form-textarea" style="min-height:40px;max-height:92px;padding:9px 12px;flex:1;" placeholder="问这段什么意思、实战怎么断..."></textarea>
-            <button class="btn-primary" style="padding:10px 14px;flex-shrink:0;" id="inReaderAiSendBtn" onclick="sendInReaderAiMessage()">发送</button>
-          </div>
-        </div>
-      </div>
-      <div class="inreader-drawer-mask" id="inReaderChartDrawer" onclick="if(event.target.id==='inReaderChartDrawer')closeInReaderChartDrawer()">
-        <div class="inreader-drawer-panel" id="inReaderChartPanel">
-          <div class="inreader-drawer-head">
-            <strong style="font-size:15px;" id="inReaderChartTitle">古例互动活盘（对照原书看）</strong>
-            <div style="display:flex;gap:6px;">
-              <button class="pill-mini xs accent" onclick="expandInReaderChartFull()">完整卷宗</button>
-              <button class="pill-mini xs" onclick="closeInReaderChartDrawer()">收起</button>
-            </div>
-          </div>
-          <div class="inreader-drawer-body" id="inReaderChartBody"></div>
-        </div>
-      </div>
-    `);
-
-    // 替换底部原生滑块区域为防误触进度点击条
-    const rng = document.getElementById('readerRange');
-    if (rng && rng.parentElement && !document.getElementById('readerProgressTrigger')) {
-      rng.parentElement.insertAdjacentHTML('afterbegin', `
-        <button class="reader-progress-trigger" id="readerProgressTrigger" onclick="openReaderJumpModal()">
-          <span id="readerProgLeft">第 1 章</span>
-          <span id="readerProgRight" style="color:var(--accent);font-weight:600;">进度 0% · 跳转 ▾</span>
-        </button>
-      `);
-    }
-  }
-}
+// 样式与书内浮层已全部静态内置于 index.html，此处保留空钩子以兼容调用
+function ensureV11ReaderUI() {}
 
 // ==================== 1. 氛围书房书架（继续阅读大卡 + 古籍竖排题签封面） ====================
 function renderLibraryView() {
-  ensureV11ReaderUI();
   const wrap = document.getElementById('libraryScrollArea');
-  const filterCats = ['全部', '六爻', '八字', '奇门', '梅花', '六壬', '紫微', '风水', '其他'];
+  const filterCats = ['全部', ...getVisibleCategories(), '其他'];
+  if (!filterCats.includes(state.libFilter)) state.libFilter = '全部';
   const allSorted = [...state.books].sort((a, b) => (b.lastReadAt || 0) - (a.lastReadAt || 0) || (b.createdAt || 0) - (a.createdAt || 0));
   const filteredBooks = allSorted.filter(b => state.libFilter === '全部' || (b.category || '其他') === state.libFilter);
 
@@ -396,9 +158,10 @@ function renderLibraryView() {
     const pal = COVER_PALETTES[(recentBook.coverIdx ?? 0) % COVER_PALETTES.length];
     const bookChs = state.chapters.filter(c => c.bookId === recentBook.id);
     const total = Math.max(1, recentBook.totalPages || bookChs.length);
+    const hasRead = (recentBook.lastReadAt || 0) > 0;
     const cur = Math.min(total, recentBook.lastPageNum || 1);
-    const pct = Math.min(100, Math.round(cur / total * 100));
-    const rem = Math.max(0, total - cur);
+    const pct = hasRead ? Math.min(100, Math.round(cur / total * 100)) : 0;
+    const rem = hasRead ? Math.max(0, total - cur) : total;
     const curCh = bookChs.find(c => c.pageNum === cur || c.idx === cur - 1);
     continueCardHtml = `
       <div class="continue-read-card" onclick="openReader('${recentBook.id}')">
@@ -407,24 +170,27 @@ function renderLibraryView() {
         </div>
         <div style="flex:1;min-width:0;">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-            <span style="font-size:11.5px;color:var(--accent);font-weight:700;">继续上次阅读</span>
-            <span style="font-size:11.5px;color:var(--text-3);">已读 ${pct}% · 剩 ${rem} 章</span>
+            <span style="font-size:11.5px;color:var(--accent);font-weight:700;">${hasRead ? '继续上次阅读' : '开始阅读新书'}</span>
+            <span style="font-size:11.5px;color:var(--text-3);">${hasRead ? `已读 ${pct}% · 剩 ${rem} 章` : `未读 · 共 ${total} 章`}</span>
           </div>
           <div style="font-family:'Songti SC',serif;font-size:16.5px;font-weight:700;margin:3px 0 2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(recentBook.title)}</div>
-          <div style="font-size:12px;color:var(--text-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">上次停在：${escapeHtml(curCh?.title || ('第 ' + cur + ' 章'))}</div>
+          <div style="font-size:12px;color:var(--text-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${hasRead ? '上次停在：' : '第一章：'}${escapeHtml(curCh?.title || ('第 ' + cur + ' 章'))}</div>
           <div style="height:4px;border-radius:99px;background:rgba(128,128,128,0.18);margin-top:7px;overflow:hidden;">
-            <div style="width:${Math.max(4, pct)}%;height:100%;background:var(--accent);border-radius:99px;"></div>
+            <div style="width:${hasRead ? Math.max(4, pct) : 0}%;height:100%;background:var(--accent);border-radius:99px;"></div>
           </div>
         </div>
       </div>
     `;
   }
 
+  const reviewBannerHtml = typeof buildReviewBannerHtml === 'function' ? buildReviewBannerHtml() : '';
+  const totalAnns = state.books.reduce((acc, b) => acc + Object.keys(b.annotations || {}).length, 0);
   wrap.innerHTML = `
+    ${reviewBannerHtml}
     ${continueCardHtml}
-    <div style="display:flex;justify-content:space-between;align-items:center;margin:2px 0 6px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin:2px 0 6px;gap:8px;">
       <span style="font-family:'Songti SC',serif;font-size:16.5px;font-weight:700;">藏书阁（${state.books.length}）</span>
-      <span style="font-size:12px;color:var(--text-3);">PDF自动转纯文分章 · 书内AI伴读</span>
+      <button class="pill-mini xs ${totalAnns?'accent':''}" onclick="openAnnotationsVault()">读经眉批${totalAnns ? ' · ' + totalAnns : ''}</button>
     </div>
     <div class="cat-strip" style="padding:0 0 12px;">
       ${filterCats.map(c => `<button class="cat-pill ${state.libFilter===c?'active':''}" onclick="state.libFilter='${c}';renderLibraryView()">${c}</button>`).join('')}
@@ -441,12 +207,13 @@ function renderLibraryView() {
       const pal = COVER_PALETTES[(b.coverIdx ?? i) % COVER_PALETTES.length];
       const bookChs = state.chapters.filter(c => c.bookId === b.id);
       const total = Math.max(1, b.totalPages || bookChs.length);
+      const hasRead = (b.lastReadAt || 0) > 0;
       const cur = Math.min(total, b.lastPageNum || 1);
-      const pct = Math.min(100, Math.round(cur / total * 100));
+      const pct = hasRead ? Math.min(100, Math.round(cur / total * 100)) : 0;
       const transCount = bookChs.filter(c => c.modernText && c.modernText.trim()).length;
-      const shortTitle = (b.title || '').replace(/\s+/g, ' ').slice(0, 10);
+      const shortTitle = (b.title || '').replace(/\s+/g, ' ').slice(0, 8);
       return `<div class="book-item" onclick="openReader('${b.id}')">
-        <div class="book-cover book-cover-antique" style="background:${pal.bg};">
+        <div class="book-cover" style="background:${pal.bg};">
           ${b.coverDataUrl ? `<img class="book-cover-pdf-bg" src="${b.coverDataUrl}" alt="" />` : ''}
           <span class="book-cover-stitch"></span>
           <div class="book-cover-slip">${escapeHtml(shortTitle)}</div>
@@ -455,7 +222,7 @@ function renderLibraryView() {
         <div class="book-meta">
           <div style="min-width:0;flex:1;">
             <div class="book-name">${escapeHtml(b.title)}</div>
-            <div style="font-size:11px;color:var(--text-3);margin-top:2px;">读 ${pct}%${transCount ? ` · 译${transCount}` : ''}${b.hasPdf ? ' · PDF' : ''}</div>
+            <div style="font-size:11px;color:var(--text-3);margin-top:2px;">${hasRead ? `读 ${pct}%` : '未读'}${transCount ? ` · 译${transCount}` : ''}${b.hasPdf ? ' · PDF' : ''}</div>
           </div>
           <button style="padding:2px 6px;color:var(--text-3);font-size:16px;" onclick="event.stopPropagation();openBookEditSheet('${b.id}')">⋮</button>
         </div>
@@ -513,36 +280,78 @@ function saveQuickTransToNote() { createAndOpenNote({ title: '古文精译 · ' 
 function askCanwuQuickTrans() { switchMainTab('canwu'); document.getElementById('chatInput').value = `刚译了这段古文，帮我再举个实战例子讲透：\n${state.quickTransInput.slice(0, 300)}`; sendCanwuMessage(); }
 
 // ==================== 2. 多源找书（维基文库公版纯文字直搜 + Anna's Archive / 多备用镜像切换） ====================
+function openAnnotationsVault() {
+  const list = [];
+  state.books.forEach(b => {
+    const anns = b.annotations || {};
+    Object.entries(anns).forEach(([pKey, text]) => {
+      if (!text || !String(text).trim()) return;
+      const pNum = parseInt(pKey.split('_')[0], 10) || 1;
+      const ch = getReaderChapter(b.id, pNum);
+      list.push({ bookId: b.id, bookTitle: b.title, cat: b.category || '其他', pNum, chTitle: ch?.title || `第 ${pNum} 章`, text: String(text).trim() });
+    });
+  });
+  const cntEl = document.getElementById('annVaultCount');
+  if (cntEl) cntEl.textContent = `${list.length} 条`;
+  const body = document.getElementById('annVaultBody');
+  if (body) {
+    body.innerHTML = !list.length
+      ? '<div class="empty-box" style="padding:24px 10px;"><p>你还没有在古籍里写过眉批。<br/>打开书房任意一本书，点选段落点「写眉批」，或在书内 AI 伴读里点「钉成眉批」，都会自动汇总到这里。</p></div>'
+      : list.map(it => `
+        <div class="card" style="padding:12px 14px;cursor:pointer;" onclick="closeSheet('sheet-annotations');openReader('${it.bookId}', ${it.pNum})">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;gap:6px;">
+            <strong style="font-size:13.5px;color:var(--accent);">《${escapeHtml(it.bookTitle)}》· ${escapeHtml(it.chTitle)}</strong>
+            <span class="pill-mini xs">第${it.pNum}章 ›</span>
+          </div>
+          <div style="font-size:14px;line-height:1.68;color:var(--text);">${escapeHtml(it.text)}</div>
+        </div>
+      `).join('');
+  }
+  openSheet('sheet-annotations');
+}
+
 const BOOK_MIRROR_PRESETS = [
   { name: "Anna's Archive (主站)", tpl: 'https://annas-archive.org/search?q={q}' },
   { name: "Anna's Archive (备用)", tpl: 'https://annas-archive.li/search?q={q}' },
+  { name: '中国哲学书 (ctext)', tpl: 'https://ctext.org/searchbooks.pl?if=gb&searchu={q}' },
+  { name: '书格善本 (Shuge)', tpl: 'https://www.shuge.org/?s={q}' },
+  { name: 'GitHub 开源古籍', tpl: 'https://github.com/search?q={q}+古籍+txt&type=repositories' },
   { name: 'Z-Lib 登录入口', tpl: 'https://singlelogin.re/s/{q}' },
   { name: '鸠摩搜书', tpl: 'https://www.jiumodiary.com/' }
 ];
 
+function renderMirrorPresetBar() {
+  const extInp = document.getElementById('extBookQuery');
+  if (!extInp) return;
+  let curTpl = (state.settings.extBookUrl || BOOK_MIRROR_PRESETS[0].tpl).trim();
+  if (curTpl.includes('z-lib.gs')) {
+    curTpl = BOOK_MIRROR_PRESETS[0].tpl;
+    state.settings.extBookUrl = curTpl;
+    saveSettingsMeta();
+  }
+  let bar = document.getElementById('mirrorPresetBar');
+  if (!bar) {
+    extInp.parentElement.insertAdjacentHTML('afterend', `<div id="mirrorPresetBar" style="margin-top:8px;"></div>`);
+    bar = document.getElementById('mirrorPresetBar');
+  }
+  bar.innerHTML = `
+    <div style="font-size:11.5px;color:var(--text-3);margin-bottom:6px;">点下方快速切换书源并直达搜索（推荐优先找 EPUB / TXT 或纯文古籍站）：</div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;">
+      ${BOOK_MIRROR_PRESETS.map((m, idx) => `<button class="chip ${curTpl===m.tpl?'accent':''}" style="font-size:12px;padding:5px 9px;" onclick="pickExternalBookMirror(${idx})">${m.name}</button>`).join('')}
+    </div>
+    <button class="btn-secondary" style="width:100%;font-size:13px;padding:9px;" onclick="closeSheet('sheet-online-books');openSheet('sheet-import')">已有书稿/下载完电子书？直接导入或粘贴入架 ›</button>
+  `;
+}
+
 function openOnlineBookSheet() {
   openSheet('sheet-online-books');
-  const extInp = document.getElementById('extBookQuery');
-  if (extInp && !document.getElementById('mirrorPresetBar')) {
-    const curTpl = state.settings.extBookUrl || BOOK_MIRROR_PRESETS[0].tpl;
-    if (curTpl.includes('z-lib.gs')) {
-      state.settings.extBookUrl = BOOK_MIRROR_PRESETS[0].tpl;
-      saveSettingsMeta();
-    }
-    extInp.parentElement.insertAdjacentHTML('afterend', `
-      <div id="mirrorPresetBar" style="margin-top:8px;">
-        <div style="font-size:11.5px;color:var(--text-3);margin-bottom:6px;">点下方快速切换可用书源（原 z-lib.gs 已失效，推荐用 Anna's Archive 搜 EPUB/TXT）：</div>
-        <div style="display:flex;flex-wrap:wrap;gap:6px;">
-          ${BOOK_MIRROR_PRESETS.map((m, idx) => `<button class="chip" style="font-size:12px;padding:5px 9px;" onclick="pickExternalBookMirror(${idx})">${m.name}</button>`).join('')}
-        </div>
-      </div>
-    `);
-  }
+  renderMirrorPresetBar();
 }
 function pickExternalBookMirror(idx) {
   const m = BOOK_MIRROR_PRESETS[idx]; if (!m) return;
   state.settings.extBookUrl = m.tpl;
   saveSettingsMeta();
+  renderMirrorPresetBar();
   showToast(`已切换书源：${m.name}`);
   launchExternalBookSite();
 }
@@ -868,6 +677,16 @@ function saveReaderExactProgressNow() {
       activeP = Number(chosenDiv.dataset.pnum) || activeP;
       relOffset = Math.max(0, wrap.scrollTop - chosenDiv.offsetTop);
     }
+  } else if (state.settings.pageMode === 'scroll' && state.reader.pdfMode) {
+    const boxes = Array.from(document.querySelectorAll('#pdfPagesViewport .pdf-page-box[data-pnum]'));
+    let chosenBox = boxes[0];
+    for (const bx of boxes) {
+      if (bx.offsetTop <= wrap.scrollTop + 80) chosenBox = bx;
+    }
+    if (chosenBox) {
+      activeP = Number(chosenBox.dataset.pnum) || activeP;
+      relOffset = Math.max(0, wrap.scrollTop - chosenBox.offsetTop);
+    }
   }
   state.reader.pageNum = activeP;
   book.lastPageNum = activeP;
@@ -892,8 +711,9 @@ function bindReaderGestures() {
     setTimeout(checkNativeTextSelection, 80);
     const dx = e.changedTouches[0].clientX - readerTouchStartX;
     const dy = e.changedTouches[0].clientY - readerTouchStartY;
-    const isPaged = state.settings.pageMode === 'swipe' || state.settings.pageMode === 'curl' || state.reader.pdfMode;
-    if (isPaged && Math.abs(dx) > 54 && Math.abs(dx) > Math.abs(dy) * 1.45) {
+    const isPdfZoomed = state.reader.pdfMode && (state.reader.pdfZoom || 1) > 1.05;
+    const isPaged = state.settings.pageMode === 'swipe' || state.settings.pageMode === 'curl';
+    if (isPaged && !isPdfZoomed && Math.abs(dx) > 54 && Math.abs(dx) > Math.abs(dy) * 1.45) {
       const selStr = (window.getSelection?.().toString() || '').trim();
       if (!selStr) readerStep(dx < 0 ? 1 : -1);
     }
@@ -903,27 +723,31 @@ function bindReaderGestures() {
     const selStr = (window.getSelection?.().toString() || '').trim();
     if (selStr.length >= 2) return;
     document.getElementById('selPopover')?.classList.remove('show');
-    if (e.target.closest('button') || e.target.closest('.reader-para') || e.target.closest('.reader-modern-block') || e.target.closest('.reader-margin-note')) return;
-    const isPaged = state.settings.pageMode === 'swipe' || state.settings.pageMode === 'curl' || state.reader.pdfMode;
-    if (isPaged) {
+    if (e.target.closest('button') || e.target.closest('#pdfCtrlBar') || e.target.closest('.reader-para') || e.target.closest('.reader-modern-block') || e.target.closest('.reader-margin-note')) return;
+    const isPaged = state.settings.pageMode === 'swipe' || state.settings.pageMode === 'curl';
+    if (isPaged && !(state.reader.pdfMode && (state.reader.pdfZoom || 1) > 1.05)) {
       const rect = wrap.getBoundingClientRect(), xRatio = (e.clientX - rect.left) / rect.width;
-      if (xRatio < 0.26) { readerStep(-1); return; }
-      if (xRatio > 0.74) { readerStep(1); return; }
+      if (xRatio < 0.24) { readerStep(-1); return; }
+      if (xRatio > 0.76) { readerStep(1); return; }
     }
     state.reader.barsHidden = !state.reader.barsHidden;
+    state.reader.pdfFull = state.reader.barsHidden;
     document.getElementById('readerOverlay').classList.toggle('bars-hidden', state.reader.barsHidden);
   });
 
-  // 上下无缝连滑 + 实时记忆精确到像素位置
+  // 上下无缝连滑（纯文字 & 原版 PDF 均支持） + 实时记忆精确到像素位置
   let appendingNext = false;
   wrap.addEventListener('scroll', async () => {
     clearTimeout(readerScrollSaveTimer);
     readerScrollSaveTimer = setTimeout(saveReaderExactProgressNow, 260);
-    if (state.settings.pageMode !== 'scroll' || state.reader.pdfMode || appendingNext) return;
-    if (wrap.scrollHeight - wrap.scrollTop - wrap.clientHeight < 200) {
+    if (state.settings.pageMode !== 'scroll' || appendingNext) return;
+    if (wrap.scrollHeight - wrap.scrollTop - wrap.clientHeight < 220) {
       if (state.reader.loadedEndPage < state.reader.totalPages) {
         appendingNext = true;
-        try { await appendNextScrollChapter(); } finally { appendingNext = false; }
+        try {
+          if (state.reader.pdfMode && state.reader.pdfDoc) await appendNextPdfScrollPage();
+          else if (!state.reader.pdfMode) await appendNextScrollChapter();
+        } finally { appendingNext = false; }
       }
     }
   }, { passive: true });
@@ -952,6 +776,10 @@ async function openReader(bookId, pageNum) {
   state.reader.pageNum = explicitJump ? Math.max(1, Math.min(state.reader.totalPages, pageNum)) : Math.max(1, Math.min(state.reader.totalPages, book.lastPageNum || 1));
   state.reader.loadedEndPage = state.reader.pageNum;
   state.reader.pdfMode = false;
+  state.reader.pdfZoom = state.reader.pdfZoom || 1;
+  state.reader.pdfFull = false;
+  state.reader.barsHidden = false;
+  document.getElementById('readerOverlay')?.classList.remove('bars-hidden');
   state.reader.readMode = book.lastReadMode || 'orig';
   state.reader.activeParaText = '';
   state.reader.pickedParas = [];
@@ -972,6 +800,10 @@ function closeReader() {
   saveReaderExactProgressNow();
   stopReaderTts();
   state.reader.batchRunning = false;
+  state.reader.barsHidden = false;
+  state.reader.pdfFull = false;
+  document.getElementById('readerOverlay')?.classList.remove('bars-hidden');
+  document.getElementById('readerContentWrap')?.classList.remove('pdf-immersive');
   clearReaderSelectionState();
   closeInReaderAiDrawer();
   closeInReaderChartDrawer();
@@ -1045,21 +877,21 @@ function buildChapterHtmlBlock(ch, pNum) {
     return `<div class="reader-margin-note" onclick="editParaAnnotation('${pKey}')"><strong style="color:var(--accent);font-size:12px;">眉批：</strong>${escapeHtml(note)}</div>`;
   };
 
-  let html = `<div class="reader-chapter-divider" data-pnum="${pNum}">${escapeHtml(chTitle)}</div>`;
+  let html = `<div class="reader-chapter-divider" data-pnum="${pNum}">${escapeHtml(state.settings.readerSimp ? convertTradToSimp(chTitle) : chTitle)}</div>`;
   if (mode === 'modern' && mod.length) {
     html += mod.map((p, i) => {
       const pKey = `${pNum}_${i}`;
-      return `<p class="reader-para ${anns[pKey]?'hl-mark':''}" data-pkey="${pKey}" onclick="tapReaderPara(event, ${pNum}, ${i}, 'modern')">${escapeHtml(p)}</p>${renderAnn(pKey)}`;
+      return `<p class="reader-para ${anns[pKey]?'hl-mark':''}" data-pkey="${pKey}" onclick="tapReaderPara(event, ${pNum}, ${i}, 'modern')">${highlightReaderTermsHtml(p)}</p>${renderAnn(pKey)}`;
     }).join('');
   } else if (mode === 'both' && mod.length) {
     html += orig.map((p, i) => {
       const pKey = `${pNum}_${i}`;
-      return `<p class="reader-para orig-sub ${anns[pKey]?'hl-mark':''}" data-pkey="${pKey}" onclick="tapReaderPara(event, ${pNum}, ${i}, 'orig')">${escapeHtml(p)}</p>${mod[i] ? `<div class="reader-modern-block" onclick="tapReaderPara(event, ${pNum}, ${i}, 'orig')">${escapeHtml(mod[i])}</div>` : ''}${renderAnn(pKey)}`;
+      return `<p class="reader-para orig-sub ${anns[pKey]?'hl-mark':''}" data-pkey="${pKey}" onclick="tapReaderPara(event, ${pNum}, ${i}, 'orig')">${highlightReaderTermsHtml(p)}</p>${mod[i] ? `<div class="reader-modern-block" onclick="tapReaderPara(event, ${pNum}, ${i}, 'orig')">${highlightReaderTermsHtml(mod[i])}</div>` : ''}${renderAnn(pKey)}`;
     }).join('');
   } else {
     html += orig.map((p, i) => {
       const pKey = `${pNum}_${i}`;
-      return `<p class="reader-para ${anns[pKey]?'hl-mark':''}" data-pkey="${pKey}" onclick="tapReaderPara(event, ${pNum}, ${i}, 'orig')">${escapeHtml(p)}</p>${renderAnn(pKey)}`;
+      return `<p class="reader-para ${anns[pKey]?'hl-mark':''}" data-pkey="${pKey}" onclick="tapReaderPara(event, ${pNum}, ${i}, 'orig')">${highlightReaderTermsHtml(p)}</p>${renderAnn(pKey)}`;
     }).join('');
   }
   if (mode !== 'orig' && ch?.insightText) {
@@ -1142,17 +974,91 @@ async function ocrAndTranslateCurrentPdfPage() {
 
 function toggleReaderPdfMode() { state.reader.pdfMode = !state.reader.pdfMode; renderReaderPage(); }
 
+function updatePdfCtrlBarUI() {
+  const z = Math.round((state.reader.pdfZoom || 1) * 100);
+  const zl = document.getElementById('pdfZoomLabel'); if (zl) zl.textContent = z + '%';
+  const fb = document.getElementById('pdfFlowModeBtn');
+  if (fb) {
+    const isScroll = (state.settings.pageMode || 'scroll') === 'scroll';
+    fb.textContent = isScroll ? '连滑中' : '翻页中';
+    fb.classList.toggle('active', isScroll);
+  }
+}
+
+function adjustPdfZoom(delta) {
+  const cur = state.reader.pdfZoom || 1;
+  state.reader.pdfZoom = Math.max(0.75, Math.min(2.4, Math.round((cur + delta) * 100) / 100));
+  updatePdfCtrlBarUI();
+  renderReaderPage(0, 0);
+}
+
+function resetPdfZoom() {
+  state.reader.pdfZoom = 1;
+  updatePdfCtrlBarUI();
+  renderReaderPage(0, 0);
+}
+
+async function togglePdfFlowMode() {
+  const next = (state.settings.pageMode || 'scroll') === 'scroll' ? 'swipe' : 'scroll';
+  state.settings.pageMode = next;
+  await saveSettingsMeta();
+  applyTypoSettings();
+  updatePdfCtrlBarUI();
+  renderReaderPage(0, 0);
+  showToast(next === 'scroll' ? 'PDF 已切为上下连滑' : 'PDF 已切为左右翻页');
+}
+
+function togglePdfFullscreen() {
+  state.reader.barsHidden = !state.reader.barsHidden;
+  state.reader.pdfFull = state.reader.barsHidden;
+  document.getElementById('readerOverlay')?.classList.toggle('bars-hidden', state.reader.barsHidden);
+  showToast(state.reader.barsHidden ? '已进入全屏（轻点画面中央可恢复工具栏）' : '已退出全屏');
+}
+
+async function renderPdfPageCanvas(pageNum, canvas) {
+  if (!state.reader.pdfDoc || !canvas) return;
+  const page = await state.reader.pdfDoc.getPage(pageNum);
+  const ctx = canvas.getContext('2d');
+  const dpr = Math.min(window.devicePixelRatio || 1.5, 2.2);
+  const baseW = Math.min(window.innerWidth - 12, 540);
+  const targetW = Math.round(baseW * (state.reader.pdfZoom || 1));
+  const vp1 = page.getViewport({ scale: 1 });
+  const vp = page.getViewport({ scale: (targetW / vp1.width) * dpr });
+  canvas.width = vp.width;
+  canvas.height = vp.height;
+  canvas.style.width = targetW + 'px';
+  canvas.style.height = Math.round(vp.height / dpr) + 'px';
+  canvas.style.maxWidth = (state.reader.pdfZoom || 1) > 1.02 ? 'none' : '100%';
+  await page.render({ canvasContext: ctx, viewport: vp }).promise;
+}
+
+async function appendNextPdfScrollPage() {
+  if (!state.reader.pdfDoc) return;
+  const nextP = state.reader.loadedEndPage + 1;
+  if (nextP > state.reader.totalPages) return;
+  state.reader.loadedEndPage = nextP;
+  const vp = document.getElementById('pdfPagesViewport');
+  if (!vp) return;
+  const box = document.createElement('div');
+  box.className = 'pdf-page-box';
+  box.dataset.pnum = String(nextP);
+  box.innerHTML = `<div class="pdf-page-badge">第 ${nextP} / ${state.reader.totalPages} 页</div>`;
+  const cv = document.createElement('canvas');
+  box.appendChild(cv);
+  vp.appendChild(box);
+  await renderPdfPageCanvas(nextP, cv);
+}
+
 function updateReaderFooterMeta(book, ch, pNum) {
   const total = Math.max(1, state.reader.totalPages);
   const pct = Math.min(100, Math.round(pNum / total * 100));
-  const rem = Math.max(0, total - pNum);
   const chTitle = ch ? ch.title : `第 ${pNum} 章`;
-  document.getElementById('readerBookTitle').textContent = book.title;
+  const bt = document.getElementById('readerBookTitle'); if (bt) bt.textContent = book.title;
   document.getElementById('readerFootLeft').textContent = chTitle;
   document.getElementById('readerFootRight').textContent = `${pNum} / ${total} (${pct}%)`;
   const pl = document.getElementById('readerProgLeft'), pr = document.getElementById('readerProgRight');
-  if (pl) pl.textContent = `${chTitle.slice(0, 14)}`;
-  if (pr) pr.textContent = `已读 ${pct}% · 剩 ${rem} 章 · 跳转 ▾`;
+  if (pl) pl.textContent = `${book.title.slice(0, 8)} · ${chTitle}`;
+  if (pr) pr.textContent = `${pNum}/${total} (${pct}%) · 跳转 ▾`;
 }
 
 async function renderReaderPage(animDir = 0, restoreScroll = 0) {
@@ -1167,20 +1073,34 @@ async function renderReaderPage(animDir = 0, restoreScroll = 0) {
   updateReaderFooterMeta(book, ch, pNum);
   document.querySelectorAll('#readerModePill button').forEach(b => b.classList.toggle('active', b.dataset.rm === state.reader.readMode));
 
+  const wrap = document.getElementById('readerContentWrap');
   const pdfStage = document.getElementById('readerPdfStage'), txtStage = document.getElementById('readerTextStage'), pagerBtns = document.getElementById('readerPagerBtns');
   if (state.reader.pdfMode && state.reader.pdfDoc) {
-    pdfStage.style.display = 'block'; txtStage.style.display = 'none'; pagerBtns.style.display = 'flex';
-    const page = await state.reader.pdfDoc.getPage(pNum), canvas = document.getElementById('pdfCanvas'), ctx = canvas.getContext('2d');
-    const dpr = Math.min(window.devicePixelRatio || 1.5, 2.2), targetW = Math.min(window.innerWidth - 40, 516);
-    const vp = page.getViewport({ scale: (targetW / page.getViewport({ scale: 1 }).width) * dpr });
-    canvas.width = vp.width; canvas.height = vp.height; canvas.style.width = targetW + 'px'; canvas.style.height = (vp.height / dpr) + 'px';
-    await page.render({ canvasContext: ctx, viewport: vp }).promise;
-    document.getElementById('pdfPageHint').textContent = `原版 PDF · 左右滑动或点两侧翻页 · 点「识图译」可抠字翻白话`;
+    wrap.classList.add('pdf-immersive');
+    wrap.style.paddingLeft = '';
+    wrap.style.paddingRight = '';
+    pdfStage.style.display = 'block'; txtStage.style.display = 'none';
+    updatePdfCtrlBarUI();
+    const isScroll = (state.settings.pageMode || 'scroll') === 'scroll';
+    pagerBtns.style.display = isScroll ? 'none' : 'flex';
+    const vpBox = document.getElementById('pdfPagesViewport');
+    if (isScroll) {
+      vpBox.innerHTML = `<div class="pdf-page-box" data-pnum="${pNum}"><div class="pdf-page-badge">第 ${pNum} / ${state.reader.totalPages} 页</div><canvas id="pdfCanvas"></canvas></div>`;
+      await renderPdfPageCanvas(pNum, document.getElementById('pdfCanvas'));
+      if (pNum < state.reader.totalPages) appendNextPdfScrollPage().catch(() => {});
+      document.getElementById('pdfPageHint').textContent = `原版 PDF · 上下连滑 · 可上方缩放/全屏，点右下角 AI 伴读或底部「排活盘」`;
+    } else {
+      vpBox.innerHTML = `<canvas id="pdfCanvas" style="max-width:100%;height:auto;border-radius:8px;box-shadow:0 4px 18px rgba(0,0,0,0.10);"></canvas>`;
+      await renderPdfPageCanvas(pNum, document.getElementById('pdfCanvas'));
+      document.getElementById('pdfPageHint').textContent = `原版 PDF · 左右滑动翻页 · 可缩放/全屏，点「识图译」抠字翻白话`;
+    }
   } else {
+    wrap.classList.remove('pdf-immersive');
+    wrap.style.paddingLeft = (state.settings.padX || 22) + 'px';
+    wrap.style.paddingRight = (state.settings.padX || 22) + 'px';
     pdfStage.style.display = 'none'; txtStage.style.display = 'block';
     pagerBtns.style.display = state.settings.pageMode === 'scroll' ? 'none' : 'flex';
-    const topHint = `<div class="reader-top-chap-hint">${escapeHtml(ch?.title || ('第 ' + pNum + ' 章'))}</div>`;
-    txtStage.innerHTML = topHint + buildChapterHtmlBlock(ch, pNum) +
+    txtStage.innerHTML = buildChapterHtmlBlock(ch, pNum) +
       (state.settings.pageMode === 'scroll' && pNum < state.reader.totalPages
         ? `<div style="text-align:center;font-size:11.5px;color:var(--r-muted);padding:16px 0 6px;">继续下滑自动续读下一章</div>`
         : `<div style="text-align:center;font-size:11.5px;color:var(--r-muted);margin-top:8px;">长按可拖选任意文字复制或问AI · 点段落可多段连选</div>`);
@@ -1194,7 +1114,6 @@ async function renderReaderPage(animDir = 0, restoreScroll = 0) {
       else if (mode === 'swipe') txtStage.classList.add(animDir > 0 ? 'r-anim-slide-next' : 'r-anim-slide-prev');
     }
   }
-  const wrap = document.getElementById('readerContentWrap');
   requestAnimationFrame(() => {
     wrap.scrollTop = Math.max(0, restoreScroll || 0);
   });
@@ -1308,6 +1227,7 @@ function askInReaderAiWithSelection() {
 function openInReaderAiDrawer(quoteText = '') {
   ensureV11ReaderUI();
   const book = state.books.find(b => b.id === state.reader.bookId);
+  const ch = getReaderChapter(state.reader.bookId, state.reader.pageNum);
   const tag = document.getElementById('inReaderAiBookTag');
   if (tag) tag.textContent = book ? `《${book.title.slice(0, 10)}》P.${state.reader.pageNum}` : '书内伴读';
   if (quoteText && quoteText.trim()) state.reader.aiQuote = quoteText.trim();
@@ -1316,10 +1236,19 @@ function openInReaderAiDrawer(quoteText = '') {
     if (state.reader.aiQuote) {
       qb.style.display = 'block';
       qb.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;"><span><strong>已引用书段：</strong>${escapeHtml(state.reader.aiQuote.slice(0, 95))}${state.reader.aiQuote.length > 95 ? '...' : ''}</span><button style="color:var(--text-3);flex-shrink:0;" onclick="state.reader.aiQuote='';document.getElementById('inReaderAiQuoteBar').style.display='none'">×</button></div>`;
+    } else if (state.reader.pdfMode && (!ch || !ch.content || ch.content.trim().length < 15)) {
+      qb.style.display = 'block';
+      qb.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><span>当前为原版扫描 PDF 页，尚未提取文字</span><button class="pill-mini xs accent" onclick="ocrAndAskInReaderAi()">识图提取并伴读</button></div>`;
     } else qb.style.display = 'none';
   }
   renderInReaderAiMessages();
   document.getElementById('inReaderAiDrawer').classList.add('open');
+}
+async function ocrAndAskInReaderAi() {
+  closeInReaderAiDrawer();
+  await ocrAndTranslateCurrentPdfPage();
+  const ch = getReaderChapter(state.reader.bookId, state.reader.pageNum);
+  if (ch && ch.content && ch.content.trim().length >= 10) openInReaderAiDrawer(ch.content.slice(0, 600));
 }
 function closeInReaderAiDrawer() { document.getElementById('inReaderAiDrawer')?.classList.remove('open'); }
 function toggleInReaderAiFull() {
@@ -1420,7 +1349,15 @@ async function castCaseFromReaderPage() {
   ensureV11ReaderUI();
   const ch = getReaderChapter(state.reader.bookId, state.reader.pageNum);
   const txt = (getCombinedReaderSelection() || ch?.content || '').trim();
-  if (!txt) return showToast('本页暂无可识别的文字卦例');
+  if (!txt) {
+    if (state.reader.pdfMode && state.reader.pdfDoc) {
+      if (confirm('当前为原版扫描 PDF 页，需先「识图提取文字」才能排活盘，现在开始识图吗？')) {
+        await ocrAndTranslateCurrentPdfPage();
+      }
+      return;
+    }
+    return showToast('本页暂无可识别的文字卦例');
+  }
   showToast('正在提取古例排成书内互动活盘...');
   try {
     const prompt = `从下面古籍文本中提取第一个六爻卦例，严格按以下 6 行输出（若无具体卦例则回 NONE），严禁星号：
@@ -1492,6 +1429,24 @@ function closeInReaderChartDrawer() { document.getElementById('inReaderChartDraw
 function expandInReaderChartFull() {
   const rec = state.reader.inlineChartRec; if (!rec) return;
   closeInReaderChartDrawer(); closeReader(); openLiuyaoResult(rec, false);
+}
+async function saveInlineChartToBlindBank() {
+  const rec = state.reader.inlineChartRec; if (!rec || !rec.data?.mainKey) return showToast('暂无可收录的活盘卦例');
+  const d = rec.data, mh = HEX_DATA.byKey[d.mainKey];
+  const item = {
+    id: uid('bc'), cat: '六爻', lvl: '进阶', tag: '原书古例', isCustom: true,
+    source: rec.personName || '书房古例收录',
+    question: rec.question || rec.title || '古籍实战卦例',
+    monthGz: (d.monthGz?.[1] || '卯') + '月',
+    dayGz: (d.dayGz || '戊辰') + '日',
+    xunkong: d.xunkong || getXunKongOfGz(d.dayGz || '戊辰') || '戌亥',
+    mainKey: d.mainKey, moving: d.moving || [],
+    answerYs: '妻财', answerVerdict: '成',
+    masterText: `【来自书房原书】${mh?.name || ''} · ${rec.contextText || '请对照原书本页上下文核对野鹤/原书断语，并可点下方让参悟点评你的思路。'}`
+  };
+  state.customBlind.push(item);
+  await savePracticeBank();
+  showToast('已收进「研习 → 选盘盲断」题库，改天遮住答案重断一遍！');
 }
 
 // 兼容旧弹窗按钮
@@ -1586,17 +1541,29 @@ function readerJump(p) {
   if (state.reader.readMode !== 'orig' && !state.reader.pdfMode) setReaderReadMode(state.reader.readMode);
   else renderReaderPage(dir, 0);
 }
-function openReaderToc() { renderReaderToc('ch'); openSheet('sheet-toc'); }
+function openReaderToc() {
+  const inp = document.getElementById('readerTocSearch');
+  if (inp) inp.value = '';
+  renderReaderToc('ch');
+  openSheet('sheet-toc');
+}
 function renderReaderToc(tab) {
   document.getElementById('tocTabCh').classList.toggle('active', tab === 'ch');
   document.getElementById('tocTabBm').classList.toggle('active', tab === 'bm');
+  const sw = document.getElementById('readerTocSearchWrap');
+  if (sw) sw.style.display = tab === 'ch' ? 'block' : 'none';
   const book = state.books.find(b => b.id === state.reader.bookId); if (!book) return;
   if (tab === 'bm') {
     const bms = book.bookmarks || [];
     document.getElementById('readerTocList').innerHTML = !bms.length ? '<div class="empty-box" style="padding:20px;"><p>暂无书签，点底部「设置 -> + 存书签」添加</p></div>' : bms.map(bm => `<div style="padding:11px 4px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;cursor:pointer;font-size:14px;" onclick="readerJump(${bm.pageNum});closeSheet('sheet-toc')"><span>${escapeHtml(bm.title)}</span><span style="color:var(--text-3);">第${bm.pageNum}章</span></div>`).join('');
   } else {
-    const toc = book.toc?.length ? book.toc : state.chapters.filter(c => c.bookId === book.id).slice(0, 300).map(c => ({ title: c.title, pageNum: c.pageNum }));
-    document.getElementById('readerTocList').innerHTML = toc.map(t => `<div style="padding:11px 4px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;cursor:pointer;font-size:14px;color:${t.pageNum===state.reader.pageNum?'var(--accent)':'inherit'};font-weight:${t.pageNum===state.reader.pageNum?'700':'400'};" onclick="readerJump(${t.pageNum});closeSheet('sheet-toc')"><span>${escapeHtml(t.title)}</span><span style="color:var(--text-3);">${t.pageNum}</span></div>`).join('');
+    const rawToc = book.toc?.length ? book.toc : state.chapters.filter(c => c.bookId === book.id).slice(0, 400).map(c => ({ title: c.title, pageNum: c.pageNum }));
+    const kw = (document.getElementById('readerTocSearch')?.value || '').trim().toLowerCase();
+    const toc = kw ? rawToc.filter(t => String(t.title || '').toLowerCase().includes(kw) || String(t.pageNum).includes(kw)) : rawToc;
+    document.getElementById('readerTocList').innerHTML = !toc.length
+      ? `<div class="empty-box" style="padding:20px;"><p>未找到包含「${escapeHtml(kw)}」的章节</p></div>`
+      : (kw ? `<div style="font-size:11.5px;color:var(--text-3);margin-bottom:4px;">匹配到 ${toc.length} 个章节</div>` : '') +
+        toc.map(t => `<div style="padding:11px 4px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;cursor:pointer;font-size:14px;color:${t.pageNum===state.reader.pageNum?'var(--accent)':'inherit'};font-weight:${t.pageNum===state.reader.pageNum?'700':'400'};" onclick="readerJump(${t.pageNum});closeSheet('sheet-toc')"><span>${escapeHtml(t.title)}</span><span style="color:var(--text-3);">${t.pageNum}</span></div>`).join('');
   }
 }
 async function toggleCurrentPageBookmark() {
@@ -1609,51 +1576,81 @@ async function toggleCurrentPageBookmark() {
   await dbPut('books', book);
 }
 
-// 升级排版面板：加入「夜月深空」「牛皮纸」与「仿真卷页」
-function upgradeTypoSheetOnce() {
-  const typoSheet = document.getElementById('sheet-typo');
-  if (!typoSheet || document.getElementById('v11TypoEnhanced')) return;
-  const dotsWrap = typoSheet.querySelector('.paper-dot')?.parentElement;
-  if (dotsWrap) {
-    dotsWrap.id = 'v11TypoEnhanced';
-    dotsWrap.innerHTML = [
-      ['warm','宣纸','#F4EFE6','#2B2620'],
-      ['kraft','牛皮','#E6DAC0','#2F251B'],
-      ['green','护眼','#DAE8DE','#1F2E24'],
-      ['moon','夜月','#111927','#E5ECFA'],
-      ['dark','墨黑','#121314','#B9BFC4']
-    ].map(([k, lbl, bg, fg]) => `<button class="paper-dot" data-p="${k}" style="width:auto;min-width:46px;height:32px;padding:0 10px;border-radius:99px;background:${bg};color:${fg};font-size:12px;font-weight:600;border:1.5px solid rgba(128,128,128,0.35);" onclick="updateTypo('paper','${k}')">${k==='moon'?'🌙夜月':lbl}</button>`).join('');
-  }
-  const swipeBtn = document.getElementById('pmSwipeBtn');
-  if (swipeBtn && !document.getElementById('pmCurlBtn')) {
-    swipeBtn.insertAdjacentHTML('afterend', `<button class="chip" id="pmCurlBtn" onclick="updateTypo('pageMode','curl')">仿真卷页</button>`);
-  }
+function normalizeReaderPaper(p) {
+  const map = { white: 'warm', parchment: 'kraft', slate: 'moon', night: 'dark' };
+  const normalized = map[p] || p || 'warm';
+  return ['warm', 'kraft', 'green', 'moon', 'dark'].includes(normalized) ? normalized : 'warm';
 }
 
-function openTypoSheet() { upgradeTypoSheetOnce(); applyTypoSettings(); openSheet('sheet-typo'); }
+function openTypoSheet() { applyTypoSettings(); openSheet('sheet-typo'); }
 function applyTypoSettings() {
-  ensureV11ReaderUI();
   const s = state.settings;
-  document.getElementById('readerOverlay').setAttribute('data-paper', s.paper || 'warm');
+  const paper = normalizeReaderPaper(s.paper);
+  s.paper = paper;
+  document.getElementById('readerOverlay').setAttribute('data-paper', paper);
   const veil = document.getElementById('readerDimVeil');
   if (veil) veil.style.opacity = String(Math.max(0, (100 - (s.brightness || 100)) / 100 * 0.65));
   const wrap = document.getElementById('readerContentWrap');
-  if (wrap) { wrap.style.paddingLeft = (s.padX || 22) + 'px'; wrap.style.paddingRight = (s.padX || 22) + 'px'; }
+  if (wrap && !state.reader.pdfMode) { wrap.style.paddingLeft = (s.padX || 22) + 'px'; wrap.style.paddingRight = (s.padX || 22) + 'px'; }
   const st = document.getElementById('readerTextStage');
   st.style.fontSize = (s.fontSize || 17.5) + 'px';
   st.style.lineHeight = s.lineHeight || 1.92;
+  const fam = s.fontFam || 'serif';
   const famMap = { serif: '"Songti SC","STSong","Noto Serif SC",Georgia,serif', kai: '"Kaiti SC","STKaiti","KaiTi",serif', sans: '-apple-system,"PingFang SC",sans-serif' };
-  st.style.fontFamily = famMap[s.fontFam || 'serif'] || famMap.serif;
+  st.style.fontFamily = famMap[fam] || famMap.serif;
   const elS = document.getElementById('typoSizeVal'); if (elS) elS.textContent = s.fontSize || 17.5;
   const elSR = document.getElementById('typoSizeRange'); if (elSR) elSR.value = s.fontSize || 17.5;
   const elB = document.getElementById('typoBrightVal'); if (elB) elB.textContent = s.brightness || 100;
   const elBR = document.getElementById('typoBrightRange'); if (elBR) elBR.value = s.brightness || 100;
   const elL = document.getElementById('typoLineSel'); if (elL) elL.value = String(s.lineHeight || 1.92);
   const elP = document.getElementById('typoPadSel'); if (elP) elP.value = String(s.padX || 22);
-  document.getElementById('pmScrollBtn')?.classList.toggle('accent', (s.pageMode || 'scroll') === 'scroll');
-  document.getElementById('pmSwipeBtn')?.classList.toggle('accent', s.pageMode === 'swipe');
-  document.getElementById('pmCurlBtn')?.classList.toggle('accent', s.pageMode === 'curl');
-  document.querySelectorAll('#sheet-typo .paper-dot').forEach(d => d.classList.toggle('active', d.dataset.p === (s.paper || 'warm')));
+  const pm = s.pageMode || 'scroll';
+  document.getElementById('pmScrollBtn')?.classList.toggle('active', pm === 'scroll');
+  document.getElementById('pmSwipeBtn')?.classList.toggle('active', pm === 'swipe');
+  document.getElementById('pmCurlBtn')?.classList.toggle('active', pm === 'curl');
+  document.querySelectorAll('#sheet-typo [data-font]').forEach(b => b.classList.toggle('active', b.dataset.font === fam));
+  document.querySelectorAll('#sheet-typo .paper-dot').forEach(d => d.classList.toggle('active', d.dataset.p === paper));
+  const sb = document.getElementById('typoSimpBtn');
+  if (sb) {
+    sb.textContent = s.readerSimp ? '繁体转简体：开' : '繁体转简体：关';
+    sb.classList.toggle('active', Boolean(s.readerSimp));
+  }
+}
+async function toggleReaderSimpDisplay() {
+  state.settings.readerSimp = !state.settings.readerSimp;
+  await saveSettingsMeta();
+  applyTypoSettings();
+  const wrap = document.getElementById('readerContentWrap');
+  await renderReaderPage(0, wrap ? wrap.scrollTop : 0);
+  showToast(state.settings.readerSimp ? '已开启古籍繁体实时转简体显示' : '已恢复原书繁简显示');
+}
+async function convertCurrentBookToSimplified() {
+  const book = state.books.find(b => b.id === state.reader.bookId);
+  if (!book) return showToast('请先打开一本书');
+  const chs = state.chapters.filter(c => c.bookId === book.id).sort((a, c) => (a.pageNum || a.idx) - (c.pageNum || c.idx));
+  const merged = chs.map(c => convertTradToSimp(c.content || '')).filter(Boolean).join('\n\n');
+  if (merged.length < 30) return showToast('本书暂无可转换的正文');
+  if (!confirm(`确定将《${book.title}》全书原文转为简体并智能整理章节吗？`)) return;
+  const parts = smartSplitTextToChapters(merged, convertTradToSimp(book.title));
+  if (!parts.length) return showToast('重排失败');
+  for (const oc of chs) await dbDel('chapters', oc.id);
+  state.chapters = state.chapters.filter(c => c.bookId !== book.id);
+  book.title = convertTradToSimp(book.title);
+  book.totalPages = parts.length;
+  book.lastPageNum = Math.min(book.lastPageNum || 1, parts.length);
+  book.toc = parts.map((p, i) => ({ title: p.title, pageNum: i + 1 }));
+  await dbPut('books', book);
+  for (let i = 0; i < parts.length; i++) {
+    const ch = { id: uid('ch'), bookId: book.id, idx: i, pageNum: i + 1, title: parts[i].title, content: parts[i].content, modernText: '', insightText: '' };
+    await dbPut('chapters', ch);
+    state.chapters.push(ch);
+  }
+  await markDirty();
+  state.reader.totalPages = parts.length;
+  state.reader.pageNum = book.lastPageNum;
+  closeSheet('sheet-typo');
+  await renderReaderPage(0, 0);
+  showToast(`已将《${book.title}》转为简体并重排为 ${parts.length} 章`);
 }
 async function updateTypo(k, v) {
   state.settings[k] = v; applyTypoSettings(); await saveSettingsMeta();
@@ -1661,24 +1658,14 @@ async function updateTypo(k, v) {
 }
 
 // ==================== 5. 研习重构：实战在前 + 断法库在后（七门阶梯 + 六十甲子日 + AI 缺口扫描） ====================
-let studyHeaderUpgraded = false;
 function ensureStudyHeaderPracticeFirst() {
-  if (studyHeaderUpgraded) return;
-  studyHeaderUpgraded = true;
   if (!state.studySubInited) {
     state.studySubInited = true;
     state.studySub = 'practice';
   }
-  const segWrap = document.querySelector('#view-study .seg-wrap');
-  if (segWrap) {
-    segWrap.innerHTML = `
-      <div class="seg-slider" id="studySlider"></div>
-      <button class="seg-btn ${state.studySub==='practice'?'active':''}" data-ssub="practice" onclick="switchStudySub('practice')">实战演习</button>
-      <button class="seg-btn ${state.studySub==='kb'?'active':''}" data-ssub="kb" onclick="switchStudySub('kb')">断法库</button>
-    `;
-    const sl = document.getElementById('studySlider');
-    if (sl) sl.style.transform = `translateX(${state.studySub === 'practice' ? 0 : 100}%)`;
-  }
+  const sl = document.getElementById('studySlider');
+  if (sl) sl.style.transform = `translateX(${state.studySub === 'practice' ? 0 : 100}%)`;
+  document.querySelectorAll('#view-study .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.ssub === state.studySub));
 }
 
 const SIXTY_JIAZI = [
@@ -1857,15 +1844,96 @@ function renderStudyView() {
   }
 }
 
+const LOOK_PIPELINE = {
+  '六爻': [
+    { step: 1, title: '先定用神，兼看世爻', brief: '用神看事情本身成不成，世爻看你接不接得住；只看一边必断反。', artId: 'ly_5', drillTag: '取用神与世应' },
+    { step: 2, title: '查月建日辰定旺衰根基', brief: '月建定当月大势（临/旺/休/破），日辰管全天候生克冲合（暗动/日破/救破）。', artId: 'ly_3', drillTag: '月破与救应' },
+    { step: 3, title: '抓动爻与变爻看未来趋势', brief: '神兆机于动：先剔废爻（回头克无救），再看化进退神、回头生克与连环通关。', artId: 'ly_7', drillTag: '化进退神与回头克' },
+    { step: 4, title: '核查旬空、飞伏与六冲六合', brief: '分辨真假空（动不为空、旺不为空），查用神不上卦的伏神出伏条件与三合局。', artId: 'ly_6', drillTag: '旬空真假' },
+    { step: 5, title: '六神还原细节，五铁律定应期', brief: '青龙白虎只断细节心态不定吉凶；静逢冲值、动逢合值、空逢填冲、墓逢冲开。', artId: 'ly_10', drillTag: '应期断法' }
+  ],
+  '八字': [
+    { step: 1, title: '看月令提纲定日主基本盘', brief: '月支占全盘三成以上力量，先看日主得令与否及地支藏干根气，不盲目数五行个数。', artId: 'bz_3', drillTag: '月令格局' },
+    { step: 2, title: '首重寒暖燥湿（调候为急）', brief: '冬生（亥子丑）先求丙丁火暖局，夏生（巳午未）先求壬癸水润根，绝不机械缺啥补啥。', artId: 'bz_5', drillTag: '寒暖调候' },
+    { step: 3, title: '辨原局刑冲合穿与紧贴优先级', brief: '紧贴作用最大，相穿最易暗耗（尤其夫妻宫），四墓库逢冲要分清是开财官库还是破根。', artId: 'bz_6', drillTag: '刑冲穿合' },
+    { step: 4, title: '定十神格局与凶格化解', brief: '财官印食宜顺用护卫，杀伤劫刃宜逆用制化（如食神制杀、伤官配印、比劫用食伤通关）。', artId: 'bz_7', drillTag: '凶格化解' },
+    { step: 5, title: '落到大运流年看引动应期', brief: '原局是车、大运是路、流年是红绿灯：大事多在流年合出、冲开原局财官或夫妻宫时触发。', artId: 'bz_9', drillTag: '岁运并临与引动' }
+  ]
+};
+
+const CONFUSE_PAIRS = {
+  '六爻': [
+    { title: '暗动 vs 日破', tag: '暗动与日破', leftTitle: '暗动（有力）', leftText: '旺相的静爻被日辰相冲；如明动一样有力，主暗中促成、私下推进或突现转机。', rightTitle: '日破（无用）', rightText: '休囚无气的静爻被日辰冲克；散气无力，若用神日破且无动爻救应多主落空。', keyRule: '只看静爻在月建是不是旺相：旺冲为暗动，衰冲为日破。' },
+    { title: '假空 vs 真空', tag: '旬空真假', leftTitle: '假空（必应事）', leftText: '旺相之空、发动之空、得日辰/动爻生扶之空；仅主时间未到，出空/填实/冲空即应。', rightTitle: '真空（到底空）', rightText: '月破之空、休囚无气又受克之空、伏藏受克之空；属于真落空难成。', keyRule: '《增删卜易》铁律：动不为空，旺不为空，冲空则实。' },
+    { title: '月破有救 vs 真破', tag: '月破与救应', leftTitle: '破而有救', leftText: '虽被月冲，但临日辰、得日生合、或自身发动化回头生/化进神；出月填实可成。', rightTitle: '彻底真破', rightText: '月破又休囚无日救，或再遭动爻克伤、动化回头克/化退；短期与长远皆无力。', keyRule: '见月破先别急着判死刑，第一时间查日辰有没有生、临、合。' },
+    { title: '化进神 vs 化退神', tag: '化进退神', leftTitle: '化进神（增强）', leftText: '亥→子、寅→卯、巳→午、申→酉、丑→辰→未→戌；用神化进大吉，忌神化进大凶。', rightTitle: '化退神（衰退）', rightText: '子→亥、卯→寅、午→巳、酉→申；用神化退虎头蛇尾，忌神化退（测病/官司）反大吉。', keyRule: '先分清动爻是用神还是忌神，切忌一见化退就断凶！' },
+    { title: '六冲卦：近病 vs 久病', tag: '六冲六合', leftTitle: '近病 / 官司 / 散伙', leftText: '近病逢六冲主病气速散、好得快；测官司纠纷或摆脱烂桃花，六冲反利迅速了断。', rightTitle: '久病 / 合作 / 婚恋', rightText: '久病逢六冲主元气冲散危重；测长期合作、求职稳定、婚姻感情，六冲多主难久。', keyRule: '六冲代表「快散、速断、难久」，吉凶全看问的事情喜不喜散。' }
+  ],
+  '八字': [
+    { title: '寒暖调候 vs 机械补缺', tag: '寒暖调候', leftTitle: '调候为急（正解）', leftText: '冬生（亥子丑）寒冻急需丙丁火暖局；夏生（巳午未）炎燥急需壬癸水润根。', rightTitle: '缺啥补啥（误区）', rightText: '只数八字缺某个五行就乱补，如冬月乙木缺金盲目补金，反致金生水旺冻伤寒木。', keyRule: '《穷通宝鉴》核心：先调寒暖燥湿，再论五行平衡。' },
+    { title: '相穿暗耗 vs 六冲明动', tag: '刑冲穿合', leftTitle: '地支相穿（隐蔽）', leftText: '子未、丑午、寅巳、卯辰、申亥、酉戌；表面平和，暗中内耗、沟通错频或突发变脸。', rightTitle: '地支六冲（显性）', rightText: '子午、丑未、寅申、卯酉、辰戌、巳亥；变动摆在明面上，换城、换岗、直面冲突。', keyRule: '婚姻宫逢穿比逢冲更易长期内耗，需重点提醒沟通边界。' },
+    { title: '冲开财官库 vs 冲破根基', tag: '墓库逢冲', leftTitle: '身强冲库（发财/升迁）', leftText: '日主强旺能担财官，财官藏于辰戌丑未墓库未透干，岁运逢冲反主开库爆发。', rightTitle: '身弱冲根（动荡破耗）', rightText: '日主偏弱全靠墓库里一点余气扎根，逢冲反主根基松动、压力骤增或破财。', keyRule: '开库吉凶核心看日主担不担得起，以及库里藏的是喜还是忌。' },
+    { title: '岁运并临：喜神 vs 忌神', tag: '岁运并临', leftTitle: '喜用并临（双倍助力）', leftText: '流年大运干支相同且为喜用神，能量倍增，反主升迁、大额回款或人生跃迁。', rightTitle: '忌神并临（双倍压力）', rightText: '干支恰为忌神且刑冲日主或用神，才需提前防守、降低杠杆与情绪风险。', keyRule: '岁运并临只是「放大镜」，绝不是一律主灾。' }
+  ]
+};
+
 function renderDuanfaLibrary(wrap) {
   const cat = state.studyCat || '六爻';
-  const subTab = state.duanfaSubTab || 'ladder';
+  const hasRichStruct = Boolean(LOOK_PIPELINE[cat]);
+  const defaultTab = hasRichStruct ? 'pipeline' : 'ladder';
+  const subTab = state.duanfaSubTab || defaultTab;
   const stages = getMergedStudyKB()[cat] || [];
-  const hasExtraTab = (cat === '八字' || cat === '六爻');
-  const extraLabel = cat === '八字' ? '六十甲子日精解' : '六十四卦速查';
+  const extraLabel = cat === '八字' ? '六十甲子' : '六十四卦';
 
   let bodyHtml = '';
-  if (cat === '八字' && subTab === 'jiazi') {
+  if (hasRichStruct && subTab === 'pipeline') {
+    const steps = LOOK_PIPELINE[cat] || [];
+    bodyHtml = `
+      <div class="card" style="padding:12px 14px;margin-bottom:11px;background:var(--accent-soft);border-color:transparent;">
+        <div style="font-size:13.5px;color:var(--accent);font-weight:700;margin-bottom:3px;">${cat}实战看盘五步流（拿到盘按顺序看，不乱阵脚）</div>
+        <div style="font-size:12.5px;color:var(--text-2);line-height:1.55;">每一步都可以直接点开对应精讲，或一键进入「定向特训」专门刷这一步的题。</div>
+      </div>
+      ${steps.map(st => `
+        <div class="pipeline-step">
+          <div class="pipeline-num">${st.step}</div>
+          <div style="flex:1;min-width:0;">
+            <div style="font-family:'Songti SC',serif;font-size:15.5px;font-weight:700;margin-bottom:4px;">${escapeHtml(st.title)}</div>
+            <div style="font-size:13px;color:var(--text-2);line-height:1.62;margin-bottom:8px;">${escapeHtml(st.brief)}</div>
+            <div style="display:flex;gap:7px;flex-wrap:wrap;">
+              <button class="pill-mini xs accent" onclick="openArticleById('${cat}','${st.artId}')">看精讲 ›</button>
+              <button class="pill-mini xs" onclick="openTargetedDrillSheet('${escapeHtml(st.drillTag)}')">特训此步</button>
+            </div>
+          </div>
+        </div>
+      `).join('')}
+    `;
+  } else if (hasRichStruct && subTab === 'compare') {
+    const pairs = CONFUSE_PAIRS[cat] || [];
+    bodyHtml = `
+      <div style="font-size:12.5px;color:var(--text-3);margin:0 2px 10px;">把实战中最容易断反的成对概念放在一起对照，一图分清边界：</div>
+      ${pairs.map(p => `
+        <div class="compare-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <strong style="font-family:'Songti SC',serif;font-size:16px;">${escapeHtml(p.title)}</strong>
+            <button class="pill-mini xs accent" onclick="openTargetedDrillSheet('${escapeHtml(p.tag)}')">去练此考点 ▸</button>
+          </div>
+          <div class="compare-grid">
+            <div class="compare-col">
+              <div class="compare-col-title" style="color:var(--accent);">${escapeHtml(p.leftTitle)}</div>
+              <div style="color:var(--text-2);">${escapeHtml(p.leftText)}</div>
+            </div>
+            <div class="compare-col">
+              <div class="compare-col-title" style="color:var(--seal);">${escapeHtml(p.rightTitle)}</div>
+              <div style="color:var(--text-2);">${escapeHtml(p.rightText)}</div>
+            </div>
+          </div>
+          <div style="font-size:12.5px;padding:7px 10px;border-radius:10px;background:var(--accent-soft);color:var(--accent);line-height:1.55;">
+            <strong>一句铁律：</strong>${escapeHtml(p.keyRule)}
+          </div>
+        </div>
+      `).join('')}
+    `;
+  } else if (cat === '八字' && subTab === 'jiazi') {
     const selJz = state.selJiazi || '甲子';
     const cachedJz = state.settings.kbGenCache?.['jz_' + selJz] || '';
     bodyHtml = `
@@ -1906,7 +1974,7 @@ function renderDuanfaLibrary(wrap) {
               <strong style="font-size:15px;">${escapeHtml(h.name)}</strong>
               <span style="font-size:11.5px;color:var(--text-3);">${escapeHtml(h.palaceName)}</span>
             </div>
-            <div style="font-size:12px;color:var(--text-2);margin-top:4px;">${h.isChong?'六冲卦':(h.isHe?'六合卦':'常卦')} · 点开看断法象意</div>
+            <div style="font-size:12px;color:${h.isChong?'var(--seal)':(h.isHe?'var(--accent)':'var(--text-2)')};margin-top:4px;font-weight:${(h.isChong||h.isHe)?'600':'400'};">${h.isChong?'六冲卦':(h.isHe?'六合卦':'常卦')} · 点开看断法象意</div>
           </div>
         `).join('')}
       </div>
@@ -1915,7 +1983,7 @@ function renderDuanfaLibrary(wrap) {
     const gapList = state.kbGapSuggestions?.[cat] || [];
     bodyHtml = `
       <div class="card" style="padding:12px 14px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:10px;">
-        <div style="font-size:13px;color:var(--text-2);line-height:1.5;">觉得【${cat}】断法库还不够全？让 AI 对照完整大纲自动扫描缺了哪些知识点。</div>
+        <div style="font-size:13px;color:var(--text-2);line-height:1.5;">觉得【${cat}】断法库还不够全？让参悟对照完整大纲自动扫描缺了哪些知识点。</div>
         <button class="pill-mini accent" style="flex-shrink:0;" id="scanKbGapBtn" onclick="scanKbGapsWithAI('${cat}')">AI 查漏补缺</button>
       </div>
       ${gapList.length ? `
@@ -1955,16 +2023,20 @@ function renderDuanfaLibrary(wrap) {
     `;
   }
 
+  const subTabsHtml = hasRichStruct ? `
+    <div class="cat-strip" style="padding:0 0 10px;">
+      <button class="chip ${subTab==='pipeline'?'accent':''}" onclick="state.duanfaSubTab='pipeline';renderStudyView()">看盘思路</button>
+      <button class="chip ${subTab==='compare'?'accent':''}" onclick="state.duanfaSubTab='compare';renderStudyView()">易混对照</button>
+      <button class="chip ${subTab==='ladder'?'accent':''}" onclick="state.duanfaSubTab='ladder';renderStudyView()">阶梯详目</button>
+      <button class="chip ${(subTab==='hex64'||subTab==='jiazi')?'accent':''}" onclick="state.duanfaSubTab='${cat==='八字'?'jiazi':'hex64'}';renderStudyView()">${extraLabel}</button>
+    </div>
+  ` : '';
+
   wrap.innerHTML = `
     <div class="cat-strip" style="padding:0 0 8px;">
-      ${CATEGORIES.map(c => `<button class="cat-pill ${c===cat?'active':''}" onclick="state.studyCat='${c}';state.duanfaSubTab='ladder';renderStudyView()">${c}</button>`).join('')}
+      ${getVisibleCategories().map(c => `<button class="cat-pill ${c===cat?'active':''}" onclick="state.studyCat='${c}';state.duanfaSubTab=LOOK_PIPELINE['${c}']?(['pipeline','compare','ladder'].includes(state.duanfaSubTab)?state.duanfaSubTab:'pipeline'):'ladder';savePracticeProgress();renderStudyView()">${c}</button>`).join('')}
     </div>
-    ${hasExtraTab ? `
-      <div style="display:flex;gap:8px;margin-bottom:12px;">
-        <button class="chip ${subTab==='ladder'?'accent':''}" onclick="state.duanfaSubTab='ladder';renderStudyView()">阶梯断法</button>
-        <button class="chip ${subTab!=='ladder'?'accent':''}" onclick="state.duanfaSubTab='${cat==='八字'?'jiazi':'hex64'}';renderStudyView()">${extraLabel}</button>
-      </div>
-    ` : ''}
+    ${subTabsHtml}
     ${bodyHtml}
   `;
 }
@@ -2185,42 +2257,194 @@ async function generateAndSaveDictTopic() {
   finally { btn.disabled = false; btn.textContent = '生成三层干货并永久存入'; }
 }
 
-// ==================== 6. 实战演习场：三档阶梯 + 10 题闯关无限续题 + 四种题型 + 七门同步 ====================
+// ==================== 6. 实战演习场：持久化题库进度 + 滑动题目目录 + 定向特训 + 错题同考点加练 ====================
 const BASE_FLASHCARDS = [
-  { cat:'六爻', lvl:'入门', tag:'六爻·月破', q:'寅月戌日测求财，卦中妻财申金静爻被寅月冲破，但得戌日相生。这叫真破还是破而有救？', a:'【破而有救】申金虽在寅月月破，但得日辰戌土生扶，属于「日生救破」。当下寅月暂未成事，出月或逢申日填实、巳日合起即可成。' },
-  { cat:'六爻', lvl:'入门', tag:'六爻·暗动', q:'卯月午日，卦中父母子水在卯月休囚，被午日相冲。这叫「暗动」还是「日破」？', a:'【日破】子水在卯月既不当令又不得月生（休囚无气），被日辰午火冲克叫日破，散气无用；只有旺相静爻被日冲才叫暗动。' },
-  { cat:'六爻', lvl:'进阶', tag:'六爻·旬空', q:'辰月甲子日（戌亥空），测合作，妻财亥水发动来生世爻。亥水旬空是不是代表没钱赚？', a:'【不是，为假空】动不为空，发动之爻只是当下还没落袋，等到出空、填实（亥日）或冲空（巳日）之时便会兑现。' },
-  { cat:'六爻', lvl:'进阶', tag:'六爻·化退神', q:'测讨债或谈客户预算，妻财卯木发动化寅木，这代表什么现实信号？', a:'【化退神】卯化寅主力量衰退、金额缩水、对方态度变冷或准备砍价撤回，需提前做好防备。' },
-  { cat:'六爻', lvl:'高阶', tag:'六爻·回头克', q:'测项目合作，妻财寅木在寅月极其旺相，但发动变出申金。还能成吗？', a:'【极难成，主虎头蛇尾】寅木动化申金既是回头克又是反吟冲，属于自身变坏。哪怕当下看着红火，后期极易崩盘散伙。' },
-  { cat:'八字', lvl:'入门', tag:'八字·调候', q:'冬月（子月）生人，八字里五行缺水，是不是必须去补水？', a:'【千万别瞎补】子月天寒地冻水气极旺，哪怕天干不见壬癸水也绝非真缺水；此时调候急需丙丁火暖局，乱补水反而越补越寒。' },
-  { cat:'八字', lvl:'进阶', tag:'八字·相穿', q:'八字夫妻宫（日支）与月支构成「子未穿」或「丑午穿」，实战通常提示什么？', a:'【暗中内耗与情感别扭】相穿比六冲更隐蔽，往往表现为外人看着好好的，私下却容易互相消耗、沟通错频或突发冷战。' },
-  { cat:'八字', lvl:'高阶', tag:'八字·岁运并临', q:'流年和大运干支一模一样（岁运并临），是不是一定有大灾？', a:'【绝非一定】岁运并临只是把该干支的力量瞬间放大一倍：如果是命局喜用神，反主大发横财或连升两级；只有是忌神且刑冲用神时才需防波折。' },
-  { cat:'奇门', lvl:'入门', tag:'奇门·四害', q:'奇门排盘时，用神落宫出现「门迫」（如伤门落坤二宫），实战怎么翻译成大白话？', a:'【力不从心、内耗受阻】门克宫叫门迫，好比有冲劲却踩进泥潭里施展不开，事情推进极其别扭费劲。' },
-  { cat:'梅花', lvl:'入门', tag:'梅花·三卦', q:'梅花起卦，本卦体克用（看着能成），但变卦却变成用克体，最终怎么断？', a:'【先顺后阻、虎头蛇尾】本卦看开端，变卦才是最终归宿；变卦反克体卦说明后期变数极大，不宜盲目乐观。' },
-  { cat:'六壬', lvl:'入门', tag:'六壬·三传', q:'大六壬断事时，初传、中传、末传分别对应事情的哪三个阶段？', a:'【初传发端、中传过程、末传归宿】初传看事情起因和当下切入点，中传看推进波折，末传定最终落袋结局。' },
-  { cat:'紫微', lvl:'入门', tag:'紫微·空宫', q:'紫微看命宫时，发现命宫没有主星（空宫），是不是代表命很差？', a:'【绝不是】命无正曜要借对宫（迁移宫）主星来看，且三方四正（财帛、官禄、迁移）吉星云集时，反主适应力极强、可塑性大。' },
-  { cat:'风水', lvl:'入门', tag:'风水·五黄', q:'流年玄空飞星查到今年家里正西方是「五黄廉贞星」，最稳妥的处理原则是什么？', a:'【宜静不宜动】五黄位切忌动土装修、敲墙钻孔或放红色/发声震动物件，保持整洁安静即可，必要时可用金属圆润物件泄其土气。' }
+  { id:'fc_ly_1', cat:'六爻', lvl:'入门', tag:'月破与救应', q:'寅月戌日测求财，卦中妻财申金静爻被寅月冲破，但得戌日相生。这叫真破还是破而有救？', a:'【破而有救】申金虽在寅月月破，但得日辰戌土生扶，属于「日生救破」。当下寅月暂未成事，出月或逢申日填实、巳日合起即可成。' },
+  { id:'fc_ly_2', cat:'六爻', lvl:'入门', tag:'暗动与日破', q:'卯月午日，卦中父母子水在卯月休囚，被午日相冲。这叫「暗动」还是「日破」？', a:'【日破】子水在卯月既不当令又不得月生（休囚无气），被日辰午火冲克叫日破，散气无用；只有旺相静爻被日冲才叫暗动。' },
+  { id:'fc_ly_3', cat:'六爻', lvl:'进阶', tag:'旬空真假', q:'辰月甲子日（戌亥空），测合作，妻财亥水发动来生世爻。亥水旬空是不是代表没钱赚？', a:'【不是，为假空】动不为空，发动之爻只是当下还没落袋，等到出空、填实（亥日）或冲空（巳日）之时便会兑现。' },
+  { id:'fc_ly_4', cat:'六爻', lvl:'进阶', tag:'化进退神', q:'测讨债或谈客户预算，妻财卯木发动化寅木，这代表什么现实信号？', a:'【化退神】卯化寅主力量衰退、金额缩水、对方态度变冷或准备砍价撤回，需提前做好防备。' },
+  { id:'fc_ly_5', cat:'六爻', lvl:'高阶', tag:'回头生克', q:'测项目合作，妻财寅木在寅月极其旺相，但发动变出申金。还能成吗？', a:'【极难成，主虎头蛇尾】寅木动化申金既是回头克又是反吟冲，属于自身变坏。哪怕当下看着红火，后期极易崩盘散伙。' },
+  { id:'fc_ly_6', cat:'六爻', lvl:'进阶', tag:'取用神与世应', q:'测求财，卦中妻财很旺，但兄弟持世且世爻动化回头克，这单生意能赚到手吗？', a:'【看得到拿不住】用神旺只代表机会或项目本身有钱赚，但世爻受克自伤说明自身实力/精力/条件接不住，硬上反成拖累。' },
+  { id:'fc_bz_1', cat:'八字', lvl:'入门', tag:'寒暖调候', q:'冬月（子月）生人，八字里五行缺水，是不是必须去补水？', a:'【千万别瞎补】子月天寒地冻水气极旺，哪怕天干不见壬癸水也绝非真缺水；此时调候急需丙丁火暖局，乱补水反而越补越寒。' },
+  { id:'fc_bz_2', cat:'八字', lvl:'进阶', tag:'刑冲穿合', q:'八字夫妻宫（日支）与月支构成「子未穿」或「丑午穿」，实战通常提示什么？', a:'【暗中内耗与情感别扭】相穿比六冲更隐蔽，往往表现为外人看着好好的，私下却容易互相消耗、沟通错频或突发冷战。' },
+  { id:'fc_bz_3', cat:'八字', lvl:'高阶', tag:'岁运并临', q:'流年和大运干支一模一样（岁运并临），是不是一定有大灾？', a:'【绝非一定】岁运并临只是把该干支的力量瞬间放大一倍：如果是命局喜用神，反主大发横财或连升两级；只有是忌神且刑冲用神时才需防波折。' },
+  { id:'fc_qm_1', cat:'奇门', lvl:'入门', tag:'奇门·四害', q:'奇门排盘时，用神落宫出现「门迫」（如伤门落坤二宫），实战怎么翻译成大白话？', a:'【力不从心、内耗受阻】门克宫叫门迫，好比有冲劲却踩进泥潭里施展不开，事情推进极其别扭费劲。' },
+  { id:'fc_mh_1', cat:'梅花', lvl:'入门', tag:'体用生克', q:'梅花起卦，本卦体克用（看着能成），但变卦却变成用克体，最终怎么断？', a:'【先顺后阻、虎头蛇尾】本卦看开端，变卦才是最终归宿；变卦反克体卦说明后期变数极大，不宜盲目乐观。' },
+  { id:'fc_lr_1', cat:'六壬', lvl:'入门', tag:'六壬·三传', q:'大六壬断事时，初传、中传、末传分别对应事情的哪三个阶段？', a:'【初传发端、中传过程、末传归宿】初传看事情起因和当下切入点，中传看推进波折，末传定最终落袋结局。' },
+  { id:'fc_zw_1', cat:'紫微', lvl:'入门', tag:'紫微·空宫', q:'紫微看命宫时，发现命宫没有主星（空宫），是不是代表命很差？', a:'【绝不是】命无正曜要借对宫（迁移宫）主星来看，且三方四正（财帛、官禄、迁移）吉星云集时，反主适应力极强、可塑性大。' },
+  { id:'fc_fs_1', cat:'风水', lvl:'入门', tag:'玄空飞星', q:'流年玄空飞星查到今年家里正西方是「五黄廉贞星」，最稳妥的处理原则是什么？', a:'【宜静不宜动】五黄位切忌动土装修、敲墙钻孔或放红色/发声震动物件，保持整洁安静即可，必要时可用金属圆润物件泄其土气。' }
 ];
 
 const BLIND_CASES = [
-  { id:'bc1', cat:'六爻', lvl:'入门', source:'《增删卜易》经典例改编', question:'某人占「合伙做生意能否获利？」', monthGz:'卯月', dayGz:'戊辰日', xunkong:'戌亥', mainKey:'0_7', moving:[3], answerYs:'妻财', answerVerdict:'成', masterText:'地天泰变地泽临。世爻辰土临日辰旺相，三爻兄弟辰土虽动，却化出丑土退神，且卦中子孙申金得日辰生扶、暗藏财源。原书断：虽中途有合伙人退缩或口舌分歧，但根基稳固，终可得财。' },
-  { id:'bc2', cat:'六爻', lvl:'进阶', source:'《增删卜易》经典例改编', question:'某人占「托人求职能否录用？」', monthGz:'申月', dayGz:'甲午日', xunkong:'辰巳', mainKey:'7_0', moving:[5], answerYs:'官鬼', answerVerdict:'败', masterText:'天地否变火地晋。五爻兄弟申金临月建旺动，动变相悖且世爻无得力生扶，虽看似声势不小实则雷声大雨点小，录用难成。' },
-  { id:'bc3', cat:'六爻', lvl:'高阶', source:'实战模拟案例', question:'女占「这段感情后续能稳定发展吗？」', monthGz:'巳月', dayGz:'壬子日', xunkong:'寅卯', mainKey:'3_4', moving:[2], answerYs:'官鬼', answerVerdict:'反复', masterText:'泽山咸变泽风大过。二爻官鬼午火在巳月旺相，但被子日冲克，又动化亥水回头克。前期火热推进快，但动化回头克主男方后期态度明显退却或外部阻力介入，感情极易反复拉扯。' }
+  { id:'bc1', cat:'六爻', lvl:'入门', tag:'化进退神', source:'《增删卜易》经典例改编', question:'某人占「合伙做生意能否获利？」', monthGz:'卯月', dayGz:'戊辰日', xunkong:'戌亥', mainKey:'0_7', moving:[3], answerYs:'妻财', answerVerdict:'成', masterText:'地天泰变地泽临。世爻辰土临日辰旺相，三爻兄弟辰土虽动，却化出丑土退神，且卦中子孙申金得日辰生扶、暗藏财源。原书断：虽中途有合伙人退缩或口舌分歧，但根基稳固，终可得财。' },
+  { id:'bc2', cat:'六爻', lvl:'进阶', tag:'取用神与世应', source:'《增删卜易》经典例改编', question:'某人占「托人求职能否录用？」', monthGz:'申月', dayGz:'甲午日', xunkong:'辰巳', mainKey:'7_0', moving:[5], answerYs:'官鬼', answerVerdict:'败', masterText:'天地否变火地晋。五爻兄弟申金临月建旺动，动变相悖且世爻无得力生扶，虽看似声势不小实则雷声大雨点小，录用难成。' },
+  { id:'bc3', cat:'六爻', lvl:'高阶', tag:'回头生克', source:'实战模拟案例', question:'女占「这段感情后续能稳定发展吗？」', monthGz:'巳月', dayGz:'壬子日', xunkong:'寅卯', mainKey:'3_4', moving:[2], answerYs:'官鬼', answerVerdict:'反复', masterText:'泽山咸变泽风大过。二爻官鬼午火在巳月旺相，但被子日冲克，又动化亥水回头克。前期火热推进快，但动化回头克主男方后期态度明显退却或外部阻力介入，感情极易反复拉扯。' }
 ];
 
 const YINGQI_CASES = [
-  { cat:'六爻', lvl:'入门', tag:'旬空应期', scenario:'辰月甲子日（戌亥空）测货款何时到账：妻财亥水发动来生世爻，无忌神克制。', answer:'【亥日（填实）或巳日（冲空）】发动之空为假空，逢填实或冲空之日即可落袋。' },
-  { cat:'六爻', lvl:'进阶', tag:'月破应期', scenario:'寅月戌日测合作签约：父母申金静爻虽在寅月月破，但得戌日相生。大约何时能签下？', answer:'【出寅月之后，或逢申日（填实）、巳日（合起）】日生救破，当月暂缓，出月填实或逢合即应。' },
-  { cat:'八字', lvl:'进阶', tag:'墓库逢冲', scenario:'男命日主甲木身强，月支戌土为偏财库且未透干，走入辰土流年时，财运通常怎么动？', answer:'【辰戌冲开财库】原局身强能担财，流年辰土冲开戌库，主该年容易出现大笔资金流动、项目回款或突发商机。' },
-  { cat:'奇门', lvl:'进阶', tag:'马星空亡', scenario:'奇门测失物何时找回：时干落乾六宫逢空亡，且马星正好在乾宫。', answer:'【填实或冲空之日，且变动极快】空亡逢马星主「空中有动」，往往在冲空或填实的近几天内突然有消息。' }
+  { id:'yq_ly_1', cat:'六爻', lvl:'入门', tag:'旬空真假', scenario:'辰月甲子日（戌亥空）测货款何时到账：妻财亥水发动来生世爻，无忌神克制。', answer:'【亥日（填实）或巳日（冲空）】发动之空为假空，逢填实或冲空之日即可落袋。' },
+  { id:'yq_ly_2', cat:'六爻', lvl:'进阶', tag:'月破与救应', scenario:'寅月戌日测合作签约：父母申金静爻虽在寅月月破，但得戌日相生。大约何时能签下？', answer:'【出寅月之后，或逢申日（填实）、巳日（合起）】日生救破，当月暂缓，出月填实或逢合即应。' },
+  { id:'yq_ly_3', cat:'六爻', lvl:'进阶', tag:'应期断法', scenario:'午月乙卯日测客户打款：妻财戌土发动生世，但日辰卯木与戌土相合（动而逢合）。何时落袋？', answer:'【辰日（冲开卯戌之合）或戌日（值日）】动爻被日辰合住为「合绊」，需待冲开合绊之辰日方能动而应事。' },
+  { id:'yq_bz_1', cat:'八字', lvl:'进阶', tag:'墓库逢冲', scenario:'男命日主甲木身强，月支戌土为偏财库且未透干，走入辰土流年时，财运通常怎么动？', answer:'【辰戌冲开财库】原局身强能担财，流年辰土冲开戌库，主该年容易出现大笔资金流动、项目回款或突发商机。' },
+  { id:'yq_qm_1', cat:'奇门', lvl:'进阶', tag:'马星空亡', scenario:'奇门测失物何时找回：时干落乾六宫逢空亡，且马星正好在乾宫。', answer:'【填实或冲空之日，且变动极快】空亡逢马星主「空中有动」，往往在冲空或填实的近几天内突然有消息。' }
 ];
 
 const FLAW_CASES = [
-  { cat:'六爻', lvl:'入门', tag:'旬空误区', statement:'「卯月甲子日（戌亥空）测求财，卦中妻财亥水发动，且得日辰子水比扶。断曰：妻财落入旬空，财星已空，此单生意必无所获，劝君早日放弃。」', trap:'错误在于「见空就断无」。亥水发动且得日辰比扶，属于典型的【假空（动不为空、旺不为空）】，非但不是没戏，反而是出空、填实（亥日）或冲空（巳日）就会落袋得财。' },
-  { cat:'六爻', lvl:'进阶', tag:'暗动与日破混淆', statement:'「午月子日测求职，官鬼午火静爻临月建旺相，被日辰子水相冲。断曰：官鬼被日辰冲破，名位受损，此次面试必遭淘汰。」', trap:'把【暗动】错当成了【日破】。官鬼午火临午月极旺，旺相静爻逢日冲叫暗动，不仅没被冲破，反而代表暗中已有动静、很快收到面试或录用消息。' },
-  { cat:'六爻', lvl:'进阶', tag:'化退神误判', statement:'「测一场烦人的官司纠纷何时平息，官鬼卯木发动化寅木。断曰：官鬼化退神，主不吉，官司必输。」', trap:'搞反了用神喜忌！测官司、疾病、灾祸时，官鬼是【忌神】（代表麻烦与压力）。忌神化退神代表麻烦自动消退、对手撤诉和解，是大吉之象。' },
-  { cat:'八字', lvl:'入门', tag:'八字调候反用', statement:'「乙木日主生于亥月（十月），八字地支见亥子水极旺，但天干不见火，亦缺金。断曰：八字缺金，应多戴金属饰品、往西方补金以平衡五行。」', trap:'犯了机械「缺啥补啥」大忌！亥月乙木水冷木冻，调候急需丙丁火暖局；盲目补金只会金生水旺、克伤寒木，雪上加霜。' }
+  { id:'fl_ly_1', cat:'六爻', lvl:'入门', tag:'旬空真假', statement:'「卯月甲子日（戌亥空）测求财，卦中妻财亥水发动，且得日辰子水比扶。断曰：妻财落入旬空，财星已空，此单生意必无所获，劝君早日放弃。」', trap:'错误在于「见空就断无」。亥水发动且得日辰比扶，属于典型的【假空（动不为空、旺不为空）】，非但不是没戏，反而是出空、填实（亥日）或冲空（巳日）就会落袋得财。' },
+  { id:'fl_ly_2', cat:'六爻', lvl:'进阶', tag:'暗动与日破', statement:'「午月子日测求职，官鬼午火静爻临月建旺相，被日辰子水相冲。断曰：官鬼被日辰冲破，名位受损，此次面试必遭淘汰。」', trap:'把【暗动】错当成了【日破】。官鬼午火临午月极旺，旺相静爻逢日冲叫暗动，不仅没被冲破，反而代表暗中已有动静、很快收到面试或录用消息。' },
+  { id:'fl_ly_3', cat:'六爻', lvl:'进阶', tag:'化进退神', statement:'「测一场烦人的官司纠纷何时平息，官鬼卯木发动化寅木。断曰：官鬼化退神，主不吉，官司必输。」', trap:'搞反了用神喜忌！测官司、疾病、灾祸时，官鬼是【忌神】（代表麻烦与压力）。忌神化退神代表麻烦自动消退、对手撤诉和解，是大吉之象。' },
+  { id:'fl_bz_1', cat:'八字', lvl:'入门', tag:'寒暖调候', statement:'「乙木日主生于亥月（十月），八字地支见亥子水极旺，但天干不见火，亦缺金。断曰：八字缺金，应多戴金属饰品、往西方补金以平衡五行。」', trap:'犯了机械「缺啥补啥」大忌！亥月乙木水冷木冻，调候急需丙丁火暖局；盲目补金只会金生水旺、克伤寒木，雪上加霜。' }
 ];
+
+const DRILL_TAG_PRESETS = {
+  '六爻': ['取用神与世应','月破与救应','暗动与日破','旬空真假','化进退神','回头生克','飞伏神','三合局与通关','六冲六合','应期断法'],
+  '八字': ['月令格局','寒暖调候','刑冲穿合','墓库逢冲','凶格化解','岁运并临'],
+  '梅花': ['体用生克','本互变三卦','外应与应期'],
+  '风水': ['二十四山','玄空飞星','峦头避坑'],
+  '奇门': ['奇门四害','日时取用','马星空亡'],
+  '六壬': ['四课三传','十二天将'],
+  '紫微': ['三方四正','禄权科忌']
+};
+
+function ensurePracticeStateObj() {
+  if (!state.settings.practiceState || typeof state.settings.practiceState !== 'object') {
+    state.settings.practiceState = { lastCat: '六爻', lastMode: 'blind', lastLevel: '入门', indices: {}, doneMap: {}, doneCount: 0, roundTarget: 10 };
+  }
+  const ps = state.settings.practiceState;
+  if (!ps.indices || typeof ps.indices !== 'object') ps.indices = {};
+  if (!ps.doneMap || typeof ps.doneMap !== 'object') ps.doneMap = {};
+  return ps;
+}
+
+async function savePracticeProgress() {
+  const ps = ensurePracticeStateObj();
+  ps.lastCat = state.studyCat || '六爻';
+  ps.lastMode = state.practiceMode || 'blind';
+  ps.lastLevel = state.pracLevel || '入门';
+  ps.doneCount = typeof state.pracDoneCount === 'number' ? state.pracDoneCount : (ps.doneCount || 0);
+  ps.roundTarget = typeof state.pracRoundTarget === 'number' ? state.pracRoundTarget : (ps.roundTarget || 10);
+  await saveSettingsMeta();
+}
+
+async function savePracticeBank() {
+  await dbPut('meta', {
+    id: 'practiceBank',
+    data: {
+      flash: state.customFlash || [],
+      blind: state.customBlind || [],
+      yingqi: state.customYingqi || [],
+      flaw: state.customFlaw || []
+    }
+  });
+  await markDirty();
+}
+
+function getPracticePool(cat, mode, lvl = '全部') {
+  let raw = [];
+  if (mode === 'flash') {
+    const list = [...BASE_FLASHCARDS.filter(x => x.cat === cat), ...(state.customFlash || []).filter(x => !x.cat || x.cat === cat)];
+    raw = list.length ? list : BASE_FLASHCARDS;
+  } else if (mode === 'blind') {
+    raw = [...BLIND_CASES.filter(x => x.cat === cat), ...(state.customBlind || []).filter(x => x.cat === cat)];
+  } else if (mode === 'yingqi') {
+    const list = [...YINGQI_CASES.filter(x => x.cat === cat), ...(state.customYingqi || []).filter(x => !x.cat || x.cat === cat)];
+    raw = list.length ? list : YINGQI_CASES;
+  } else {
+    const list = [...FLAW_CASES.filter(x => x.cat === cat), ...(state.customFlaw || []).filter(x => !x.cat || x.cat === cat)];
+    raw = list.length ? list : FLAW_CASES;
+  }
+  if (lvl && lvl !== '全部') {
+    const sub = raw.filter(x => (x.lvl || '入门') === lvl);
+    if (sub.length) return sub;
+    const copy = [...raw];
+    copy._fallbackAll = true;
+    return copy;
+  }
+  return raw;
+}
+
+async function deleteCustomPracticeItem(mode, id) {
+  if (!id || !confirm('确定从题库里删除这道自定义题？')) return;
+  if (mode === 'flash') state.customFlash = (state.customFlash || []).filter(x => x.id !== id);
+  else if (mode === 'blind') state.customBlind = (state.customBlind || []).filter(x => x.id !== id);
+  else if (mode === 'yingqi') state.customYingqi = (state.customYingqi || []).filter(x => x.id !== id);
+  else state.customFlaw = (state.customFlaw || []).filter(x => x.id !== id);
+  await savePracticeBank();
+  renderStudyView();
+  showToast('已删除该自定义题目');
+}
+
+function getPracticeIdx(cat, mode, totalLen) {
+  const ps = ensurePracticeStateObj();
+  const raw = ps.indices?.[cat]?.[mode] ?? 0;
+  if (!totalLen || totalLen <= 0) return 0;
+  return Math.max(0, Math.min(totalLen - 1, raw));
+}
+
+function setPracticeIdx(cat, mode, idx, persist = true) {
+  const ps = ensurePracticeStateObj();
+  if (!ps.indices[cat]) ps.indices[cat] = {};
+  ps.indices[cat][mode] = Math.max(0, idx);
+  state.flashFlipped = false;
+  state.blindSubmitted = false;
+  state.blindUserReason = '';
+  state.blindAiReview = '';
+  state.yingqiUserAns = '';
+  state.yingqiReview = '';
+  state.flawUserAns = '';
+  state.flawAiReview = '';
+  if (persist) savePracticeProgress();
+}
+
+function jumpPracticeIndex(idx) {
+  const cat = state.studyCat || '六爻', mode = state.practiceMode || 'blind';
+  const pool = getPracticePool(cat, mode, state.pracLevel || '全部');
+  if (!pool.length) return;
+  const clamped = Math.max(0, Math.min(pool.length - 1, idx));
+  setPracticeIdx(cat, mode, clamped, true);
+  renderStudyView();
+}
+
+function stepPractice(delta) {
+  const cat = state.studyCat || '六爻', mode = state.practiceMode || 'blind';
+  const pool = getPracticePool(cat, mode, state.pracLevel || '全部');
+  if (!pool.length) return;
+  const cur = getPracticeIdx(cat, mode, pool.length);
+  const next = cur + delta;
+  if (next < 0) return showToast('已经是第 1 题');
+  if (next >= pool.length) return showToast('已是最后一题，可点「定向特训」加练新题');
+  setPracticeIdx(cat, mode, next, true);
+  renderStudyView();
+}
+
+function markQuestionResult(qId, status) {
+  if (!qId) return;
+  const ps = ensurePracticeStateObj();
+  ps.doneMap[qId] = { result: status, ts: Date.now() };
+  savePracticeProgress();
+}
+
+function buildPracticeTocHtml(pool, curIdx) {
+  if (!pool.length) return '';
+  const doneMap = ensurePracticeStateObj().doneMap || {};
+  return `
+    <div class="prac-toc-bar">
+      <button class="prac-toc-arrow" onclick="stepPractice(-1)" aria-label="上一题">‹</button>
+      <div class="prac-toc-strip">
+        ${pool.map((item, idx) => {
+          const raw = doneMap[item.id];
+          const st = typeof raw === 'object' ? (raw?.result || '') : (raw || '');
+          const dotHtml = (st === 'ok' || st === 'mastered') ? '<span class="toc-dot ok"></span>' : (st === 'weak' ? '<span class="toc-dot weak"></span>' : '');
+          const prefix = item.isCustom ? '✦' : '';
+          return `<button class="prac-toc-btn ${idx===curIdx?'active':''}" onclick="jumpPracticeIndex(${idx})" title="${escapeHtml(item.tag || item.question || ('第'+(idx+1)+'题'))}">${prefix}${idx + 1}${dotHtml}</button>`;
+        }).join('')}
+      </div>
+      <span style="font-size:11px;color:var(--text-3);flex-shrink:0;">${curIdx + 1}/${pool.length}</span>
+      <button class="prac-toc-arrow" onclick="stepPractice(1)" aria-label="下一题">›</button>
+    </div>
+    ${pool._fallbackAll ? `<div style="font-size:11.5px;color:var(--text-3);margin:-5px 2px 8px;">当前「${escapeHtml(state.pracLevel)}」难度暂无专属题，已为你展示全部题目（可点「✦ 定向特训」生成该难度新题）</div>` : ''}
+  `;
+}
 
 async function recordWeakSpot(tag) {
   if (!tag) return;
@@ -2232,105 +2456,309 @@ async function recordWeakSpot(tag) {
 }
 
 function getPracticeRoundState() {
-  if (!state.pracLevel) state.pracLevel = '入门';
-  if (typeof state.pracDoneCount !== 'number') state.pracDoneCount = 0;
-  if (typeof state.pracRoundTarget !== 'number') state.pracRoundTarget = 10;
+  const ps = ensurePracticeStateObj();
+  if (!state.pracLevel) state.pracLevel = ps.lastLevel || '全部';
+  if (typeof state.pracDoneCount !== 'number') state.pracDoneCount = ps.doneCount || 0;
+  if (typeof state.pracRoundTarget !== 'number') state.pracRoundTarget = ps.roundTarget || 10;
   return { lvl: state.pracLevel, done: state.pracDoneCount, target: state.pracRoundTarget };
 }
 
 function bumpPracticeProgress() {
   getPracticeRoundState();
   state.pracDoneCount++;
+  savePracticeProgress();
 }
 
 function continuePracticeRound(nextLevel) {
   if (nextLevel) state.pracLevel = nextLevel;
   state.pracDoneCount = 0;
   state.pracRoundTarget = 10;
+  savePracticeProgress();
   showToast(`已开启新一轮【${state.studyCat} · ${state.pracLevel}】10 题闯关！`);
-  if (state.practiceMode === 'blind') {
-    if (state.settings.apiKey) generateAiBlindCaseForCat();
-    else nextBlindCase();
-  } else if (state.practiceMode === 'flaw') {
-    if (state.settings.apiKey) generateNewFlawCase();
-    else nextFlawCase();
-  } else if (state.practiceMode === 'yingqi') {
-    if (state.settings.apiKey) generateNewYingqiCase();
-    else nextYingqiCase();
+  openTargetedDrillSheet();
+}
+
+// 定向特训出题抽屉逻辑
+let drillSelectedTags = [];
+function openTargetedDrillSheet(prefillTag = '', targetMode = '') {
+  const cat = state.studyCat || '六爻';
+  const presets = DRILL_TAG_PRESETS[cat] || DRILL_TAG_PRESETS['六爻'];
+  const weakTags = (state.settings.weakSpots || []).map(w => w.tag).slice(0, 4);
+  const allTags = Array.from(new Set([...(prefillTag ? [prefillTag] : []), ...presets, ...weakTags]));
+  drillSelectedTags = prefillTag ? [prefillTag] : [presets[0]];
+  document.getElementById('drillCatBadge').textContent = cat;
+  document.getElementById('drillModeSel').value = targetMode || state.practiceMode || 'flash';
+  document.getElementById('drillLevelSel').value = (state.pracLevel && state.pracLevel !== '全部') ? state.pracLevel : '入门';
+  document.getElementById('drillCustomReq').value = prefillTag ? `围绕「${prefillTag}」重点出实战易错变式题` : '';
+  renderDrillTagChips(allTags);
+  openSheet('sheet-targeted-drill');
+}
+function renderDrillTagChips(allTags) {
+  const box = document.getElementById('drillTagChips'); if (!box) return;
+  box.innerHTML = allTags.map(t => {
+    const active = drillSelectedTags.includes(t);
+    return `<button class="chip ${active?'accent':''}" onclick="toggleDrillTag('${escapeHtml(t).replace(/'/g,"\\'")}')">${escapeHtml(t)}</button>`;
+  }).join('');
+  box.dataset.allTags = JSON.stringify(allTags);
+}
+function toggleDrillTag(tag) {
+  const idx = drillSelectedTags.indexOf(tag);
+  if (idx >= 0) { if (drillSelectedTags.length > 1) drillSelectedTags.splice(idx, 1); }
+  else drillSelectedTags.push(tag);
+  const box = document.getElementById('drillTagChips');
+  const allTags = JSON.parse(box?.dataset.allTags || '[]');
+  renderDrillTagChips(allTags);
+}
+
+async function runTargetedDrillOffline() {
+  const cat = state.studyCat || '六爻';
+  const mode = document.getElementById('drillModeSel')?.value || 'flash';
+  const lvl = document.getElementById('drillLevelSel')?.value || '入门';
+  const reqTxt = (document.getElementById('drillCustomReq')?.value || '').trim();
+  const tagCombo = drillSelectedTags.join(' + ') || '综合实战';
+  const firstTag = drillSelectedTags[0] || '';
+
+  // 先在已有题库中匹配最贴近的题目，若无则离线生成一张同考点结构化特训卡并入库
+  const pool = getPracticePool(cat, mode);
+  const hitIdx = pool.findIndex(item => drillSelectedTags.some(t => `${item.tag||''}${item.question||''}${item.q||''}${item.scenario||''}${item.statement||''}`.includes(t.slice(0, 2))));
+  if (hitIdx >= 0 && !reqTxt) {
+    state.practiceMode = mode;
+    state.pracLevel = lvl;
+    setPracticeIdx(cat, mode, hitIdx, true);
+    closeSheet('sheet-targeted-drill');
+    if (state.studySub !== 'practice') switchStudySub('practice');
+    else renderStudyView();
+    showToast(`已定位到「${tagCombo}」对应题目（第 ${hitIdx + 1} 题）`);
+    return;
+  }
+
+  const pairMatch = (CONFUSE_PAIRS[cat] || []).find(p => p.tag.includes(firstTag.slice(0, 2)) || firstTag.includes(p.tag.slice(0, 2)));
+  const newId = uid('td');
+  if (mode === 'flash') {
+    const card = {
+      id: newId, cat, lvl, tag: tagCombo, isCustom: true,
+      q: `【定向特训 · ${tagCombo}】${reqTxt ? reqTxt + '：' : ''}实战遇到「${pairMatch ? pairMatch.title : tagCombo}」时，如何一步区分真假与吉凶边界？`,
+      a: pairMatch ? `【对照要点】${pairMatch.leftTitle}：${pairMatch.leftText}\n${pairMatch.rightTitle}：${pairMatch.rightText}\n【铁律】${pairMatch.keyRule}` : `【拆解思路】先按「${cat}看盘五步」核对用神与月日旺衰，再查动变趋势与空破救应，绝不单凭单一符号下结论。`
+    };
+    state.customFlash.push(card);
+  } else if (mode === 'yingqi') {
+    state.customYingqi.push({
+      id: newId, cat, lvl, tag: tagCombo, isCustom: true,
+      scenario: `【定向特训 · ${tagCombo}】${reqTxt || `请结合「${tagCombo}」写出该类盘面的标准应期推算条件与具体日支触发方式。`}`,
+      answer: `【参考思路】静爻逢冲逢值、动爻逢合逢值、旬空待填实或冲空、月破待出月填实或日合救破；先定吉凶再落具体公历日期。`
+    });
+  } else if (mode === 'flaw') {
+    state.customFlaw.push({
+      id: newId, cat, lvl, tag: tagCombo, isCustom: true,
+      statement: `【定向挑刺 · ${tagCombo}】某人断盘只看单一标签「${firstTag || tagCombo}」就直接下结论称必然大凶，完全忽略月日旺衰与用神喜忌。请指出硬伤。`,
+      trap: pairMatch ? `${pairMatch.keyRule}（${pairMatch.leftTitle}与${pairMatch.rightTitle}必须分清前提条件）。` : `忽略了用神喜忌与月日动变救应，犯了机械套口诀的大忌。`
+    });
   } else {
-    if (state.settings.apiKey) generateNewFlashcard();
-    else nextFlashcard();
+    state.customBlind.push({
+      id: newId, cat, lvl, tag: tagCombo, isCustom: true, isGeneric: true,
+      source: `离线定向特训 · ${tagCombo}`,
+      chartText: `【考点：${tagCombo}】${reqTxt || `请对照《增删卜易》思路，复述遇到「${tagCombo}」时的取用、定吉凶与定应期三步动作。`}`,
+      answerText: pairMatch ? `${pairMatch.keyRule}\n左：${pairMatch.leftText}\n右：${pairMatch.rightText}` : `1. 先定用神兼看世爻；2. 查月日旺衰与救应；3. 看动变趋势定应期。`
+    });
+  }
+  await savePracticeBank();
+  state.practiceMode = mode;
+  state.pracLevel = lvl;
+  const newPool = getPracticePool(cat, mode);
+  setPracticeIdx(cat, mode, newPool.length - 1, true);
+  closeSheet('sheet-targeted-drill');
+  if (state.studySub !== 'practice') switchStudySub('practice');
+  else renderStudyView();
+  showToast(`已生成「${tagCombo}」离线特训题并加入题库栏`);
+}
+
+async function runTargetedDrillAI() {
+  if (!ensureApiKey()) return;
+  const cat = state.studyCat || '六爻';
+  const mode = document.getElementById('drillModeSel')?.value || 'flash';
+  const lvl = document.getElementById('drillLevelSel')?.value || '入门';
+  const count = Math.min(5, Math.max(1, Number(document.getElementById('drillCountSel')?.value) || 3));
+  const reqTxt = (document.getElementById('drillCustomReq')?.value || '').trim();
+  const tagCombo = drillSelectedTags.join('、') || '综合实战';
+  const btn = document.getElementById('runTargetedDrillBtn');
+  if (btn) { btn.disabled = true; btn.textContent = `参悟正在出 ${count} 道题...`; }
+
+  const isLiuyaoBlind = (cat === '六爻' && mode === 'blind');
+  const fmtSpec = mode === 'flash'
+    ? '每题严格包含三行：标签：... / 问题：... / 答案：...'
+    : mode === 'yingqi'
+      ? '每题严格包含三行：考点：... / 题干：... / 参考应期：...'
+      : mode === 'flaw'
+        ? '每题严格包含三行：考点：... / 假断语：... / 硬伤：...'
+        : (isLiuyaoBlind
+          ? '每题严格包含以下 9 行：出处：... / 问题：... / 月支：单个地支(如卯) / 日干支：两个字(如戊辰) / 主卦：标准卦名(如地天泰) / 动爻：数字逗号隔开(如3或2,5，静卦写0) / 用神：从妻财/官鬼/父母/子孙/兄弟/世爻选一个 / 结论：从成/败/反复选一个 / 标准解析：120字以内野鹤体系硬核白话解析'
+          : '每题严格包含三段：出处：... / 盘面与问题：... / 标准解析：...');
+
+  try {
+    const prompt = `你是严谨的【${cat}】实战教练参悟。请严格围绕以下组合考点出 ${count} 道【${lvl}难度】的高质量实战题：
+组合考点：${tagCombo}
+额外要求：${reqTxt || '贴近《增删卜易》《古筮真诠》或经典实操，考易混边界，说人话'}
+格式铁律：题目之间用 ===题=== 分隔；${fmtSpec}；严禁出现任何星号符号。`;
+    const raw = (await callLLM([{ role: 'user', content: prompt }], { tier: 'flash' })).replace(/\*/g, '').trim();
+    const blocks = raw.split(/===题===/).map(s => s.trim()).filter(Boolean).slice(0, count);
+    const startIdx = getPracticePool(cat, mode).length;
+    let added = 0;
+    for (const blk of blocks) {
+      const id = uid('aiq');
+      if (mode === 'flash') {
+        const tag = (blk.match(/标签[:：](.+)/)?.[1] || tagCombo).trim().slice(0, 18);
+        const q = (blk.match(/问题[:：]([\s\S]+?)(?=答案[:：])/)?.[1] || '').trim();
+        const a = (blk.match(/答案[:：]([\s\S]+)/)?.[1] || '').trim();
+        if (q && a) { state.customFlash.push({ id, cat, lvl, tag, q, a, isCustom: true }); added++; }
+      } else if (mode === 'yingqi') {
+        const tag = (blk.match(/考点[:：](.+)/)?.[1] || tagCombo).trim().slice(0, 18);
+        const scenario = (blk.match(/题干[:：]([\s\S]+?)(?=参考应期[:：])/)?.[1] || '').trim();
+        const answer = (blk.match(/参考应期[:：]([\s\S]+)/)?.[1] || '').trim();
+        if (scenario && answer) { state.customYingqi.push({ id, cat, lvl, tag, scenario, answer, isCustom: true }); added++; }
+      } else if (mode === 'flaw') {
+        const tag = (blk.match(/考点[:：](.+)/)?.[1] || tagCombo).trim().slice(0, 18);
+        const statement = (blk.match(/假断语[:：]([\s\S]+?)(?=硬伤[:：])/)?.[1] || '').trim();
+        const trap = (blk.match(/硬伤[:：]([\s\S]+)/)?.[1] || '').trim();
+        if (statement && trap) { state.customFlaw.push({ id, cat, lvl, tag, statement, trap, isCustom: true }); added++; }
+      } else if (isLiuyaoBlind) {
+        const source = (blk.match(/出处[:：](.+)/)?.[1] || `六爻定向特训 · ${tagCombo}`).trim();
+        const question = (blk.match(/问题[:：](.+)/)?.[1] || '定向特训六爻卦例').trim();
+        const mb = (blk.match(/月支[:：]\s*([子丑寅卯辰巳午未申酉戌亥])/)?.[1]) || '卯';
+        const dgz = (blk.match(/日干支[:：]\s*([甲乙丙丁戊己庚辛壬癸][子丑寅卯辰巳午未申酉戌亥])/)?.[1]) || '戊辰';
+        const gname = (blk.match(/主卦[:：](.+)/)?.[1] || '').trim();
+        const movStr = (blk.match(/动爻[:：](.+)/)?.[1] || '0').trim();
+        const answerYs = (blk.match(/用神[:：](.+)/)?.[1] || '妻财').trim().slice(0, 2);
+        const answerVerdict = (blk.match(/结论[:：](.+)/)?.[1] || '成').trim().slice(0, 2);
+        const masterText = (blk.match(/标准解析[:：]([\s\S]+)/)?.[1] || '').trim();
+        const hex = HEX_DATA.list.find(h => gname.includes(h.name) || h.name.includes(gname)) || HEX_DATA.byKey['0_7'];
+        const moving = (movStr.match(/[1-6]/g) || []).map(Number);
+        if (masterText) {
+          state.customBlind.push({ id, cat: '六爻', lvl, tag: tagCombo, isCustom: true, source, question, monthGz: mb + '月', dayGz: dgz + '日', xunkong: getXunKongOfGz(dgz) || '戌亥', mainKey: hex.key, moving, answerYs, answerVerdict, masterText });
+          added++;
+        }
+      } else {
+        const source = (blk.match(/出处[:：](.+)/)?.[1] || `${cat}定向特训`).trim();
+        const chartText = (blk.match(/盘面与问题[:：]([\s\S]+?)(?=标准解析[:：])/)?.[1] || '').trim();
+        const answerText = (blk.match(/标准解析[:：]([\s\S]+)/)?.[1] || '').trim();
+        if (chartText && answerText) { state.customBlind.push({ id, cat, lvl, tag: tagCombo, source, chartText, answerText, isCustom: true, isGeneric: true }); added++; }
+      }
+    }
+    if (!added) throw new Error('未能解析出标准题干，请重试');
+    await savePracticeBank();
+    state.practiceMode = mode;
+    state.pracLevel = lvl;
+    setPracticeIdx(cat, mode, startIdx, true);
+    closeSheet('sheet-targeted-drill');
+    if (state.studySub !== 'practice') switchStudySub('practice');
+    else renderStudyView();
+    showToast(`已生成 ${added} 道「${tagCombo}」特训题并写入题库栏`);
+  } catch (e) {
+    showToast('定向出题失败：' + e.message);
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = 'AI 定向出题入库'; }
   }
 }
 
 function renderPracticeHub(wrap) {
   const cat = state.studyCat || '六爻';
+  const mode = state.practiceMode || 'blind';
   const rs = getPracticeRoundState();
   const roundDone = rs.done >= rs.target;
-  const nextLvl = rs.lvl === '入门' ? '进阶' : (rs.lvl === '进阶' ? '高阶' : '高阶');
+  const nextLvl = rs.lvl === '入门' ? '进阶' : '高阶';
 
   const topControls = `
-    <div class="cat-strip" style="padding:0 0 8px;">
-      ${CATEGORIES.map(c => `<button class="cat-pill ${c===cat?'active':''}" onclick="state.studyCat='${c}';state.aiBlindCase=null;renderStudyView()">${c}</button>`).join('')}
+    <div class="cat-strip" style="padding:0 0 6px;">
+      ${getVisibleCategories().map(c => `<button class="cat-pill ${c===cat?'active':''}" onclick="state.studyCat='${c}';savePracticeProgress();renderStudyView()">${c}</button>`).join('')}
     </div>
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
-      <div style="display:flex;gap:6px;">
-        ${['入门','进阶','高阶'].map(lv => `<button class="chip ${rs.lvl===lv?'accent':''}" style="padding:5px 11px;font-size:12.5px;" onclick="state.pracLevel='${lv}';renderStudyView()">${lv}</button>`).join('')}
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;flex-wrap:wrap;">
+      <div style="display:flex;gap:4px;align-items:center;">
+        ${['全部','入门','进阶','高阶'].map(lv => `<button class="chip ${rs.lvl===lv?'accent':''}" style="padding:4.5px 9px;font-size:11.5px;" onclick="state.pracLevel='${lv}';savePracticeProgress();renderStudyView()">${lv}</button>`).join('')}
       </div>
-      <span style="font-size:12px;color:var(--text-3);">本轮已练 ${Math.min(rs.done, rs.target)} / ${rs.target} 题</span>
+      <div style="display:flex;align-items:center;gap:6px;">
+        <span style="font-size:11.5px;color:var(--text-3);">${Math.min(rs.done, rs.target)}/${rs.target}</span>
+        <button class="pill-mini xs seal" onclick="openTargetedDrillSheet()">✦ 定向特训</button>
+      </div>
     </div>
     ${roundDone ? `
-      <div class="card" style="border-color:var(--accent);padding:14px 16px;margin-bottom:12px;">
+      <div class="card" style="border-color:var(--accent);padding:14px 16px;margin-bottom:10px;">
         <div class="card-title" style="color:var(--accent);margin-bottom:6px;">本轮 10 题已完成，手感正好！</div>
         <div style="font-size:13.5px;color:var(--text-2);margin-bottom:12px;">可继续同难度无限续练，或直接升一阶挑战更复杂的实战盘面。</div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-          <button class="btn-secondary" onclick="continuePracticeRound('${rs.lvl}')">再练 10 题（${rs.lvl}）</button>
+          <button class="btn-secondary" onclick="continuePracticeRound('${rs.lvl==='全部'?'入门':rs.lvl}')">再练 10 题</button>
           <button class="btn-primary" onclick="continuePracticeRound('${nextLvl}')">${rs.lvl==='高阶'?'继续高阶实战':'升阶挑战（'+nextLvl+'）'}</button>
         </div>
       </div>
     ` : ''}
-    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:14px;">
-      ${[['blind','选盘盲断'],['flaw','断语挑刺'],['yingqi','应期推演'],['flash','碎片闪卡']].map(([k,l]) => `<button class="btn-secondary" style="padding:8px 2px;font-size:12.8px;${state.practiceMode===k?'background:var(--primary);color:var(--primary-fg);font-weight:600;':''}" onclick="state.practiceMode='${k}';renderStudyView()">${l}</button>`).join('')}
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:8px;">
+      ${[['blind','选盘盲断'],['flaw','断语挑刺'],['yingqi','应期推演'],['flash','碎片闪卡']].map(([k,l]) => `<button class="btn-secondary ${mode===k?'active':''}" style="padding:7.5px 2px;font-size:12.5px;" onclick="state.practiceMode='${k}';savePracticeProgress();renderStudyView()">${l}</button>`).join('')}
     </div>
   `;
 
-  if (state.practiceMode === 'flash') {
-    const pool = [...BASE_FLASHCARDS.filter(c => c.cat === cat), ...(state.customFlash || []).filter(c => !c.cat || c.cat === cat)];
-    const allCards = pool.length ? pool : BASE_FLASHCARDS;
-    const card = allCards[state.flashIdx % allCards.length];
-    wrap.innerHTML = topControls + `
+  if (mode === 'flash') {
+    const allCards = getPracticePool(cat, 'flash', rs.lvl);
+    const curIdx = getPracticeIdx(cat, 'flash', allCards.length);
+    const card = allCards[curIdx];
+    wrap.innerHTML = topControls + buildPracticeTocHtml(allCards, curIdx) + `
       <div class="flashcard-stage" onclick="state.flashFlipped=!state.flashFlipped;renderStudyView()">
-        <div style="display:flex;justify-content:space-between;align-items:center;">
-          <span class="pill-mini xs accent">${escapeHtml(card.tag)}</span>
-          <span style="font-size:12px;color:var(--text-3);">第 ${(state.flashIdx % allCards.length) + 1} / ${allCards.length} 题 · 点卡片翻面</span>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+          <span class="pill-mini xs accent">${escapeHtml(card.tag)}${card.lvl ? ' · ' + escapeHtml(card.lvl) : ''}</span>
+          <div style="display:flex;align-items:center;gap:6px;">
+            ${card.isCustom ? `<button class="pill-mini xs" style="color:var(--seal);" onclick="event.stopPropagation();deleteCustomPracticeItem('flash','${card.id}')">删</button>` : ''}
+            <span style="font-size:12px;color:var(--text-3);">点卡片翻面</span>
+          </div>
         </div>
         <div style="margin:22px 0;font-size:16px;line-height:1.8;font-weight:${state.flashFlipped?'500':'600'};">
           ${state.flashFlipped ? `<div style="font-size:12.5px;color:var(--text-3);margin-bottom:8px;">解析答案</div>${formatRichText(card.a)}` : escapeHtml(card.q)}
         </div>
-        <div style="text-align:center;font-size:12px;color:var(--text-3);">${state.flashFlipped ? '没吃透点「没记住」，AI 断盘时会重点提醒你' : '先在脑子里默想答案，再点卡片翻面'}</div>
+        <div style="text-align:center;font-size:12px;color:var(--text-3);">${state.flashFlipped ? '没吃透点「没记住」，可立即同考点加练' : '先在脑子里默想答案，再点卡片翻面'}</div>
       </div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;">
-        <button class="btn-secondary" style="color:var(--seal);" onclick="markFlashWeak('${escapeHtml(card.tag)}')">没记住（记盲区）</button>
-        <button class="btn-primary" onclick="bumpPracticeProgress();nextFlashcard()">秒懂，下一张 ›</button>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">
+        <button class="btn-secondary" style="color:var(--seal);" onclick="markFlashWeak('${escapeHtml(card.id || '')}','${escapeHtml(card.tag)}')">没记住（记盲区）</button>
+        <button class="btn-primary" onclick="markFlashMastered('${escapeHtml(card.id || '')}')">秒懂，下一题 ›</button>
       </div>
-      <button class="btn-secondary" style="width:100%;" id="genFlashBtn" onclick="generateNewFlashcard()">+ AI 按【${cat}·${rs.lvl}】再出一张新卡</button>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <button class="btn-secondary" onclick="openTargetedDrillSheet('${escapeHtml(card.tag)}','flash')">同考点加练 ▸</button>
+        <button class="btn-secondary" id="genFlashBtn" onclick="generateNewFlashcard()">+ AI 再出一张</button>
+      </div>
     `;
-  } else if (state.practiceMode === 'blind') {
-    if (cat === '六爻' && !state.aiBlindCase) {
-      if (!state.blindCase) state.blindCase = BLIND_CASES[0];
-      const bc = state.blindCase, mh = HEX_DATA.byKey[bc.mainKey];
-      const exam = runLiuyaoPhysicalExam(mh, new Set(bc.moving || []), bc.monthGz[0], bc.dayGz[1], bc.xunkong);
+  } else if (mode === 'blind') {
+    const pool = getPracticePool(cat, 'blind', rs.lvl);
+    if (!pool.length) {
       wrap.innerHTML = topControls + `
         <div class="card">
           <div class="card-head">
+            <span class="card-title">${cat} · 实战盲断题（${rs.lvl}）</span>
+            <button class="pill-mini xs accent" id="aiBlindGenBtn" onclick="generateAiBlindCaseForCat()">AI 抽经典盘</button>
+          </div>
+          <div class="empty-box" style="padding:22px 8px;">
+            <p>目前【${cat}】盲断题库为空。点上方「AI 抽经典盘」或「✦ 定向特训」即可生成并永久保存在题库目录栏中。</p>
+            <div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;">
+              <button class="btn-primary" onclick="generateAiBlindCaseForCat()">AI 抽取一道${cat}实战题</button>
+              <button class="btn-secondary" onclick="openTargetedDrillSheet('','blind')">定向特训组题</button>
+            </div>
+          </div>
+        </div>
+      `;
+      return;
+    }
+    const curIdx = getPracticeIdx(cat, 'blind', pool.length);
+    const bc = pool[curIdx];
+    state.blindCase = bc;
+    if (!bc.isGeneric && bc.mainKey && HEX_DATA.byKey[bc.mainKey]) {
+      const mh = HEX_DATA.byKey[bc.mainKey];
+      const exam = runLiuyaoPhysicalExam(mh, new Set(bc.moving || []), bc.monthGz[0], bc.dayGz[1], bc.xunkong);
+      wrap.innerHTML = topControls + buildPracticeTocHtml(pool, curIdx) + `
+        <div class="card">
+          <div class="card-head">
             <span class="card-title">遮住答案，先自己盲断</span>
-            <div style="display:flex;gap:6px;">
-              <button class="pill-mini xs" onclick="nextBlindCase()">换一例</button>
+            <div style="display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;">
+              ${bc.isCustom ? `<button class="pill-mini xs" style="color:var(--seal);" onclick="deleteCustomPracticeItem('blind','${bc.id}')">删</button>` : ''}
+              <button class="pill-mini xs" onclick="importArchiveToBlindDrill()">回炉旧卦</button>
               <button class="pill-mini xs accent" id="bookBlindBtn" onclick="extractBlindCaseFromBooks()">从我书里抽</button>
               <button class="pill-mini xs accent" id="aiBlindGenBtn" onclick="generateAiBlindCaseForCat()">AI 出新卦</button>
             </div>
           </div>
-          <div style="font-size:12.5px;color:var(--text-3);margin-bottom:6px;">出处：${escapeHtml(bc.source)} · 难度：${escapeHtml(bc.lvl || rs.lvl)}</div>
+          <div style="font-size:12.5px;color:var(--text-3);margin-bottom:6px;">出处：${escapeHtml(bc.source)} · 难度：${escapeHtml(bc.lvl || rs.lvl)}${bc.tag ? ' · 考点：' + escapeHtml(bc.tag) : ''}</div>
           <div style="font-size:15.5px;font-weight:700;margin-bottom:8px;">${escapeHtml(bc.question)}</div>
           <div class="gz-banner" style="margin:6px 0 10px;">${bc.monthGz} · ${bc.dayGz}（空${bc.xunkong}）· ${mh.name}${exam.bianHex?' 变 '+exam.bianHex.name:''}</div>
           ${[5,4,3,2,1,0].map(i => {
@@ -2349,103 +2777,172 @@ function renderPracticeHub(wrap) {
         </div>
         ${state.blindSubmitted ? `
           <div class="card" style="border-color:var(--accent);">
-            <div class="card-title" style="margin-bottom:8px;color:var(--accent);">原书解析（参考用神：${bc.answerYs} · 结论：${bc.answerVerdict}）</div>
+            <div class="card-head" style="margin-bottom:8px;">
+              <span class="card-title" style="color:var(--accent);">原书解析（用神：${bc.answerYs} · 结论：${bc.answerVerdict}）</span>
+              <button class="pill-mini xs seal" onclick="openTargetedDrillSheet('${escapeHtml(bc.tag || bc.answerYs)}','blind')">同考点加练 ▸</button>
+            </div>
             <div style="font-size:14.5px;line-height:1.8;margin-bottom:10px;">${escapeHtml(bc.masterText)}</div>
-            ${state.blindAiReview ? `<div style="padding:12px;border-radius:14px;background:var(--bg);font-size:14.5px;line-height:1.78;">${formatRichText(state.blindAiReview)}</div>` : `<button class="btn-secondary" style="width:100%;" id="gradeBlindAiBtn" onclick="gradeBlindCaseWithAI()">让 AI 逐条点评我的作答与指导建议</button>`}
+            ${state.blindAiReview ? `<div style="padding:12px;border-radius:14px;background:var(--bg);font-size:14.5px;line-height:1.78;">${formatRichText(state.blindAiReview)}</div>` : `<button class="btn-secondary" style="width:100%;" id="gradeBlindAiBtn" onclick="gradeBlindCaseWithAI()">让参悟逐条点评我的作答与指导建议</button>`}
           </div>
         ` : ''}
       `;
     } else {
-      const ac = state.aiBlindCase;
-      wrap.innerHTML = topControls + `
+      state.aiBlindCase = bc;
+      wrap.innerHTML = topControls + buildPracticeTocHtml(pool, curIdx) + `
         <div class="card">
           <div class="card-head">
-            <span class="card-title">${cat} · 实战盲断题（${rs.lvl}）</span>
-            <button class="pill-mini xs accent" id="aiBlindGenBtn" onclick="generateAiBlindCaseForCat()">${ac ? '换一道新盘' : 'AI 抽取经典案例'}</button>
-          </div>
-          ${!ac ? `
-            <div class="empty-box" style="padding:22px 8px;">
-              <p>点上方按钮，AI 会按【${cat} · ${rs.lvl}】抽取经典古例或真实盘面让你先盲断，做完后再对比标准答案并逐条点评你的思路。</p>
-              <button class="btn-primary" onclick="generateAiBlindCaseForCat()">立即抽取一道${cat}实战题</button>
+            <span class="card-title">${cat} · 实战盲断题（${escapeHtml(bc.lvl || rs.lvl)}）</span>
+            <div style="display:flex;gap:5px;">
+              ${bc.isCustom ? `<button class="pill-mini xs" style="color:var(--seal);" onclick="deleteCustomPracticeItem('blind','${bc.id}')">删</button>` : ''}
+              <button class="pill-mini xs accent" id="aiBlindGenBtn" onclick="generateAiBlindCaseForCat()">+ AI 抽新盘</button>
             </div>
-          ` : `
-            <div style="font-size:12.5px;color:var(--text-3);margin-bottom:6px;">出处：${escapeHtml(ac.source)}</div>
-            <div style="padding:13px 14px;border-radius:14px;background:var(--bg);font-size:14.8px;line-height:1.8;margin-bottom:12px;">${formatRichText(ac.chartText)}</div>
-            <div class="form-label">写下你的判断结论与分析理由</div>
-            <textarea class="form-textarea" style="min-height:70px;" placeholder="写出你的喜忌/用神、吉凶定性与理由..." oninput="state.blindUserReason=this.value">${escapeHtml(state.blindUserReason)}</textarea>
-            <button class="btn-primary" style="width:100%;margin-top:12px;" onclick="submitGenericBlindAnswer()">交卷对比答案</button>
-          `}
+          </div>
+          <div style="font-size:12.5px;color:var(--text-3);margin-bottom:6px;">出处：${escapeHtml(bc.source || '经典案例')}</div>
+          <div style="padding:13px 14px;border-radius:14px;background:var(--bg);font-size:14.8px;line-height:1.8;margin-bottom:12px;">${formatRichText(bc.chartText || bc.question || '')}</div>
+          <div class="form-label">写下你的判断结论与分析理由</div>
+          <textarea class="form-textarea" style="min-height:70px;" placeholder="写出你的喜忌/用神、吉凶定性与理由..." oninput="state.blindUserReason=this.value">${escapeHtml(state.blindUserReason)}</textarea>
+          <button class="btn-primary" style="width:100%;margin-top:12px;" onclick="submitGenericBlindAnswer()">交卷对比答案</button>
         </div>
-        ${ac && state.blindSubmitted ? `
+        ${state.blindSubmitted ? `
           <div class="card" style="border-color:var(--accent);">
-            <div class="card-title" style="margin-bottom:8px;color:var(--accent);">标准/原书解析</div>
-            <div style="font-size:14.5px;line-height:1.8;margin-bottom:10px;">${formatRichText(ac.answerText)}</div>
-            ${state.blindAiReview ? `<div style="padding:12px;border-radius:14px;background:var(--bg);font-size:14.5px;line-height:1.78;">${formatRichText(state.blindAiReview)}</div>` : `<button class="btn-secondary" style="width:100%;" id="gradeBlindAiBtn" onclick="gradeGenericBlindWithAI()">让 AI 分析我的作答并给改进建议</button>`}
+            <div class="card-head" style="margin-bottom:8px;">
+              <span class="card-title" style="color:var(--accent);">标准/原书解析</span>
+              <button class="pill-mini xs seal" onclick="openTargetedDrillSheet('${escapeHtml(bc.tag || cat)}','blind')">同考点加练 ▸</button>
+            </div>
+            <div style="font-size:14.5px;line-height:1.8;margin-bottom:10px;">${formatRichText(bc.answerText || bc.masterText || '')}</div>
+            ${state.blindAiReview ? `<div style="padding:12px;border-radius:14px;background:var(--bg);font-size:14.5px;line-height:1.78;">${formatRichText(state.blindAiReview)}</div>` : `<button class="btn-secondary" style="width:100%;" id="gradeBlindAiBtn" onclick="gradeGenericBlindWithAI()">让参悟点评我的作答并给改进建议</button>`}
           </div>
         ` : ''}
       `;
     }
-  } else if (state.practiceMode === 'yingqi') {
-    const pool = YINGQI_CASES.filter(x => x.cat === cat);
-    const list = pool.length ? pool : YINGQI_CASES;
-    const yc = state.yingqiCustom || list[(state.yingqiIdx || 0) % list.length];
-    wrap.innerHTML = topControls + `
+  } else if (mode === 'yingqi') {
+    const list = getPracticePool(cat, 'yingqi', rs.lvl);
+    const curIdx = getPracticeIdx(cat, 'yingqi', list.length);
+    const yc = list[curIdx];
+    wrap.innerHTML = topControls + buildPracticeTocHtml(list, curIdx) + `
       <div class="card">
         <div class="card-head">
-          <span class="card-title">应期与动变推演（${rs.lvl}）</span>
-          <div style="display:flex;gap:6px;">
-            <button class="pill-mini xs" onclick="nextYingqiCase()">换一题</button>
-            <button class="pill-mini xs accent" id="genYingqiBtn" onclick="generateNewYingqiCase()">AI 出新题</button>
+          <span class="card-title">应期与动变推演（${escapeHtml(yc.lvl || rs.lvl)}）</span>
+          <div style="display:flex;gap:5px;">
+            ${yc.isCustom ? `<button class="pill-mini xs" style="color:var(--seal);" onclick="deleteCustomPracticeItem('yingqi','${yc.id}')">删</button>` : ''}
+            <button class="pill-mini xs accent" id="genYingqiBtn" onclick="generateNewYingqiCase()">+ AI 出新题</button>
           </div>
         </div>
         <div style="padding:14px 15px;border-radius:15px;background:var(--bg);font-size:15px;line-height:1.82;margin-bottom:14px;">${escapeHtml(yc.scenario)}</div>
         <textarea class="form-textarea" style="min-height:62px;" placeholder="写出你推算的应期时间点或局势变化，以及依据..." oninput="state.yingqiUserAns=this.value">${escapeHtml(state.yingqiUserAns || '')}</textarea>
         <button class="btn-primary" style="width:100%;margin-top:12px;" onclick="revealYingqiAnswer()">交卷核对应期</button>
       </div>
-      ${state.yingqiReview ? `<div class="card" style="border-color:var(--accent);"><div class="card-title" style="margin-bottom:8px;color:var(--accent);">应期解析（考点：${escapeHtml(yc.tag)}）</div><div style="font-size:14.8px;line-height:1.8;">${formatRichText(state.yingqiReview)}</div></div>` : ''}
+      ${state.yingqiReview ? `<div class="card" style="border-color:var(--accent);"><div class="card-head" style="margin-bottom:8px;"><span class="card-title" style="color:var(--accent);">应期解析（${escapeHtml(yc.tag)}）</span><button class="pill-mini xs seal" onclick="openTargetedDrillSheet('${escapeHtml(yc.tag)}','yingqi')">同考点加练 ▸</button></div><div style="font-size:14.8px;line-height:1.8;">${formatRichText(state.yingqiReview)}</div></div>` : ''}
     `;
   } else {
-    const pool = FLAW_CASES.filter(x => x.cat === cat);
-    const list = pool.length ? pool : FLAW_CASES;
-    const fc = state.flawCustom || list[state.flawIdx % list.length];
-    wrap.innerHTML = topControls + `
+    const list = getPracticePool(cat, 'flaw', rs.lvl);
+    const curIdx = getPracticeIdx(cat, 'flaw', list.length);
+    const fc = list[curIdx];
+    wrap.innerHTML = topControls + buildPracticeTocHtml(list, curIdx) + `
       <div class="card">
         <div class="card-head">
           <span class="card-title">来当老师：揪出这段断语的硬伤</span>
-          <div style="display:flex;gap:6px;">
-            <button class="pill-mini xs" onclick="nextFlawCase()">换一题</button>
-            <button class="pill-mini xs accent" id="genFlawBtn" onclick="generateNewFlawCase()">AI 出题</button>
+          <div style="display:flex;gap:5px;">
+            ${fc.isCustom ? `<button class="pill-mini xs" style="color:var(--seal);" onclick="deleteCustomPracticeItem('flaw','${fc.id}')">删</button>` : ''}
+            <button class="pill-mini xs accent" id="genFlawBtn" onclick="generateNewFlawCase()">+ AI 出题</button>
           </div>
         </div>
         <div style="padding:14px 15px;border-radius:15px;background:var(--bg);font-size:15px;line-height:1.82;margin-bottom:14px;">${escapeHtml(fc.statement)}</div>
         <textarea class="form-textarea" style="min-height:62px;" placeholder="写出这段话错在哪里？哪个概念被用反了？" oninput="state.flawUserAns=this.value">${escapeHtml(state.flawUserAns)}</textarea>
         <button class="btn-primary" style="width:100%;margin-top:12px;" onclick="revealFlawTrap()">揭晓逻辑陷阱</button>
       </div>
-      ${state.flawAiReview ? `<div class="card" style="border-color:var(--seal);"><div class="card-title" style="margin-bottom:8px;color:var(--seal);">硬伤拆解（考点：${escapeHtml(fc.tag)}）</div><div style="font-size:15px;line-height:1.8;">${formatRichText(state.flawAiReview)}</div></div>` : ''}
+      ${state.flawAiReview ? `<div class="card" style="border-color:var(--seal);"><div class="card-head" style="margin-bottom:8px;"><span class="card-title" style="color:var(--seal);">硬伤拆解（${escapeHtml(fc.tag)}）</span><button class="pill-mini xs seal" onclick="openTargetedDrillSheet('${escapeHtml(fc.tag)}','flaw')">同考点加练 ▸</button></div><div style="font-size:15px;line-height:1.8;">${formatRichText(state.flawAiReview)}</div></div>` : ''}
     `;
   }
 }
 
-function nextFlashcard() { state.flashIdx++; state.flashFlipped = false; renderStudyView(); }
-async function markFlashWeak(tag) { await recordWeakSpot(tag); bumpPracticeProgress(); showToast(`已把「${tag}」记入薄弱点，AI 断盘时会提醒你`); nextFlashcard(); }
+function nextFlashcard() { stepPractice(1); }
+async function markFlashMastered(qId) {
+  markQuestionResult(qId, 'ok');
+  bumpPracticeProgress();
+  const cat = state.studyCat || '六爻', pool = getPracticePool(cat, 'flash');
+  const cur = getPracticeIdx(cat, 'flash', pool.length);
+  if (cur + 1 < pool.length) setPracticeIdx(cat, 'flash', cur + 1, true);
+  else showToast('本组闪卡已刷完，可点「✦ 定向特训」继续加题');
+  renderStudyView();
+}
+async function markFlashWeak(qId, tag) {
+  markQuestionResult(qId, 'weak');
+  await recordWeakSpot(tag);
+  bumpPracticeProgress();
+  showToast(`已把「${tag}」记入薄弱点，可点下方「同考点加练」`);
+  renderStudyView();
+}
 async function generateNewFlashcard() {
   if (!ensureApiKey()) return;
   const btn = document.getElementById('genFlashBtn'); if (btn) { btn.disabled = true; btn.textContent = 'AI 正在出题...'; }
-  const weak = (state.settings.weakSpots || []).slice(0, 3).map(w => w.tag).join('、') || '旬空、暗动、八字调候、奇门四害';
-  const lvl = state.pracLevel || '入门';
+  const weak = (state.settings.weakSpots || []).slice(0, 3).map(w => w.tag).join('、') || '旬空、暗动、八字调候';
+  const cat = state.studyCat || '六爻', lvl = state.pracLevel || '入门';
   try {
-    const out = (await callLLM([{ role: 'user', content: `请出一道【${state.studyCat} · ${lvl}难度】实战情景闪卡题（优先针对：${weak}）。严格按以下格式输出三行，严禁星号：\n标签：两到五个字\n问题：一句话具体场景提问\n答案：两到三句直击核心的解析` }], { tier: 'flash' })).replace(/\*/g, '');
-    const tag = (out.match(/标签[:：](.+)/)?.[1] || state.studyCat + '进阶').trim();
+    const out = (await callLLM([{ role: 'user', content: `请出一道【${cat} · ${lvl}难度】实战情景闪卡题（优先针对：${weak}）。严格按以下格式输出三行，严禁星号：\n标签：两到五个字\n问题：一句话具体场景提问\n答案：两到三句直击核心的解析` }], { tier: 'flash' })).replace(/\*/g, '');
+    const tag = (out.match(/标签[:：](.+)/)?.[1] || cat + '进阶').trim();
     const q = (out.match(/问题[:：]([\s\S]+?)(?=答案[:：])/)?.[1] || out).trim();
     const a = (out.match(/答案[:：]([\s\S]+)/)?.[1] || '').trim();
-    if (q && a) { state.customFlash.push({ cat: state.studyCat, lvl, tag, q, a }); state.flashIdx = 999; state.flashFlipped = false; renderStudyView(); }
+    if (q && a) {
+      state.customFlash.push({ id: uid('fc'), cat, lvl, tag, q, a, isCustom: true });
+      await savePracticeBank();
+      const pool = getPracticePool(cat, 'flash');
+      setPracticeIdx(cat, 'flash', pool.length - 1, true);
+      renderStudyView();
+    }
   } catch (e) { showToast('出题失败：' + e.message); }
-  finally { if (btn) { btn.disabled = false; btn.textContent = `+ AI 按【${state.studyCat}·${lvl}】再出一张新卡`; } }
+  finally { if (btn) { btn.disabled = false; btn.textContent = '+ AI 再出一张'; } }
 }
 
-function nextBlindCase() { state.aiBlindCase = null; const curIdx = BLIND_CASES.findIndex(x => x.id === state.blindCase?.id); state.blindCase = BLIND_CASES[(curIdx + 1) % BLIND_CASES.length]; state.blindSubmitted = false; state.blindUserReason = ''; state.blindAiReview = ''; renderStudyView(); }
-async function submitBlindAnswer() { state.blindSubmitted = true; bumpPracticeProgress(); const bc = state.blindCase; if (bc && (state.blindUserYs !== bc.answerYs || state.blindUserVerdict !== bc.answerVerdict)) await recordWeakSpot(`盲断偏差(${bc.answerYs}·${bc.answerVerdict})`); renderStudyView(); }
-async function submitGenericBlindAnswer() { state.blindSubmitted = true; bumpPracticeProgress(); renderStudyView(); }
+function nextBlindCase() { stepPractice(1); }
+async function submitBlindAnswer() {
+  state.blindSubmitted = true;
+  bumpPracticeProgress();
+  const bc = state.blindCase;
+  if (bc) {
+    const isRight = state.blindUserYs === bc.answerYs && state.blindUserVerdict === bc.answerVerdict;
+    markQuestionResult(bc.id, isRight ? 'ok' : 'weak');
+    if (!isRight) await recordWeakSpot(bc.tag || `盲断偏差(${bc.answerYs}·${bc.answerVerdict})`);
+  }
+  renderStudyView();
+}
+async function submitGenericBlindAnswer() {
+  state.blindSubmitted = true;
+  bumpPracticeProgress();
+  if (state.blindCase?.id) markQuestionResult(state.blindCase.id, 'ok');
+  renderStudyView();
+}
+
+async function importArchiveToBlindDrill() {
+  const lyArcs = (state.archives || []).filter(a => a.category === '六爻' && a.data?.mainKey);
+  if (!lyArcs.length) return showToast('实战档案库里还没有已存的六爻卦例');
+  // 优先挑标过「有偏差」的真实错卦，其次「已应验」，最后任意未重复的旧卦
+  const existSrc = new Set((state.customBlind || []).map(x => x.archiveId).filter(Boolean));
+  const sorted = [...lyArcs].sort((a, b) => {
+    const score = x => (x.verdict === 'miss' ? 3 : (x.verdict === 'hit' ? 2 : 1)) - (existSrc.has(x.id) ? 5 : 0);
+    return score(b) - score(a);
+  });
+  const pick = sorted[0];
+  const d = pick.data, mh = HEX_DATA.byKey[d.mainKey];
+  const item = {
+    id: uid('bc'), archiveId: pick.id, cat: '六爻', lvl: '进阶', tag: pick.verdict === 'miss' ? '真实错卦回炉' : '旧卦重断', isCustom: true,
+    source: `个人实战旧卦（${pick.castTimeStr || ''}）`,
+    question: pick.question || pick.title || '实战旧卦回炉盲断',
+    monthGz: (d.monthGz?.[1] || '卯') + '月',
+    dayGz: (d.dayGz || '戊辰') + '日',
+    xunkong: d.xunkong || getXunKongOfGz(d.dayGz || '戊辰') || '戌亥',
+    mainKey: d.mainKey, moving: d.moving || [],
+    answerYs: '妻财', answerVerdict: pick.verdict === 'hit' ? '成' : (pick.verdict === 'miss' ? '败' : '反复'),
+    masterText: `【当时个人思路】${pick.note || '未记'}\n【真实应验结果】${pick.outcome || '当时尚未填写结果'}（${pick.verdict === 'hit' ? '已应验' : (pick.verdict === 'miss' ? '有偏差' : '待验证')}）\n【原卦】${mh?.name || ''}`
+  };
+  state.customBlind.push(item);
+  await savePracticeBank();
+  state.studyCat = '六爻'; state.practiceMode = 'blind'; state.pracLevel = '全部';
+  const pool = getPracticePool('六爻', 'blind', '全部');
+  setPracticeIdx('六爻', 'blind', pool.length - 1, true);
+  renderStudyView();
+  showToast(`已将你的真实旧卦「${(pick.title || '').slice(0, 12)}」遮掉结果放入盲断题库！`);
+}
 
 async function generateAiBlindCaseForCat() {
   if (!ensureApiKey()) return;
@@ -2460,17 +2957,20 @@ async function generateAiBlindCaseForCat() {
     const source = (out.match(/出处[:：](.+)/)?.[1] || `${cat}经典案例`).trim();
     const chartText = (out.match(/盘面与问题[:：]([\s\S]+?)(?=标准解析[:：])/)?.[1] || out).trim();
     const answerText = (out.match(/标准解析[:：]([\s\S]+)/)?.[1] || '').trim();
-    state.aiBlindCase = { cat, lvl, source, chartText, answerText };
-    state.blindSubmitted = false; state.blindUserReason = ''; state.blindAiReview = '';
+    const item = { id: uid('bc'), cat, lvl, tag: `${cat}实战`, source, chartText, answerText, isCustom: true, isGeneric: true };
+    state.customBlind.push(item);
+    await savePracticeBank();
+    const pool = getPracticePool(cat, 'blind');
+    setPracticeIdx(cat, 'blind', pool.length - 1, true);
     renderStudyView();
   } catch (e) { showToast('出题失败：' + e.message); }
-  finally { if (btn) { btn.disabled = false; btn.textContent = '换一道新盘'; } }
+  finally { if (btn) { btn.disabled = false; btn.textContent = '+ AI 抽新盘'; } }
 }
 
 async function gradeBlindCaseWithAI() {
   if (!ensureApiKey()) return;
   const bc = state.blindCase, btn = document.getElementById('gradeBlindAiBtn');
-  if (btn) { btn.disabled = true; btn.textContent = 'AI 教练批改中...'; }
+  if (btn) { btn.disabled = true; btn.textContent = '参悟批改中...'; }
   try {
     const out = await callLLM([{ role: 'user', content: `我是术数学习者，刚做了一道盲断题。请像直爽负责的私人教练一样点评（严禁吹捧、严禁星号）：\n题目：${bc.question}（${bc.monthGz} ${bc.dayGz}）\n原书结论：用神${bc.answerYs}，结果${bc.answerVerdict}。原解：${bc.masterText}\n我的作答：用神选了${state.blindUserYs}，结果判了${state.blindUserVerdict}，理由是「${state.blindUserReason || '未写'}」。\n请分三点回复：1. 哪里看准了；2. 哪个关键环节看漏或看反了；3. 下次遇到同类卦的具体改进建议。` }], { tier: 'flash' });
     state.blindAiReview = out.replace(/\*/g, '').trim(); renderStudyView();
@@ -2479,9 +2979,9 @@ async function gradeBlindCaseWithAI() {
 
 async function gradeGenericBlindWithAI() {
   if (!ensureApiKey()) return;
-  const ac = state.aiBlindCase, btn = document.getElementById('gradeBlindAiBtn');
+  const ac = state.aiBlindCase || state.blindCase, btn = document.getElementById('gradeBlindAiBtn');
   if (!ac) return;
-  if (btn) { btn.disabled = true; btn.textContent = 'AI 教练点评中...'; }
+  if (btn) { btn.disabled = true; btn.textContent = '参悟点评中...'; }
   try {
     const out = await callLLM([{ role: 'user', content: `我是${ac.cat}学习者，刚做完一道盲断题，请客观直爽地批改我的答案并给改进建议（严禁吹捧、严禁星号）：\n盘面与问题：${ac.chartText}\n标准解析：${ac.answerText}\n我的作答：「${state.blindUserReason || '未填写'}」\n请分三点回复：1. 看准的地方；2. 漏看或偏差点；3. 针对性练习建议。` }], { tier: 'flash' });
     state.blindAiReview = out.replace(/\*/g, '').trim(); renderStudyView();
@@ -2503,19 +3003,28 @@ async function extractBlindCaseFromBooks() {
     const answerYs = (out.match(/用神[:：](.+)/)?.[1] || '妻财').trim().slice(0, 2);
     const answerVerdict = (out.match(/结论[:：](.+)/)?.[1] || '成').trim().slice(0, 2);
     const masterText = (out.match(/原解[:：]([\s\S]+)/)?.[1] || out).trim();
+    const monthMatch = md.match(/([子丑寅卯辰巳午未申酉戌亥])月/);
+    const dayGzMatch = md.match(/([甲乙丙丁戊己庚辛壬癸][子丑寅卯辰巳午未申酉戌亥])/);
+    const parsedMonthGz = monthMatch ? `${monthMatch[1]}月` : (md.slice(0, 2) || '卯月');
+    const parsedDayGzRaw = dayGzMatch ? dayGzMatch[1] : '戊辰';
+    const parsedXunkong = getXunKongOfGz(parsedDayGzRaw) || '戌亥';
     const randHex = HEX_DATA.list[Math.floor(Math.random() * HEX_DATA.list.length)];
-    state.aiBlindCase = null;
-    state.blindCase = { id: uid('bc'), cat:'六爻', lvl: state.pracLevel || '进阶', source: `《${book.title}》第${pick.pageNum}页`, question, monthGz: md.slice(0, 2) || '卯月', dayGz: md.slice(2, 5) || '戊辰日', xunkong: '戌亥', mainKey: randHex.key, moving: [Math.floor(Math.random() * 6) + 1], answerYs, answerVerdict, masterText };
-    state.blindSubmitted = false; state.blindUserReason = ''; state.blindAiReview = ''; renderStudyView();
+    const newCase = { id: uid('bc'), cat:'六爻', lvl: state.pracLevel || '进阶', tag: '原书抽题', isCustom: true, source: `《${book.title}》第${pick.pageNum}页`, question, monthGz: parsedMonthGz, dayGz: `${parsedDayGzRaw}日`, xunkong: parsedXunkong, mainKey: randHex.key, moving: [Math.floor(Math.random() * 6) + 1], answerYs, answerVerdict, masterText };
+    state.customBlind.push(newCase);
+    await savePracticeBank();
+    const pool = getPracticePool('六爻', 'blind');
+    setPracticeIdx('六爻', 'blind', pool.length - 1, true);
+    renderStudyView();
   } catch (e) { showToast('抽题失败：' + e.message); }
   finally { if (btn) { btn.disabled = false; btn.textContent = '从我书里抽'; } }
 }
 
-function nextYingqiCase() { state.yingqiCustom = null; state.yingqiIdx = (state.yingqiIdx || 0) + 1; state.yingqiUserAns = ''; state.yingqiReview = ''; renderStudyView(); }
+function nextYingqiCase() { stepPractice(1); }
 async function revealYingqiAnswer() {
   bumpPracticeProgress();
-  const cat = state.studyCat || '六爻', pool = YINGQI_CASES.filter(x => x.cat === cat), list = pool.length ? pool : YINGQI_CASES;
-  const yc = state.yingqiCustom || list[(state.yingqiIdx || 0) % list.length];
+  const cat = state.studyCat || '六爻', list = getPracticePool(cat, 'yingqi');
+  const yc = list[getPracticeIdx(cat, 'yingqi', list.length)];
+  markQuestionResult(yc.id, 'ok');
   if (!(state.yingqiUserAns || '').trim() || !state.settings.apiKey) { state.yingqiReview = yc.answer; renderStudyView(); return; }
   state.yingqiReview = '正在核对你的应期推演...'; renderStudyView();
   try {
@@ -2530,17 +3039,22 @@ async function generateNewYingqiCase() {
   const cat = state.studyCat || '六爻', lvl = state.pracLevel || '入门';
   try {
     const out = (await callLLM([{ role: 'user', content: `请出一道【${cat} · ${lvl}难度】的应期或动变推演题。严格按三行输出，严禁星号：\n考点：四个字\n题干：70字以内给出具体盘面条件与问题\n参考应期：80字以内给出明确应期结论与理由` }], { tier: 'flash' })).replace(/\*/g, '');
-    state.yingqiCustom = { cat, lvl, tag: (out.match(/考点[:：](.+)/)?.[1] || '应期推演').trim(), scenario: (out.match(/题干[:：]([\s\S]+?)(?=参考应期[:：])/)?.[1] || out).trim(), answer: (out.match(/参考应期[:：]([\s\S]+)/)?.[1] || '').trim() };
-    state.yingqiUserAns = ''; state.yingqiReview = ''; renderStudyView();
+    const item = { id: uid('yq'), cat, lvl, isCustom: true, tag: (out.match(/考点[:：](.+)/)?.[1] || '应期推演').trim(), scenario: (out.match(/题干[:：]([\s\S]+?)(?=参考应期[:：])/)?.[1] || out).trim(), answer: (out.match(/参考应期[:：]([\s\S]+)/)?.[1] || '').trim() };
+    state.customYingqi.push(item);
+    await savePracticeBank();
+    const list = getPracticePool(cat, 'yingqi');
+    setPracticeIdx(cat, 'yingqi', list.length - 1, true);
+    renderStudyView();
   } catch (e) { showToast('出题失败：' + e.message); }
-  finally { if (btn) { btn.disabled = false; btn.textContent = 'AI 出新题'; } }
+  finally { if (btn) { btn.disabled = false; btn.textContent = '+ AI 出新题'; } }
 }
 
-function nextFlawCase() { state.flawCustom = null; state.flawIdx++; state.flawUserAns = ''; state.flawAiReview = ''; renderStudyView(); }
+function nextFlawCase() { stepPractice(1); }
 async function revealFlawTrap() {
   bumpPracticeProgress();
-  const cat = state.studyCat || '六爻', pool = FLAW_CASES.filter(x => x.cat === cat), list = pool.length ? pool : FLAW_CASES;
-  const fc = state.flawCustom || list[state.flawIdx % list.length];
+  const cat = state.studyCat || '六爻', list = getPracticePool(cat, 'flaw');
+  const fc = list[getPracticeIdx(cat, 'flaw', list.length)];
+  markQuestionResult(fc.id, 'ok');
   if (!state.flawUserAns.trim() || !state.settings.apiKey) { state.flawAiReview = fc.trap; renderStudyView(); return; }
   state.flawAiReview = '正在核对你的挑刺思路...'; renderStudyView();
   try {
@@ -2552,11 +3066,15 @@ async function revealFlawTrap() {
 async function generateNewFlawCase() {
   if (!ensureApiKey()) return;
   const btn = document.getElementById('genFlawBtn'); if (btn) { btn.disabled = true; btn.textContent = '出题中...'; }
-  const lvl = state.pracLevel || '入门';
+  const cat = state.studyCat || '六爻', lvl = state.pracLevel || '入门';
   try {
-    const out = (await callLLM([{ role: 'user', content: `请编一道【${state.studyCat} · ${lvl}难度】断语挑刺题：写一段听起来很专业、但故意埋了 1 个经典逻辑硬伤的假断语。严格按三行输出，严禁星号：\n考点：四个字\n假断语：60字以内\n硬伤：80字以内一针见血拆穿` }], { tier: 'flash' })).replace(/\*/g, '');
-    state.flawCustom = { cat: state.studyCat, lvl, tag: (out.match(/考点[:：](.+)/)?.[1] || '理法陷阱').trim(), statement: (out.match(/假断语[:：]([\s\S]+?)(?=硬伤[:：])/)?.[1] || out).trim(), trap: (out.match(/硬伤[:：]([\s\S]+)/)?.[1] || '').trim() };
-    state.flawUserAns = ''; state.flawAiReview = ''; renderStudyView();
+    const out = (await callLLM([{ role: 'user', content: `请编一道【${cat} · ${lvl}难度】断语挑刺题：写一段听起来很专业、但故意埋了 1 个经典逻辑硬伤的假断语。严格按三行输出，严禁星号：\n考点：四个字\n假断语：60字以内\n硬伤：80字以内一针见血拆穿` }], { tier: 'flash' })).replace(/\*/g, '');
+    const item = { id: uid('fl'), cat, lvl, isCustom: true, tag: (out.match(/考点[:：](.+)/)?.[1] || '理法陷阱').trim(), statement: (out.match(/假断语[:：]([\s\S]+?)(?=硬伤[:：])/)?.[1] || out).trim(), trap: (out.match(/硬伤[:：]([\s\S]+)/)?.[1] || '').trim() };
+    state.customFlaw.push(item);
+    await savePracticeBank();
+    const list = getPracticePool(cat, 'flaw');
+    setPracticeIdx(cat, 'flaw', list.length - 1, true);
+    renderStudyView();
   } catch (e) { showToast('出题失败：' + e.message); }
-  finally { if (btn) { btn.disabled = false; btn.textContent = 'AI 出题'; } }
+  finally { if (btn) { btn.disabled = false; btn.textContent = '+ AI 出题'; } }
 }

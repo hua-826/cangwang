@@ -1,4 +1,4 @@
-// ==================== 藏往 V10 · 多AI引擎、照片识图、事后反推、档案拖拽与全局串联 (app.js) ====================
+// ==================== 参悟 V11 · 多AI引擎、照片识图、事后反推、档案拖拽与全局串联 (app.js) ====================
 
 // ==================== 1. 多 AI 模型引擎与照片识图 / OCR 兜底 ====================
 const AI_PRESETS = {
@@ -169,85 +169,8 @@ function clearPendingChatImage() {
 }
 
 // ==================== 2. 文本渲染、检索与盘面摘要（含完整六爻/八字细盘） ====================
-let canwuGeminiStyleInjected = false;
-function ensureCanwuGeminiStyle() {
-  if (canwuGeminiStyleInjected) return;
-  canwuGeminiStyleInjected = true;
-  const st = document.createElement('style');
-  st.id = 'canwuGeminiStyle';
-  st.textContent = `
-    #chatMessages { padding: 12px 16px 24px !important; }
-    #chatMessages .msg-row.ai {
-      max-width: 100% !important;
-      width: 100% !important;
-      align-self: stretch !important;
-    }
-    #chatMessages .msg-row.ai .msg-bubble {
-      background: transparent !important;
-      border: none !important;
-      box-shadow: none !important;
-      padding: 4px 2px 6px !important;
-      border-radius: 0 !important;
-      width: 100% !important;
-      max-width: 100% !important;
-      font-size: 15.8px !important;
-      line-height: 1.88 !important;
-      color: var(--text) !important;
-    }
-    #chatMessages .msg-row.user {
-      max-width: 84% !important;
-      align-self: flex-end !important;
-      margin-top: 8px !important;
-    }
-    #chatMessages .msg-row.user .msg-bubble {
-      border-radius: 18px 18px 4px 18px !important;
-      padding: 10px 14px !important;
-      font-size: 15px !important;
-      line-height: 1.65 !important;
-    }
-    .ai-coach-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--accent);
-      margin-bottom: 6px;
-    }
-    .ai-followups-wrap {
-      display: flex;
-      flex-direction: column;
-      gap: 7px;
-      margin: 12px 0 6px;
-    }
-    .ai-followup-pill {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      text-align: left;
-      padding: 9px 13px;
-      border-radius: 13px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      color: var(--text);
-      font-size: 13.5px;
-      line-height: 1.45;
-      cursor: pointer;
-    }
-    .ai-followup-pill:active {
-      background: var(--accent-soft);
-      border-color: var(--accent);
-    }
-    #chatMessages .msg-actions {
-      padding-left: 2px !important;
-      margin-top: 6px !important;
-      padding-bottom: 12px !important;
-      border-bottom: 1px solid var(--border);
-    }
-  `;
-  document.head.appendChild(st);
-}
+// 问师全宽沉浸样式已统一维护在 index.html 中（无 !important 注入）
+function ensureCanwuGeminiStyle() {}
 
 function formatRichText(text) {
   let html = escapeHtml(text || '').replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>').replace(/【([^】]+)】/g, '<strong>【$1】</strong>').replace(/\*/g, '');
@@ -308,9 +231,17 @@ function buildChartDigestForAI(rec) {
   }
   if (rec.category === '八字') {
     const d = rec.data, ps = d.pillars;
-    const pTxt = ps.map((p, i) => `${['年柱','月柱','日柱','时柱'][i]}：${p.gz}（${p.shishen}｜藏:${(p.hiddenList||[]).map(h=>h.s+h.tg).join(' ')}｜星运:${p.xingyun||''}｜纳音:${p.nayin||''}｜空:${p.kongwang||''}）`).join('\n');
+    const pInfo = d.patternInfo || (typeof analyzeBaziPattern === 'function' ? analyzeBaziPattern(ps, ps[2].s, ps[2].swx) : null);
+    const pTxt = ps.map((p, i) => `${['年柱','月柱','日柱','时柱'][i]}：${p.gz}（${p.shishen}｜藏:${(p.hiddenList||[]).map(h=>h.s+h.tg).join(' ')}｜星运:${p.xingyun||''}｜自坐:${p.zizuo||''}｜纳音:${p.nayin||''}｜空:${p.kongwang||''}｜神煞:${(p.shensha||[]).join('/')}）`).join('\n');
     const dy = (d.dayun || [])[state.bzSelDyIdx || 0], ln = dy?.liunian?.[state.bzSelLnIdx || 0];
-    return `【八字命盘】\n命主：${rec.title}（${rec.gender==='男'?'乾造':'坤造'}）\n公历：${rec.castTimeStr} | 农历：${rec.lunarFull || ''}\n人元司令：${d.renYuan || ''} | 节气：${d.jieqiDesc || ''}\n胎元：${d.taiYuan || ''} | 命宫：${d.mingGong || ''} | 身宫：${d.shenGong || ''}\n四柱明细：\n${pTxt}\n原局天干：${(d.origInter?.stems||[]).join('、')||'平和'}\n原局地支：${(d.origInter?.branches||[]).join('、')||'平和'}\n当前选中岁运：${dy ? dy.gz+'大运('+dy.age+'岁起)' : ''} / ${ln ? ln.year+' '+ln.gz+'流年' : ''}\n穷通宝鉴参考：${d.qiongtong || ''}`;
+    let lyStr = '';
+    if (ln && typeof state.bzSelLyIdx === 'number' && state.bzSelLyIdx >= 0) {
+      const lnYearStartS = [2,4,6,8,0][STEMS.indexOf(ln.s) % 5];
+      const lyGz = STEMS[(lnYearStartS + state.bzSelLyIdx) % 10] + BRANCHES[(2 + state.bzSelLyIdx) % 12];
+      lyStr = ` / ${lyGz}流月`;
+    }
+    const patStr = pInfo ? `\n格局与旺衰：${pInfo.patternName}（${pInfo.patternNote}）｜${pInfo.strengthLevel}（${pInfo.deLing}·得地${pInfo.deDiCount}/4·得势${pInfo.deShiCount}/3）\n扶抑喜用参考：喜 ${pInfo.xiWx}；忌 ${pInfo.jiWx}` : '';
+    return `【八字命盘】\n命主：${rec.title}（${rec.gender==='男'?'乾造':'坤造'}）\n公历/干支：${rec.castTimeStr} | 农历：${rec.lunarFull || ''}\n人元司令：${d.renYuan || ''} | 节气：${d.jieqiDesc || ''}\n起运交运：${d.startYunDesc || ''}${d.jiaoYunDesc ? ' · ' + d.jiaoYunDesc : ''}\n胎元：${d.taiYuan || ''} | 胎息：${d.taiXi || ''} | 命宫：${d.mingGong || ''} | 身宫：${d.shenGong || ''}${patStr}\n四柱明细：\n${pTxt}\n原局天干：${(d.origInter?.stems||[]).join('、')||'平和'}\n原局地支：${(d.origInter?.branches||[]).join('、')||'平和'}\n当前选中岁运：${dy ? dy.gz+'大运('+dy.age+'岁起)' : ''} / ${ln ? ln.year+' '+ln.gz+'流年' : ''}${lyStr}\n穷通宝鉴参考：${d.qiongtong || ''}`;
   }
   return `【${rec.category}排盘】\n事项：${rec.title}\n时间：${rec.castTimeStr || ''} ${rec.lunarFull || ''}\n排盘硬数据：${JSON.stringify(rec.data)}`;
 }
@@ -409,12 +340,15 @@ function toggleCanwuMentorMode() {
 }
 
 function renderCanwuRoomStrip() {
-  ensureCanwuGeminiStyle();
   const el = document.getElementById('canwuRoomStrip'); if (!el) return;
   const mentorOn = Boolean(state.canwuMentorMode);
-  el.innerHTML = buildDisciplineStripHtml(state.canwuRoom, 'switchCanwuRoom') +
-    `<button class="cat-pill ${mentorOn ? 'active' : ''}" style="${mentorOn ? 'background:var(--seal);border-color:var(--seal);color:#fff;' : ''}" onclick="toggleCanwuMentorMode()">${mentorOn ? '带徒练·开' : '直接断'}</button>`;
+  el.innerHTML = buildDisciplineStripHtml(state.canwuRoom, 'switchCanwuRoom');
   bindCatSwipe(el);
+  const mBtn = document.getElementById('canwuMentorBtn');
+  if (mBtn) {
+    mBtn.textContent = mentorOn ? '带徒练·开' : '直接断';
+    mBtn.classList.toggle('active', mentorOn);
+  }
   updateCanwuModelBadge();
 }
 function switchCanwuRoom(r) {
@@ -439,22 +373,25 @@ function renderCanwuView() {
     box.innerHTML = `
       <div class="card" style="margin-top:6px;">
         <div class="card-head">
-          <span class="card-title">${state.canwuRoom} · 私人术数教练</span>
+          <span class="card-title">${state.canwuRoom} · 参悟 AI 教练</span>
           <span class="pill-mini xs accent">书房 ${bookCount} 本 · 记忆 ${memCount} 条</span>
         </div>
         <div style="font-size:14.5px;color:var(--text-2);line-height:1.78;">
-          我已经连上你的书房原书、实战档案和个人备忘。聊完会自动记住你的习惯和进度；点上方「直接断 / 带徒练」可切换是直接听讲解，还是让我一步步考你引导你断。
+          我已经连上你的书房原书、眉批笔记、实战档案与练习进度。只要你不删本对话，我都会持续记住上下文；点上方「直接断 / 带徒练」可切换模式。输入框上方快捷按钮离线免 Key 也能秒用。
         </div>
         <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;">
           <button class="chip" onclick="quickAskCanwu('结合我书房里的${state.canwuRoom}书籍，按实战优先级帮我理一套看盘顺序')">理一套看盘顺序</button>
           <button class="chip" onclick="quickAskCanwu('对比不同古籍在${state.canwuRoom}断法上的核心分歧，举实战例子讲透')">流派分歧对比</button>
           <button class="chip seal" onclick="quickAskCanwu('出一道${state.canwuRoom}真实实战难题考考我，先不公布答案，等我回答完再点评')">出题考考我</button>
+          <button class="chip accent" onclick="quickAskCanwu('查书：旬空')">查书：旬空</button>
+          <button class="chip accent" onclick="quickAskCanwu('看看我的学情')">看看我的学情</button>
         </div>
       </div>
     `;
     return;
   }
-  box.innerHTML = msgs.map((m, i) => {
+  const summaryPill = th?.summary ? `<div style="text-align:center;margin:2px 0 10px;"><span class="pill-mini xs accent">✦ 已记住本对话全部上下文（前 ${th.summarizedCount || 0} 条已浓缩记忆）</span></div>` : '';
+  box.innerHTML = summaryPill + msgs.map((m, i) => {
     const sugs = Array.isArray(m.suggestions) ? m.suggestions : [];
     return `
       <div class="msg-row ${m.role}">
@@ -474,7 +411,29 @@ function renderCanwuView() {
   }).join('');
 }
 function quickAskCanwu(t) { document.getElementById('chatInput').value = t; sendCanwuMessage(); }
-function autoResizeInput(el) { el.style.height = '42px'; el.style.height = Math.min(112, el.scrollHeight) + 'px'; }
+function canwuQuickBarAction(kind) {
+  const inp = document.getElementById('chatInput');
+  if (!inp) return;
+  if (kind === 'profile') { quickAskCanwu('看看我的学情'); return; }
+  if (kind === 'theme') {
+    const cur = state.settings.theme || 'shuimo';
+    const nextCmd = cur === 'shuimo' ? '切换暗夜主题' : (cur === 'night' ? '切换玉色主题' : '恢复水墨主题');
+    quickAskCanwu(nextCmd);
+    return;
+  }
+  const map = { book: '查书：', note: '记笔记：', memo: '记住：' };
+  const prefix = map[kind] || '';
+  inp.value = prefix;
+  inp.focus();
+  autoResizeInput(inp);
+  showToast(`已填入「${prefix}」，接着写内容直接发送`);
+}
+function autoResizeInput(el) {
+  el.style.height = '42px';
+  const nextH = Math.min(112, Math.max(42, el.scrollHeight));
+  el.style.height = nextH + 'px';
+  el.style.overflowY = el.scrollHeight > 112 ? 'auto' : 'hidden';
+}
 function scrollChatToBottom(force = false) { const box = document.getElementById('chatMessages'); if (force) { state.userScrolledUp = false; document.getElementById('scrollLatestBtn').classList.remove('show'); } if (!state.userScrolledUp || force) box.scrollTop = box.scrollHeight; }
 
 function parseAiReplyAndSuggestions(rawText) {
@@ -516,16 +475,266 @@ async function silentExtractAutoMemory(room, userMsg, aiReply) {
   } catch (e) {}
 }
 
+async function pushInstantCanwuReply(q, replyText, suggestions = []) {
+  let th = getActiveThread();
+  if (!th) {
+    th = { id: uid('th'), room: state.canwuRoom, title: q.slice(0, 16), starred: false, messages: [], createdAt: Date.now(), updatedAt: Date.now() };
+    state.chats.push(th);
+    state.activeThreadId = th.id;
+  } else if (th.title === '新对话') {
+    th.title = q.slice(0, 16);
+  }
+  th.messages.push({ role: 'user', content: q });
+  th.messages.push({ role: 'ai', content: String(replyText || '').replace(/\*/g, '').trim(), streaming: false, suggestions: suggestions.slice(0, 3) });
+  th.updatedAt = Date.now();
+  await dbPut('chats', th);
+  await markDirty();
+  renderCanwuView();
+  scrollChatToBottom(true);
+}
+
+async function tryHandleQuickAiCommand(qRaw) {
+  const q = (qRaw || '').trim();
+  if (!q) return false;
+
+  // 1. 查书房原书（离线可用，带直达《书名》第X页跳转）
+  const bookM = q.match(/^(?:查书|搜书|搜书房|查原书|翻书)[:：\s]+(.+)$/) || q.match(/^帮我(?:查一下|查查|搜一下|找一下)书房[里中]?关于(.+)$/);
+  if (bookM) {
+    const kw = bookM[1].replace(/[？?。！!]+$/, '').trim();
+    if (!kw) return false;
+    if (!state.books.length) {
+      await pushInstantCanwuReply(q, `【书房查书结果】\n你书房目前还没有导入古籍。可以先回「书房」点右上角「找书」或「+ 导入」把《增删卜易》《古筮真诠》等入架，之后随时喊我「查书：关键词」就能秒翻原文。`, ['看看我的学情', '开启带徒练模式', '切换暗夜主题']);
+      return true;
+    }
+    const tokens = Array.from(new Set([kw, ...(kw.match(/[\u4e00-\u9fa5]{2,4}/g) || [])])).filter(Boolean);
+    const hits = [];
+    for (const c of state.chapters) {
+      const txt = c.content || '';
+      if (!txt) continue;
+      let score = 0;
+      if (txt.includes(kw)) score += 10;
+      if ((c.title || '').includes(kw)) score += 8;
+      tokens.forEach(tk => { if (tk !== kw && txt.includes(tk)) score += 2; });
+      if (score > 0) {
+        const b = state.books.find(x => x.id === c.bookId);
+        if (b) {
+          const pos = txt.indexOf(kw);
+          const start = pos >= 0 ? Math.max(0, pos - 24) : 0;
+          const snip = txt.slice(start, start + 96).replace(/\n+/g, ' ');
+          hits.push({ b, c, score, snip });
+        }
+      }
+    }
+    hits.sort((a, b) => b.score - a.score);
+    const top = hits.slice(0, 5);
+    if (!top.length) {
+      await pushInstantCanwuReply(q, `【书房查书结果 · ${kw}】\n已检索书房全部 ${state.books.length} 本书，暂未直接命中「${kw}」。你可以换个更短的术语（如：旬空、月破、用神、暗动），或者直接问我按经典理法为你讲解。`, ['查书：用神', '查书：月破', '看看我的学情']);
+      return true;
+    }
+    const body = `【书房原书命中 · ${kw}（共 ${hits.length} 处，展示最相关 ${top.length} 处，轻点蓝绿出处直跳书页）】\n\n` +
+      top.map((h, i) => `${i + 1}. 《${h.b.title}》第${h.c.pageNum}页（${h.c.title}）\n「${h.snip}...」`).join('\n\n');
+    await pushInstantCanwuReply(q, body, [`记笔记：关于${kw}的原文要点`, '看看我的学情', `帮我用大白话讲透${kw}的实战断法`]);
+    return true;
+  }
+
+  // 2. 学情记忆与薄弱点复盘（离线可用）
+  if (q.length <= 26 && /(?:我的学情|学情总结|学习进度|学习情况|薄弱点|错题统计|复习进度|学得怎么样)/.test(q)) {
+    const readBooks = state.books.filter(b => (b.lastReadAt || 0) > 0).length;
+    const ps = state.settings.practiceState || {};
+    const doneVals = Object.values(ps.doneMap || {});
+    const normRes = v => (typeof v === 'object' && v) ? (v.result || '') : String(v || '');
+    const masteredCnt = doneVals.filter(v => { const r = normRes(v); return r === 'ok' || r === 'mastered'; }).length;
+    const weakCnt = doneVals.filter(v => normRes(v) === 'weak').length;
+    const ws = (state.settings.weakSpots || []).slice(-6);
+    const hitArc = state.archives.filter(a => a.verdict === 'hit').length;
+    const missArc = state.archives.filter(a => a.verdict === 'miss').length;
+    const pendingArc = state.archives.filter(a => a.verdict === 'pending').length;
+    const followupArc = state.archives.filter(isArchiveNeedFollowup).length;
+    const fpDays = Object.keys(state.footprints || {}).length;
+    const memCnt = state.memories.filter(m => m.category === state.canwuRoom).length;
+
+    const lines = [
+      `【参悟学情档案 · ${formatDateKey(new Date())}】`,
+      `一、书房进度：共藏书 ${state.books.length} 本，已开读 ${readBooks} 本；累计研习打卡 ${fpDays} 天。`,
+      `二、实战演习：累计做题 ${ps.doneCount || 0} 次（稳拿掌握 ${masteredCnt} 题，标为薄弱 ${weakCnt} 题）。`,
+      `三、高频薄弱点：${ws.length ? ws.map(w => `${w.tag}（${w.count || 1}次）`).join('、') : '目前暂无明显短板，继续保持！'}`,
+      `四、实战档案库：共 ${state.archives.length} 份卷宗（已应验 ${hitArc} · 有偏差 ${missArc} · 待验证 ${pendingArc}${followupArc ? `，其中 ${followupArc} 份已到复盘/应期` : ''}）。`,
+      `五、笔记与记忆：共 ${state.notes.length} 篇笔记，当前【${state.canwuRoom}】已记住 ${memCnt} 条专属备忘。`,
+      `\n【下一步建议】${ws.length ? `优先回「研习 → 定向特训」专攻「${ws[ws.length - 1].tag}」，把易混点一次打透。` : (followupArc ? `先打开侧边栏「实战档案库 → 待回访」核验那 ${followupArc} 份到期卷宗。` : '建议每天在书房读 2 节原书 + 研习刷 3 道题，稳步拉升实战手感。')}`
+    ];
+    await pushInstantCanwuReply(q, lines.join('\n'), ['查书：旬空', '开启带徒练模式', '记住：以后讲解优先结合增删卜易原书例题']);
+    return true;
+  }
+
+  // 3. 一句话记笔记（离线可用）
+  const noteM = q.match(/^(?:记笔记|写笔记|存笔记|记录笔记)[:：\s]+([\s\S]+)$/);
+  if (noteM) {
+    const content = noteM[1].trim();
+    if (!content) return false;
+    const title = content.split(/[，。；\n]/)[0].slice(0, 18) || '参悟速记';
+    const note = {
+      id: uid('nt'),
+      category: state.canwuRoom || state.category || '六爻',
+      pinned: false,
+      title,
+      body: `${content}\n\n（由参悟快捷记入 · ${formatDateKey(new Date())}）`,
+      createdAt: Date.now(),
+      updatedAt: Date.now()
+    };
+    await dbPut('notes', note);
+    state.notes.push(note);
+    await markDirty();
+    await pushInstantCanwuReply(q, `【已记入「${note.category}笔记」】\n标题：${note.title}\n内容：${content}\n\n随时可在「排盘 → ${note.category}笔记」里继续补充或置顶。`, ['看看我的学情', '查书：用神', '记住：这条规律下次断卦时提醒我']);
+    return true;
+  }
+
+  // 4. 一句话记 AI 长期备忘（离线可用）
+  const memM = q.match(/^(?:记住|记备忘|加备忘|写备忘|备忘)[:：\s]+([\s\S]+)$/);
+  if (memM) {
+    const txt = memM[1].trim();
+    if (!txt) return false;
+    await saveMemoryItem(state.canwuRoom, 'core', txt.slice(0, 140));
+    await pushInstantCanwuReply(q, `【已写入「${state.canwuRoom}」长期记忆】\n「${txt.slice(0, 140)}」\n\n以后每次问卦或读书伴读，我都会自动照这条习惯配合你。`, ['看看我的学情', '查书：旬空', '切回直接断模式']);
+    return true;
+  }
+
+  // 5. 一句话改设置（主题 / 带徒模式 / 实验室门类 / 隐私模糊 / 字号 / 首屏，离线可用）
+  if (q.length <= 28 && /^(?:切换|换成|改成|设为|恢复|打开|开启|启用|关闭|隐藏|调大|调小|把|帮我|字号|默认首屏|切回|进入)/.test(q)) {
+    if (/(?:暗夜|黑夜|深色|夜间|松烟夜墨)(?:模式|主题)?/.test(q)) {
+      setAppTheme('night');
+      await pushInstantCanwuReply(q, '【设置已更新】已切换为「松烟夜墨（暗夜）」全局主题，夜间看盘读经更护眼。', ['恢复水墨主题', '切换玉色主题', '看看我的学情']);
+      return true;
+    }
+    if (/(?:玉色|青玉|寒玉|翡翠)(?:模式|主题)?/.test(q)) {
+      setAppTheme('jade');
+      await pushInstantCanwuReply(q, '【设置已更新】已切换为「寒玉极简（玉色）」全局主题。', ['恢复水墨主题', '切换暗夜主题', '看看我的学情']);
+      return true;
+    }
+    if (/(?:水墨|宣纸|浅色|默认)(?:模式|主题)?/.test(q)) {
+      setAppTheme('shuimo');
+      await pushInstantCanwuReply(q, '【设置已更新】已恢复为「宣纸水墨」全局主题。', ['切换暗夜主题', '切换玉色主题', '看看我的学情']);
+      return true;
+    }
+    if (/(?:带徒|带徒练|教学模式)/.test(q) && !/关闭|退出/.test(q)) {
+      state.canwuMentorMode = true;
+      await pushInstantCanwuReply(q, '【模式已切换】已开启「带徒练」模式。接下来我会一步步抛出关键问题引导你独立判断，不再一口气喂答案。', ['切回直接断模式', '出一道六爻实战题考考我', '看看我的学情']);
+      return true;
+    }
+    if (/(?:直接断|关闭带徒|退出带徒|直接讲)/.test(q)) {
+      state.canwuMentorMode = false;
+      await pushInstantCanwuReply(q, '【模式已切换】已切回「直接断」模式。接下来问盘或提问，我会直接给出明确判断与原书依据。', ['开启带徒练模式', '看看我的学情', '查书：旬空']);
+      return true;
+    }
+    if (/实验室/.test(q)) {
+      const turnOn = !/(?:关闭|隐藏|停用)/.test(q);
+      await toggleLabCategories(turnOn);
+      await pushInstantCanwuReply(q, `【设置已更新】已${turnOn ? '开启' : '关闭'}「实验室扩展门类（奇门、六壬、紫微）」。${turnOn ? '现在排盘与研习栏可看到全部七门。' : '主界面已收束聚焦六爻、八字、梅花与风水。'}`, [turnOn ? '关闭实验室门类' : '开启实验室门类', '看看我的学情', '恢复水墨主题']);
+      return true;
+    }
+    if (/隐私/.test(q)) {
+      const wantOn = !/(?:关闭|取消)/.test(q);
+      if (Boolean(state.privacyOn) !== wantOn) togglePrivacyBlur();
+      await pushInstantCanwuReply(q, `【设置已更新】已${wantOn ? '开启' : '关闭'}隐私模糊保护。`, [wantOn ? '关闭隐私保护' : '开启隐私保护', '看看我的学情', '恢复水墨主题']);
+      return true;
+    }
+    if (/字号/.test(q)) {
+      const bigger = /大|加/.test(q);
+      const nextSize = Math.max(14, Math.min(24, (state.settings.fontSize || 17.5) + (bigger ? 1.5 : -1.5)));
+      state.settings.fontSize = nextSize;
+      await saveSettingsMeta();
+      applyTypoSettings();
+      await pushInstantCanwuReply(q, `【阅读排版已更新】书房阅读字号已调为 ${nextSize} px，下次打开古籍直接生效。`, [bigger ? '字号调小一点' : '字号调大一点', '看看我的学情', '查书：用神']);
+      return true;
+    }
+    const tabM = q.match(/(?:默认首屏|启动页|首屏).*(书房|排盘|研习|参悟|问师)/);
+    if (tabM) {
+      const map = { '书房': 'library', '排盘': 'divine', '研习': 'study', '参悟': 'canwu', '问师': 'canwu' };
+      const label = tabM[1] === '问师' ? '参悟' : tabM[1];
+      state.settings.startTab = map[tabM[1]] || 'library';
+      await saveSettingsMeta();
+      await pushInstantCanwuReply(q, `【设置已更新】下次打开参悟将默认直达「${label}」。`, ['默认首屏改为书房', '看看我的学情', '恢复水墨主题']);
+      return true;
+    }
+  }
+  return false;
+}
+
+function buildPersonalLearnerProfilePrompt(room) {
+  const parts = [];
+  const activeBooks = [...state.books]
+    .filter(b => (b.lastReadAt || 0) > 0)
+    .sort((a, b) => (b.lastReadAt || 0) - (a.lastReadAt || 0))
+    .slice(0, 3);
+  if (activeBooks.length) {
+    const bTxt = activeBooks.map(b => {
+      const total = Math.max(1, b.totalPages || 1);
+      const cur = Math.min(total, b.lastPageNum || 1);
+      const annCnt = Object.keys(b.annotations || {}).length;
+      return `《${b.title}》(读至第${cur}/${total}章${annCnt ? `·眉批${annCnt}条` : ''})`;
+    }).join('、');
+    parts.push(`正在精读书籍：${bTxt}`);
+  }
+  // 摘取最近几条书房眉批心得
+  const annSnips = [];
+  for (const b of activeBooks) {
+    const entries = Object.values(b.annotations || {}).slice(-2);
+    entries.forEach(txt => annSnips.push(`《${b.title}》眉批：${String(txt).slice(0, 48)}`));
+  }
+  if (annSnips.length) parts.push(`近期读经眉批：${annSnips.slice(0, 3).join('；')}`);
+  const ps = state.settings.practiceState || {};
+  const doneVals = Object.values(ps.doneMap || {});
+  const okCnt = doneVals.filter(v => { const r = typeof v === 'object' ? v?.result : v; return r === 'ok' || r === 'mastered'; }).length;
+  const wkCnt = doneVals.filter(v => (typeof v === 'object' ? v?.result : v) === 'weak').length;
+  if (okCnt || wkCnt || ps.doneCount) {
+    parts.push(`演习战绩：累计做题 ${ps.doneCount || (okCnt + wkCnt)} 次（掌握 ${okCnt} · 薄弱 ${wkCnt}）`);
+  }
+  const hitCnt = state.archives.filter(a => a.category === room && a.verdict === 'hit').length;
+  const missCnt = state.archives.filter(a => a.category === room && a.verdict === 'miss').length;
+  if (hitCnt || missCnt) {
+    parts.push(`【${room}】实战验证：应验 ${hitCnt} 卦，偏差 ${missCnt} 卦`);
+  }
+  return parts.length ? `\n【用户实时学习画像（自然融入，不用刻意复述）】\n- ${parts.join('\n- ')}` : '';
+}
+
+async function silentUpdateThreadSummary(th) {
+  try {
+    if (!th || !state.settings.apiKey) return;
+    const msgs = th.messages || [];
+    const keepRecent = 24;
+    if (msgs.length <= keepRecent) return;
+    const cutoff = msgs.length - keepRecent;
+    if (cutoff - (th.summarizedCount || 0) < 8) return;
+    const toFold = msgs.slice(th.summarizedCount || 0, cutoff)
+      .map(m => `${m.role === 'user' ? '用户' : '参悟'}：${String(m.content || '').slice(0, 260)}`)
+      .join('\n');
+    const prompt = `你是长期对话上下文整理员。请把「旧前情提要」和「新增对话片段」合并浓缩为一段不超过 320 字的客观记忆摘要（严禁星号），重点保留：用户占问过的具体卦象/八字关键信息、已确认的结论与前提、用户提出过的偏好或未完待续的问题。\n\n旧前情提要：${th.summary || '无'}\n\n新增对话片段：\n${toFold}`;
+    const nextSum = (await callLLM([{ role: 'user', content: prompt }], { tier: 'flash' })).replace(/\*/g, '').trim();
+    if (nextSum && nextSum.length >= 10) {
+      th.summary = nextSum.slice(0, 460);
+      th.summarizedCount = cutoff;
+      await dbPut('chats', th);
+    }
+  } catch (e) {}
+}
+
 async function sendCanwuMessage() {
-  if (state.isStreaming || !ensureApiKey()) return;
+  if (state.isStreaming) return;
   const inp = document.getElementById('chatInput'), qRaw = inp.value.trim(), imgData = state.pendingChatImg;
   if (!qRaw && !imgData) return;
+  // 优先响应一句话本地快捷操控（查书/学情/记笔记/记备忘/改设置，离线免 Key 也能秒执行）
+  if (!imgData && qRaw) {
+    inp.value = ''; inp.style.height = '42px';
+    const handled = await tryHandleQuickAiCommand(qRaw);
+    if (handled) return;
+    inp.value = qRaw;
+  }
+  if (!ensureApiKey()) return;
   const q = qRaw || '请帮我看看这张图片里的盘面/内容，用大白话拆解关键点。';
   inp.value = ''; inp.style.height = '42px';
   clearPendingChatImage();
 
   let th = getActiveThread();
-  if (!th) { th = { id: uid('th'), room: state.canwuRoom, title: q.slice(0, 16), starred: false, messages: [], createdAt: Date.now(), updatedAt: Date.now() }; state.chats.push(th); state.activeThreadId = th.id; }
+  if (!th) { th = { id: uid('th'), room: state.canwuRoom, title: q.slice(0, 16), starred: false, messages: [], summary: '', summarizedCount: 0, createdAt: Date.now(), updatedAt: Date.now() }; state.chats.push(th); state.activeThreadId = th.id; }
   else if (th.title === '新对话') th.title = q.slice(0, 16);
 
   th.messages.push({ role: 'user', content: q, imageData: imgData || '' });
@@ -534,19 +743,24 @@ async function sendCanwuMessage() {
   state.isStreaming = true; state.userScrolledUp = false; renderCanwuView(); scrollChatToBottom(true);
 
   const bookCtx = retrieveFromSelectedBooks(state.books.filter(b => b.category === state.canwuRoom || b.category === '其他').map(b => b.id).slice(0, 4), q);
-  const mems = state.memories.filter(m => m.category === state.canwuRoom).slice(-15).map((m, i) => `${i + 1}. ${m.text}`).join('\n');
+  const mems = state.memories.filter(m => m.category === state.canwuRoom).slice(-18).map((m, i) => `${i + 1}. ${m.text}`).join('\n');
   const recentArchives = getRecentArchivesDigest(state.canwuRoom, 5);
+  const learnerProfile = buildPersonalLearnerProfilePrompt(state.canwuRoom);
+  const threadSummaryBlock = th.summary ? `\n【本对话更早的前情提要（必须连贯承接，绝不遗忘）】\n${th.summary}` : '';
+  const liuyaoDiscipline = state.canwuRoom === '六爻'
+    ? `\n【六爻专业推演铁律（野鹤《增删卜易》+《古筮真诠》体系）】：断卦严格按「定用神兼世爻 → 审月日旺衰与空破救应 → 拆动变主线（进退/回头生克/三合通关）并剔除休囚无力废爻 → 结合现实处境落六神细节与具体公历应期」展开；每展示卦象必须完整写出六爻阴阳、动静与旬空。`
+    : (state.canwuRoom === '八字' ? `\n【八字推演铁律（子平+穷通体系）】：严审月令得令、地支通根、透干格局、寒暖调候与刑冲穿破，结合大运流年流月实讲，绝不机械「缺啥补啥」。` : '');
   const mentorRule = state.canwuMentorMode
     ? `\n【当前开启了「带徒模式」】：请像坐在对面的实战师父一样引导用户自己思考！不要一上来就把所有结论和答案全倒出来，而是先点破最关键的切入点，然后抛出 1 个具体问题让用户自己判断（例如先让他定用神、或看月日旺衰、或辨动变趋势），等他下一轮回答后再点评并推进下一步。`
     : `\n【表达风格】：像一位经验老道、说话直爽有温度的私人顾问兼师父，先一针见血给出核心判断，再结合人情世故与经典理法自然展开。不要死板套用「1. 2. 3. 填表模板」，按内容逻辑自然分段、善用【】标重点即可。`;
 
   const sys = `你是用户的私人术数实战教练「参悟」，当前门类：【${state.canwuRoom}】，今日公历 ${formatDateKey(new Date())}。
 核心准则：
-1. 你拥有持久记忆系统，下面【用户长期记忆与备忘】和【用户近期实战档案库】就是你一直陪伴用户积累下来的真实记忆，绝不能说「我没有记忆」或「下次我会忘」。
+1. 你拥有跨轮次持久记忆系统，下面【本对话更早的前情提要】、【用户实时学习画像】、【用户长期记忆与备忘】和【用户近期实战档案库】都是你陪伴用户积累下来的真实记忆，只要用户不删这个对话，你始终记得全部上下文，绝不能说「我没有记忆」或「下次我会忘」。
 2. 严禁吹捧迎合和两头堵套话；如果用户理法理解错了，温和但直接指出错在哪里、为什么错。
 3. 只要展示六爻卦象，必须完整写出六爻阴阳、动静爻与旬空。
-4. 优先引用下方书房原书并标明《书名》第X页，严禁在正文中出现任何星号符号。${mentorRule}
-5. 在回答全部结束后的最后一行，单独加上标记 ###追问建议### ，并在其后换行写出 3 个站在教练角度最值得用户接着追问或演练的短句（每句 8 到 22 字，一行一句，不要加序号）。${mems ? '\n【用户长期记忆与备忘】\n' + mems : ''}${recentArchives}${getWeakSpotsPrompt()}${bookCtx ? '\n【书房原书摘录】\n' + bookCtx : ''}`;
+4. 优先引用下方书房原书并标明《书名》第X页，严禁在正文中出现任何星号符号。${liuyaoDiscipline}${mentorRule}
+5. 在回答全部结束后的最后一行，单独加上标记 ###追问建议### ，并在其后换行写出 3 个站在教练角度最值得用户接着追问或演练的短句（每句 8 到 22 字，一行一句，不要加序号）。${threadSummaryBlock}${learnerProfile}${mems ? '\n【用户长期记忆与备忘】\n' + mems : ''}${recentArchives}${getWeakSpotsPrompt()}${bookCtx ? '\n【书房原书摘录】\n' + bookCtx : ''}`;
 
   try {
     if (imgData) {
@@ -563,7 +777,8 @@ async function sendCanwuMessage() {
       aiMsg.suggestions = parsed.suggestions;
     } else {
       let fullRaw = '';
-      await callLLM([{ role: 'system', content: sys }, ...th.messages.slice(-17, -1).map(m => ({ role: m.role === 'ai' ? 'assistant' : 'user', content: m.content }))], {
+      const historySlice = th.messages.slice(-27, -1).map(m => ({ role: m.role === 'ai' ? 'assistant' : 'user', content: m.content }));
+      await callLLM([{ role: 'system', content: sys }, ...historySlice], {
         stream: true,
         onChunk: full => {
           fullRaw = full;
@@ -579,6 +794,7 @@ async function sendCanwuMessage() {
       aiMsg.suggestions = parsed.suggestions;
     }
     silentExtractAutoMemory(state.canwuRoom, q, aiMsg.content);
+    silentUpdateThreadSummary(th);
   } catch (e) { aiMsg.content = '请求中断：' + e.message; }
   finally { aiMsg.streaming = false; state.isStreaming = false; th.updatedAt = Date.now(); await dbPut('chats', th); await markDirty(); renderCanwuView(); scrollChatToBottom(false); }
 }
@@ -619,7 +835,7 @@ function renderNotesPanel(wrap) {
   wrap.innerHTML = `<div style="display:flex;gap:8px;margin-bottom:14px;"><input type="text" class="form-input" placeholder="搜索「${state.category}笔记」..." value="${escapeHtml(state.noteSearch)}" oninput="state.noteSearch=this.value;renderDivineView()" /><button class="btn-primary" style="padding:9px 16px;flex-shrink:0;" onclick="createAndOpenNote()">+ 新建</button></div>${!list.length ? `<div class="empty-box"><p>记录读经心得与断卦灵感</p><button class="btn-secondary" onclick="createAndOpenNote()">写第一篇${state.category}笔记</button></div>` : list.map(n => `<div class="card" style="cursor:pointer;padding:15px 17px;" onclick="openNoteEditor('${n.id}')"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;"><strong style="font-size:16px;">${n.pinned ? '置顶 · ' : ''}${escapeHtml(n.title || '无标题笔记')}</strong><span style="font-size:12px;color:var(--text-3);">${formatDateKey(new Date(n.updatedAt || n.createdAt))}</span></div><div class="priv-blur" style="font-size:14px;color:var(--text-2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.55;">${escapeHtml((n.body || '').replace(/\n/g, ' ')) || '轻点开始编辑...'}</div></div>`).join('')}`;
 }
 async function createAndOpenNote(preset = {}) { const n = { id: uid('nt'), category: state.category, pinned: false, title: preset.title || '', body: preset.body || '', createdAt: Date.now(), updatedAt: Date.now() }; await dbPut('notes', n); state.notes.push(n); await markDirty(); openNoteEditor(n.id); }
-function openNoteEditor(id) { const n = state.notes.find(x => x.id === id); if (!n) return; state.editingNoteId = id; document.getElementById('noteEditorMeta').textContent = n.category + '笔记 · 自动保存'; document.getElementById('notePinBtn').className = 'pill-mini xs ' + (n.pinned ? 'accent' : ''); document.getElementById('noteTitleField').value = n.title || ''; document.getElementById('noteBodyArea').value = n.body || ''; document.getElementById('noteFolderSelect').innerHTML = CATEGORIES.map(c => `<option ${c === n.category ? 'selected' : ''}>${c}</option>`).join(''); openOverlay('noteEditorOverlay'); }
+function openNoteEditor(id) { const n = state.notes.find(x => x.id === id); if (!n) return; state.editingNoteId = id; document.getElementById('noteEditorMeta').textContent = n.category + '笔记 · 自动保存'; document.getElementById('notePinBtn').className = 'pill-mini xs ' + (n.pinned ? 'accent' : ''); document.getElementById('noteTitleField').value = n.title || ''; document.getElementById('noteBodyArea').value = n.body || ''; const noteCats = Array.from(new Set([...getVisibleCategories(), n.category])); document.getElementById('noteFolderSelect').innerHTML = noteCats.map(c => `<option ${c === n.category ? 'selected' : ''}>${c}</option>`).join(''); openOverlay('noteEditorOverlay'); }
 function scheduleNoteAutoSave() { clearTimeout(noteSaveTimer); noteSaveTimer = setTimeout(saveCurrentNoteNow, 350); }
 async function saveCurrentNoteNow() { const n = state.notes.find(x => x.id === state.editingNoteId); if (!n) return; n.title = document.getElementById('noteTitleField').value.trim(); n.body = document.getElementById('noteBodyArea').value; n.updatedAt = Date.now(); await dbPut('notes', n); await markDirty(); }
 async function closeNoteEditor() { await saveCurrentNoteNow(); closeOverlay('noteEditorOverlay'); if (state.mainTab === 'divine') renderDivineView(); }
@@ -632,6 +848,7 @@ function noteInsertGanZhi() { const i = getAstroDayInfo(new Date()), ta = docume
 function isArchiveNeedFollowup(a) {
   if (a.verdict !== 'pending') return false;
   const now = Date.now(), todayStr = formatDateKey(new Date());
+  if (a.remindDate && a.remindDate <= todayStr) return true;
   if ((a.yingqiDates || []).some(dt => dt <= todayStr)) return true;
   return (now - (a.createdAt || now)) >= 7 * 86400000;
 }
@@ -659,7 +876,7 @@ function renderArchivesView() {
   const pendingFollow = state.archives.filter(isArchiveNeedFollowup).length;
   document.getElementById('archHeaderSub').textContent = state.archCategory + '档案库' + (pendingFollow ? ` (待回访${pendingFollow})` : '');
   document.getElementById('baziCompareBtn').style.display = state.archCategory === '八字' ? 'inline-flex' : 'none';
-  document.getElementById('archCatStrip').innerHTML = CATEGORIES.map(c => `<button class="cat-pill ${c === state.archCategory ? 'active' : ''}" onclick="state.archCategory='${c}';state.archGroup='全部';renderArchivesView()">${c}</button>`).join('');
+  document.getElementById('archCatStrip').innerHTML = getVisibleCategories().map(c => `<button class="cat-pill ${c === state.archCategory ? 'active' : ''}" onclick="state.archCategory='${c}';state.archGroup='全部';renderArchivesView()">${c}</button>`).join('');
   document.getElementById('archGroupStrip').innerHTML = ['全部', '待回访', '默认', ...(state.settings.groups || [])].map(g => `<button class="chip ${g === state.archGroup ? 'accent' : ''}" onclick="state.archGroup='${escapeHtml(g)}';renderArchivesView()">${escapeHtml(g)}</button>`).join('');
   const kw = (state.archSearch || '').trim().toLowerCase();
   const catList = state.archives.filter(a => a.category === state.archCategory).sort((a, b) => (b.updatedAt || b.createdAt) - (a.updatedAt || a.createdAt));
@@ -669,7 +886,28 @@ function renderArchivesView() {
     if (kw && !getArchiveSearchBlob(a).includes(kw)) return false;
     return true;
   });
-  document.getElementById('archivesScrollArea').innerHTML = !filtered.length
+  const verified = catList.filter(a => a.verdict === 'hit' || a.verdict === 'miss');
+  const hitCnt = verified.filter(a => a.verdict === 'hit').length;
+  const hitPct = verified.length ? Math.round(hitCnt / verified.length * 100) : 0;
+  const dirMap = {};
+  verified.forEach(a => {
+    const k = a.dir || a.group || '其他';
+    if (!dirMap[k]) dirMap[k] = [0, 0];
+    dirMap[k][1]++;
+    if (a.verdict === 'hit') dirMap[k][0]++;
+  });
+  const dirChips = Object.entries(dirMap).slice(0, 4).map(([k, [h, t]]) => `<span class="pill-mini xs">${escapeHtml(k)} ${h}/${t}</span>`).join('');
+  const statsBannerHtml = catList.length ? `
+    <div class="card" style="padding:11px 14px;margin-bottom:10px;background:var(--bg);">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+        <span style="font-size:12.5px;font-weight:700;color:var(--text);">【${escapeHtml(state.archCategory)}】共 ${catList.length} 份 · ${verified.length ? `已核验 ${verified.length}（准度 ${hitPct}%）` : '暂无已核验卷宗'}</span>
+        ${state.archCategory === '六爻' ? `<button class="pill-mini xs seal" onclick="closeOverlay('archivesOverlay');switchMainTab('study');importArchiveToBlindDrill()">旧卦回炉练 ▸</button>` : ''}
+      </div>
+      ${dirChips ? `<div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:6px;">${dirChips}</div>` : ''}
+    </div>
+  ` : '';
+
+  document.getElementById('archivesScrollArea').innerHTML = statsBannerHtml + (!filtered.length
     ? `<div class="empty-box"><p>「${state.archCategory} · ${state.archGroup}」未找到匹配档案</p></div>`
     : filtered.map(a => {
       const needFb = isArchiveNeedFollowup(a);
@@ -678,14 +916,14 @@ function renderArchivesView() {
           <div class="card-title priv-blur">${escapeHtml(a.title)}</div>
           <span class="pill-mini xs ${needFb?'seal':(a.verdict==='hit'?'accent':'')}">${needFb?'待回访':(a.verdict==='hit'?'已应验':(a.verdict==='miss'?'有偏差':'待验证'))}</span>
         </div>
-        <div style="font-size:12.5px;color:var(--text-3);display:flex;justify-content:space-between;">
+        <div style="font-size:12.5px;color:var(--text-3);display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px;">
           <span>${escapeHtml(a.castTimeStr || '')} · ${escapeHtml(a.group || '默认')}</span>
-          <span>${a.reports?.length ? a.reports.length + '份剖析' : ''}</span>
+          <span>${a.remindDate ? `提醒 ${escapeHtml(a.remindDate)}` : (a.reports?.length ? a.reports.length + '份剖析' : '')}</span>
         </div>
         ${a.outcome ? `<div class="priv-blur" style="font-size:13.5px;color:var(--accent);margin-top:6px;">应验：${escapeHtml(a.outcome)}</div>` : ''}
         <div style="display:flex;justify-content:flex-end;margin-top:8px;"><button style="font-size:12.5px;color:var(--text-3);" onclick="event.stopPropagation();deleteArchive('${a.id}')">删除</button></div>
       </div>`;
-    }).join('');
+    }).join(''));
 }
 function openSavedArchive(id) { const a = state.archives.find(x => x.id === id); if (!a) return; if (a.category === '六爻') openLiuyaoResult(a, true); else openGenericResult(a, true); }
 async function deleteArchive(id) { if (!confirm('删除这份档案？')) return; await dbDel('archives', id); state.archives = state.archives.filter(a => a.id !== id); await markDirty(); updateFollowupBadge(); renderArchivesView(); }
@@ -816,6 +1054,13 @@ async function buildTextVaultPayload() {
       theme: state.settings.theme, groups: state.settings.groups, myDayPillar: state.settings.myDayPillar,
       extBookUrl: state.settings.extBookUrl, weakSpots: state.settings.weakSpots,
       articleSourceCache: state.settings.articleSourceCache, kbGenCache: state.settings.kbGenCache,
+      practiceState: state.settings.practiceState,
+      practiceBank: {
+        flash: state.customFlash || [],
+        blind: state.customBlind || [],
+        yingqi: state.customYingqi || [],
+        flaw: state.customFlaw || []
+      },
       customDict: state.customDict
     }
   };
@@ -834,6 +1079,13 @@ async function buildLiteCloudPayload() {
     settingsLite: {
       theme: state.settings.theme, groups: state.settings.groups, myDayPillar: state.settings.myDayPillar,
       extBookUrl: state.settings.extBookUrl, weakSpots: state.settings.weakSpots,
+      practiceState: state.settings.practiceState,
+      practiceBank: {
+        flash: state.customFlash || [],
+        blind: state.customBlind || [],
+        yingqi: state.customYingqi || [],
+        flaw: state.customFlaw || []
+      },
       customDict: state.customDict
     }
   };
@@ -846,18 +1098,399 @@ async function applyTextVaultPayload(data) {
   }
   if (data.settingsLite) {
     if (Array.isArray(data.settingsLite.customDict)) { state.customDict = data.settingsLite.customDict; await dbPut('meta', { id: 'customDict', data: state.customDict }); }
-    Object.assign(state.settings, data.settingsLite); await saveSettingsMeta();
+    if (data.settingsLite.practiceBank && typeof data.settingsLite.practiceBank === 'object') {
+      const pb = data.settingsLite.practiceBank;
+      state.customFlash = Array.isArray(pb.flash) ? pb.flash : state.customFlash;
+      state.customBlind = Array.isArray(pb.blind) ? pb.blind : state.customBlind;
+      state.customYingqi = Array.isArray(pb.yingqi) ? pb.yingqi : state.customYingqi;
+      state.customFlaw = Array.isArray(pb.flaw) ? pb.flaw : state.customFlaw;
+      await dbPut('meta', { id: 'practiceBank', data: { flash: state.customFlash, blind: state.customBlind, yingqi: state.customYingqi, flaw: state.customFlaw } });
+    }
+    const restSettings = { ...data.settingsLite };
+    delete restSettings.customDict;
+    delete restSettings.practiceBank;
+    Object.assign(state.settings, restSettings); await saveSettingsMeta();
   }
   await loadAllFromDB(); applyVisualTheme(); renderAllCurrentViews(); updateFollowupBadge();
 }
 
 let autoCloudSyncTimer = null;
 function scheduleAutoCloudSync() {
-  const { syncUrl, vaultPass } = state.settings;
-  if (!syncUrl || !vaultPass) return;
+  const s = state.settings;
+  const canD1 = Boolean(s.syncUrl && s.vaultPass);
+  const canGh = Boolean(s.ghAutoSync && s.ghRepo && s.ghToken && s.ghPass);
+  if (!canD1 && !canGh) return;
   clearTimeout(autoCloudSyncTimer);
-  autoCloudSyncTimer = setTimeout(() => { pushToCloudD1(true); }, 4000);
+  autoCloudSyncTimer = setTimeout(() => {
+    if (canGh) pushToGithubVault(true);
+    if (canD1) pushToCloudD1(true);
+  }, 4500);
 }
+
+// ==================== 6B. GitHub 私有仓库分片 AES-256-GCM 加密保险箱（突破 1MB 限制，换机书与数据全量恢复） ====================
+function utf8ToBase64(str) {
+  const bytes = new TextEncoder().encode(str);
+  let bin = '';
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+  }
+  return btoa(bin);
+}
+function base64ToUtf8(b64) {
+  const clean = String(b64 || '').replace(/\s+/g, '');
+  const bin = atob(clean);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new TextDecoder().decode(bytes);
+}
+function parseGhRepoSpec(raw) {
+  const cleaned = String(raw || '').trim()
+    .replace(/^https?:\/\/github\.com\//i, '')
+    .replace(/\.git$/i, '')
+    .replace(/^\/+|\/+$/g, '');
+  const m = cleaned.match(/^([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)$/);
+  return m ? `${m[1]}/${m[2]}` : '';
+}
+function getGhSyncConfig() {
+  const s = state.settings;
+  return {
+    repo: parseGhRepoSpec(s.ghRepo),
+    branch: (s.ghBranch || 'main').trim() || 'main',
+    path: (s.ghPath || 'cangwang-sync.enc.json').trim().replace(/^\/+/, '') || 'cangwang-sync.enc.json',
+    token: (s.ghToken || '').trim(),
+    pass: (s.ghPass || '').trim(),
+    includeBooks: s.ghIncludeBooks !== false
+  };
+}
+function buildGhHeaders(token, accept = 'application/vnd.github+json') {
+  return {
+    'Authorization': `Bearer ${token}`,
+    'Accept': accept,
+    'X-GitHub-Api-Version': '2022-11-28',
+    'Content-Type': 'application/json'
+  };
+}
+function setGhSyncStatus(text) {
+  const el = document.getElementById('ghSyncStatus');
+  if (el) el.textContent = text;
+}
+function encodeGhPath(p) {
+  return String(p || '').split('/').filter(Boolean).map(encodeURIComponent).join('/');
+}
+function getGhBookShardDir(corePath) {
+  const idx = corePath.lastIndexOf('/');
+  return idx >= 0 ? corePath.slice(0, idx + 1) + 'books/' : 'books/';
+}
+function calcQuickBookFingerprint(book, chs) {
+  const totalLen = chs.reduce((a, c) => a + (c.content?.length || 0) + (c.modernText?.length || 0), 0);
+  const annLen = JSON.stringify(book.annotations || {}).length;
+  return `${book.title}|${book.category}|${chs.length}|${totalLen}|${annLen}|${book.lastPageNum || 1}`;
+}
+
+async function ghReadFileText(cfg, filePath) {
+  const url = `https://api.github.com/repos/${cfg.repo}/contents/${encodeGhPath(filePath)}?ref=${encodeURIComponent(cfg.branch)}`;
+  const resp = await fetch(url, { headers: buildGhHeaders(cfg.token) });
+  if (resp.status === 404) return null;
+  if (!resp.ok) throw new Error(`读取 ${filePath} 失败 (HTTP ${resp.status})`);
+  const fileObj = await resp.json();
+  if (fileObj.content) return base64ToUtf8(fileObj.content);
+  // 超过 1MB 的文件，GitHub Contents API 不内联 content，改走 Git Blobs API 避免私有库 CORS 问题
+  if (fileObj.sha) {
+    const blobResp = await fetch(`https://api.github.com/repos/${cfg.repo}/git/blobs/${fileObj.sha}`, {
+      headers: buildGhHeaders(cfg.token, 'application/vnd.github.raw+json')
+    });
+    if (!blobResp.ok) throw new Error(`读取大文件 Blob 失败 (HTTP ${blobResp.status})`);
+    return await blobResp.text();
+  }
+  throw new Error('云端文件为空');
+}
+
+async function ghPutFileText(cfg, filePath, contentText, commitMsg) {
+  const url = `https://api.github.com/repos/${cfg.repo}/contents/${encodeGhPath(filePath)}`;
+  let sha = '';
+  const checkResp = await fetch(`${url}?ref=${encodeURIComponent(cfg.branch)}`, { headers: buildGhHeaders(cfg.token) });
+  if (checkResp.ok) {
+    const existing = await checkResp.json();
+    sha = existing.sha || '';
+  } else if (checkResp.status !== 404) {
+    throw new Error(`检查远端文件失败 (HTTP ${checkResp.status})`);
+  }
+  const body = { message: commitMsg, content: utf8ToBase64(contentText), branch: cfg.branch };
+  if (sha) body.sha = sha;
+  const putResp = await fetch(url, { method: 'PUT', headers: buildGhHeaders(cfg.token), body: JSON.stringify(body) });
+  if (!putResp.ok) {
+    const errJson = await putResp.json().catch(() => ({}));
+    throw new Error(errJson.message || `写入 ${filePath} 失败 (HTTP ${putResp.status})`);
+  }
+}
+
+async function buildCoreShardedPayload(includeBooks) {
+  const histAll = (await dbGetAll('history')).sort((a, b) => (b.histCreatedAt || b.createdAt || 0) - (a.histCreatedAt || a.createdAt || 0)).slice(0, 200);
+  const allBooks = await dbGetAll('books');
+  const allChapters = await dbGetAll('chapters');
+  const shardDir = getGhBookShardDir((state.settings.ghPath || 'cangwang-sync.enc.json').trim());
+  const bookIndex = includeBooks ? allBooks.map(b => {
+    const chs = allChapters.filter(c => c.bookId === b.id);
+    return { id: b.id, title: b.title, category: b.category, chapterCount: chs.length, path: `${shardDir}${b.id}.enc.json`, fp: calcQuickBookFingerprint(b, chs) };
+  }) : [];
+  return {
+    version: 'CangwangV17_Sharded',
+    exportedAt: new Date().toISOString(),
+    notes: await dbGetAll('notes'),
+    archives: await dbGetAll('archives'),
+    history: histAll,
+    chats: await dbGetAll('chats'),
+    memories: await dbGetAll('memories'),
+    footprints: await dbGetAll('footprints'),
+    bookIndex,
+    settingsLite: {
+      theme: state.settings.theme, edgeSwipeBack: state.settings.edgeSwipeBack !== false,
+      startTab: state.settings.startTab || 'library', readerSimp: Boolean(state.settings.readerSimp),
+      groups: state.settings.groups, myDayPillar: state.settings.myDayPillar,
+      extBookUrl: state.settings.extBookUrl, weakSpots: state.settings.weakSpots,
+      articleSourceCache: state.settings.articleSourceCache, kbGenCache: state.settings.kbGenCache,
+      practiceState: state.settings.practiceState,
+      practiceBank: {
+        flash: state.customFlash || [], blind: state.customBlind || [],
+        yingqi: state.customYingqi || [], flaw: state.customFlaw || []
+      },
+      customDict: state.customDict
+    }
+  };
+}
+
+async function testGithubSyncConnection() {
+  await saveGeneralSettings(true);
+  const cfg = getGhSyncConfig();
+  if (!cfg.repo) return showToast('请先填写私有仓库名（格式：用户名/仓库名）');
+  if (!cfg.token) return showToast('请先填写 GitHub Token');
+  const btn = document.getElementById('ghTestBtn');
+  if (btn) { btn.disabled = true; btn.textContent = '检测中...'; }
+  setGhSyncStatus('正在验证 GitHub 仓库与权限...');
+  try {
+    const rRepo = await fetch(`https://api.github.com/repos/${cfg.repo}`, { headers: buildGhHeaders(cfg.token) });
+    if (!rRepo.ok) throw new Error(rRepo.status === 401 ? 'Token 无效或已过期 (401)' : (rRepo.status === 404 ? '未找到该仓库或 Token 无权访问 (404)' : `HTTP ${rRepo.status}`));
+    const meta = await rRepo.json();
+    const privWarn = meta.private ? '私有仓库' : '警告：当前为公开仓库，强烈建议改为 Private！';
+    const rFile = await fetch(`https://api.github.com/repos/${cfg.repo}/contents/${encodeGhPath(cfg.path)}?ref=${encodeURIComponent(cfg.branch)}`, { headers: buildGhHeaders(cfg.token) });
+    const fileNote = rFile.ok ? '已发现云端加密保险箱' : (rFile.status === 404 ? '仓库连通，首次推送将自动创建加密保险箱' : `文件检查状态 ${rFile.status}`);
+    setGhSyncStatus(`连接成功 · ${meta.full_name}（${privWarn}）· ${fileNote}`);
+    showToast(meta.private ? 'GitHub 私有仓库连接成功' : '已连接，但请先将该仓库设为私有！');
+  } catch (e) {
+    setGhSyncStatus('连接失败：' + e.message);
+    showToast('连接失败：' + e.message);
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = '测试连接'; }
+  }
+}
+
+async function pushToGithubVault(silent = false) {
+  if (!silent) await saveGeneralSettings(true);
+  const cfg = getGhSyncConfig();
+  if (!cfg.repo || !cfg.token || !cfg.pass) {
+    if (!silent) { showToast('请先填齐仓库名、GitHub Token 与本地加密口令'); openSettings('sync'); }
+    return;
+  }
+  const btn = document.getElementById('ghPushBtn');
+  if (!silent && btn) { btn.disabled = true; btn.textContent = '加密推送中...'; }
+  if (!silent) setGhSyncStatus('正在本地 AES-256-GCM 加密核心数据...');
+  try {
+    const corePayload = await buildCoreShardedPayload(cfg.includeBooks);
+    const encCore = await encryptPayload(JSON.stringify(corePayload), cfg.pass);
+    await ghPutFileText(cfg, cfg.path, encCore, `参悟核心加密同步 ${formatDateTimeCn(new Date())}`);
+
+    let uploadedBooks = 0;
+    if (cfg.includeBooks && corePayload.bookIndex.length) {
+      if (!state.settings.ghBookHashes || typeof state.settings.ghBookHashes !== 'object') state.settings.ghBookHashes = {};
+      const allBooks = await dbGetAll('books');
+      const allChapters = await dbGetAll('chapters');
+      for (let i = 0; i < corePayload.bookIndex.length; i++) {
+        const bi = corePayload.bookIndex[i];
+        if (state.settings.ghBookHashes[bi.id] === bi.fp) continue;
+        const bk = allBooks.find(x => x.id === bi.id);
+        if (!bk) continue;
+        const chs = allChapters.filter(c => c.bookId === bi.id);
+        if (!silent) setGhSyncStatus(`正在加密推送书籍（${i + 1}/${corePayload.bookIndex.length}）：《${bk.title}》...`);
+        const bkEnc = await encryptPayload(JSON.stringify({ book: bk, chapters: chs }), cfg.pass);
+        await ghPutFileText(cfg, bi.path, bkEnc, `参悟书籍加密同步 ${bk.title}`);
+        state.settings.ghBookHashes[bi.id] = bi.fp;
+        uploadedBooks++;
+      }
+    }
+    state.settings.dirtySinceBackup = false;
+    state.settings.ghLastSyncAt = new Date().toLocaleString();
+    document.getElementById('backupDot')?.classList.remove('show');
+    await saveSettingsMeta();
+    const kb = (encCore.length / 1024).toFixed(1);
+    const bookNote = cfg.includeBooks ? ` · 书籍清单 ${corePayload.bookIndex.length} 本（本次增量 ${uploadedBooks} 本）` : ' · 仅核心轻量';
+    setGhSyncStatus(`上次 GitHub 加密同步：${state.settings.ghLastSyncAt}（核心 ${kb} KB${bookNote}）`);
+    if (!silent) showToast(`已加密推送到 GitHub（核心 ${kb} KB${uploadedBooks ? ` + ${uploadedBooks} 本书` : ''}）`);
+  } catch (e) {
+    if (!silent) {
+      setGhSyncStatus('推送失败：' + e.message);
+      showToast('GitHub 推送失败：' + e.message);
+    }
+  } finally {
+    if (!silent && btn) { btn.disabled = false; btn.textContent = '加密推送'; }
+  }
+}
+
+async function pullFromGithubVault() {
+  await saveGeneralSettings(true);
+  const cfg = getGhSyncConfig();
+  if (!cfg.repo || !cfg.token || !cfg.pass) { showToast('请先填齐仓库名、GitHub Token 与本地加密口令'); openSettings('sync'); return; }
+  const btn = document.getElementById('ghPullBtn');
+  if (btn) { btn.disabled = true; btn.textContent = '拉取解密中...'; }
+  setGhSyncStatus('正在从 GitHub 拉取并本地解密预览...');
+  try {
+    const wrappedStr = await ghReadFileText(cfg, cfg.path);
+    if (!wrappedStr) throw new Error('云端尚未创建备份文件，请先在旧设备点「加密推送」');
+    let plainObj;
+    try {
+      plainObj = await decryptPayload(wrappedStr, cfg.pass);
+    } catch (decErr) {
+      throw new Error('解密失败，请核对「本地加密口令」是否与推送时一致');
+    }
+    const bookCnt = Array.isArray(plainObj.bookIndex) ? plainObj.bookIndex.length : (Array.isArray(plainObj.books) ? plainObj.books.length : 0);
+    const archCnt = Array.isArray(plainObj.archives) ? plainObj.archives.length : 0;
+    const chatCnt = Array.isArray(plainObj.chats) ? plainObj.chats.length : 0;
+    const noteCnt = Array.isArray(plainObj.notes) ? plainObj.notes.length : 0;
+    const expTime = plainObj.exportedAt ? new Date(plainObj.exportedAt).toLocaleString() : '未知时间';
+    if (!confirm(`云端加密保险箱（保存于 ${expTime}）：\n• 书籍：${bookCnt} 本\n• 实战档案：${archCnt} 份\n• 参悟聊天：${chatCnt} 组\n• 笔记：${noteCnt} 篇\n\n确认合并恢复到当前设备吗？（本机独有记录保留，同 ID 以云端为准）`)) {
+      setGhSyncStatus('已取消拉回恢复');
+      return;
+    }
+    await applyTextVaultPayload(plainObj);
+
+    let restoredBooks = 0;
+    if (Array.isArray(plainObj.bookIndex) && plainObj.bookIndex.length) {
+      if (!state.settings.ghBookHashes || typeof state.settings.ghBookHashes !== 'object') state.settings.ghBookHashes = {};
+      for (let i = 0; i < plainObj.bookIndex.length; i++) {
+        const bi = plainObj.bookIndex[i];
+        const localHas = state.books.some(b => b.id === bi.id);
+        if (localHas && state.settings.ghBookHashes[bi.id] === bi.fp) continue;
+        setGhSyncStatus(`正在解密恢复书籍（${i + 1}/${plainObj.bookIndex.length}）：《${bi.title}》...`);
+        const bkRaw = await ghReadFileText(cfg, bi.path);
+        if (!bkRaw) continue;
+        const bkData = await decryptPayload(bkRaw, cfg.pass);
+        if (bkData?.book) await dbPut('books', bkData.book);
+        if (Array.isArray(bkData?.chapters)) {
+          for (const ch of bkData.chapters) await dbPut('chapters', ch);
+        }
+        state.settings.ghBookHashes[bi.id] = bi.fp;
+        restoredBooks++;
+      }
+      await loadAllFromDB(); applyVisualTheme(); renderAllCurrentViews(); updateFollowupBadge();
+    }
+    state.settings.ghLastSyncAt = new Date().toLocaleString();
+    await saveSettingsMeta();
+    setGhSyncStatus(`已于 ${state.settings.ghLastSyncAt} 从 GitHub 完整恢复${restoredBooks ? `（含 ${restoredBooks} 本纯文书）` : ''}`);
+    closeSheet('sheet-settings');
+    showToast(`已解密恢复云端数据${restoredBooks ? `与 ${restoredBooks} 本书籍` : ''}`);
+  } catch (e) {
+    setGhSyncStatus('拉回失败：' + e.message);
+    showToast('拉回失败：' + e.message);
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = '拉回恢复'; }
+  }
+}
+
+async function copyGhRecoveryCode() {
+  await saveGeneralSettings(true);
+  const cfg = getGhSyncConfig();
+  if (!cfg.repo || !cfg.token || !cfg.pass) return showToast('请先填齐私有仓库名、Token 与加密口令');
+  const code = 'CANWU-SYNC-V1:' + utf8ToBase64(JSON.stringify({
+    r: cfg.repo, b: cfg.branch, p: cfg.path, t: cfg.token, k: cfg.pass, ib: cfg.includeBooks
+  }));
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(code).then(() => showToast('已复制换机配置串！请仅存入 iPhone 密码或加密备忘录')).catch(() => fallbackCopy(code));
+  } else fallbackCopy(code);
+}
+
+async function importGhRecoveryCode() {
+  const raw = prompt('请粘贴之前保存的换机配置串（以 CANWU-SYNC-V1: 开头）：');
+  if (!raw || !raw.trim()) return;
+  try {
+    const cleaned = raw.trim().replace(/^CANWU-SYNC-V1:/i, '');
+    const obj = JSON.parse(base64ToUtf8(cleaned));
+    if (!obj.r || !obj.t || !obj.k) throw new Error('配置串缺少必要字段');
+    state.settings.ghRepo = obj.r;
+    state.settings.ghBranch = obj.b || 'main';
+    state.settings.ghPath = obj.p || 'cangwang-sync.enc.json';
+    state.settings.ghToken = obj.t;
+    state.settings.ghPass = obj.k;
+    state.settings.ghIncludeBooks = obj.ib !== false;
+    await saveSettingsMeta();
+    openSettings('sync');
+    showToast('换机配置串已导入！现在点「拉回恢复」即可找回全部书与数据');
+  } catch (e) {
+    showToast('配置串格式有误：' + e.message);
+  }
+}
+
+// ==================== 6C. 本地 4 位隐私锁（加盐 SHA-256 哈希，不存明文） ====================
+let pinLockBuf = '';
+async function hashPinWithSalt(pin, salt) {
+  const data = new TextEncoder().encode(`${salt}:${pin}:canwu`);
+  const digest = await crypto.subtle.digest('SHA-256', data);
+  return Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+function updatePinLockUI() {
+  const hasPin = Boolean(state.settings.pinHash);
+  const st = document.getElementById('pinLockStatusTxt');
+  const btn = document.getElementById('pinLockCfgBtn');
+  if (st) st.textContent = hasPin ? '已开启（下次打开参悟需输 4 位密码）' : '未开启（开启后打开参悟需输 4 位密码）';
+  if (btn) btn.textContent = hasPin ? '关闭/改密码' : '开启隐私锁';
+}
+async function configurePrivacyPinLock() {
+  if (state.settings.pinHash) {
+    const cur = prompt('请输入当前 4 位隐私锁密码以关闭（留空取消）：');
+    if (cur === null || !cur.trim()) return;
+    const h = await hashPinWithSalt(cur.trim(), state.settings.pinSalt || '');
+    if (h !== state.settings.pinHash) return showToast('原密码不正确');
+    state.settings.pinHash = ''; state.settings.pinSalt = '';
+    await saveSettingsMeta(); updatePinLockUI(); showToast('已关闭本地隐私锁');
+    return;
+  }
+  const p1 = prompt('请设置 4 位数字隐私锁密码（仅存本机加密哈希）：');
+  if (!p1 || !/^\d{4}$/.test(p1.trim())) return showToast('请输入恰好 4 位数字');
+  const p2 = prompt('请再次输入 4 位数字确认：');
+  if (p2?.trim() !== p1.trim()) return showToast('两次输入的密码不一致');
+  const salt = uid('pin');
+  state.settings.pinSalt = salt;
+  state.settings.pinHash = await hashPinWithSalt(p1.trim(), salt);
+  await saveSettingsMeta();
+  updatePinLockUI();
+  showToast('已开启 4 位本地隐私锁');
+}
+function openPrivacyLockIfEnabled() {
+  if (!state.settings.pinHash) return;
+  pinLockBuf = '';
+  renderPinLockDots();
+  document.getElementById('privacyLockOverlay')?.classList.add('open');
+}
+function renderPinLockDots() {
+  document.querySelectorAll('#pinLockDots .pin-dot').forEach((d, idx) => d.classList.toggle('filled', idx < pinLockBuf.length));
+}
+async function tapPinLockKey(digit) {
+  if (pinLockBuf.length >= 4) return;
+  pinLockBuf += digit;
+  renderPinLockDots();
+  if (pinLockBuf.length === 4) {
+    const h = await hashPinWithSalt(pinLockBuf, state.settings.pinSalt || '');
+    if (h === state.settings.pinHash) {
+      document.getElementById('privacyLockOverlay')?.classList.remove('open');
+      pinLockBuf = ''; renderPinLockDots();
+    } else {
+      const hint = document.getElementById('pinLockHint');
+      if (hint) hint.textContent = '密码不对，请重试';
+      pinLockBuf = ''; renderPinLockDots();
+    }
+  }
+}
+function backspacePinLockKey() { pinLockBuf = pinLockBuf.slice(0, -1); renderPinLockDots(); }
+function clearPinLockInput() { pinLockBuf = ''; renderPinLockDots(); }
 
 async function pushToCloudD1(silent = false) {
   if (!silent) saveGeneralSettings(true);
@@ -894,7 +1527,7 @@ async function pullFromCloudD1() {
 async function prepareLocalBackup() {
   const str = JSON.stringify(await buildTextVaultPayload());
   preparedBackupBlob = new Blob([str], { type: 'application/json' });
-  preparedBackupName = `藏往V10备份_${formatDateKey(new Date())}.json`;
+  preparedBackupName = `参悟备份_${formatDateKey(new Date())}.json`;
   const btn = document.getElementById('saveBackupBtn'); btn.disabled = false; btn.style.opacity = '1';
   document.getElementById('packBackupBtn').textContent = '已打包 (' + (str.length / 1024).toFixed(1) + ' KB)';
   showToast('已打包，请点「2. 存到 iCloud」');
@@ -903,7 +1536,7 @@ function triggerLocalBackupSave() {
   if (!preparedBackupBlob) return;
   const file = new File([preparedBackupBlob], preparedBackupName, { type: 'application/json' });
   state.settings.dirtySinceBackup = false; document.getElementById('backupDot')?.classList.remove('show'); saveSettingsMeta();
-  if (navigator.canShare && navigator.canShare({ files: [file] })) navigator.share({ files: [file], title: '藏往备份', text: '请选择存储到文件存入 iCloud 云盘' }).catch(() => fallbackAnchorDownload(preparedBackupBlob, preparedBackupName));
+  if (navigator.canShare && navigator.canShare({ files: [file] })) navigator.share({ files: [file], title: '参悟备份', text: '请选择存储到文件存入 iCloud 云盘' }).catch(() => fallbackAnchorDownload(preparedBackupBlob, preparedBackupName));
   else fallbackAnchorDownload(preparedBackupBlob, preparedBackupName);
 }
 function fallbackAnchorDownload(blob, name) { const url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 1000); }
@@ -968,24 +1601,42 @@ async function addNewAiProfile() {
   showToast(`已新增方案「${name}」，以后可随时下拉切换`);
 }
 
-function openSettings() {
+function switchSettingsTab(tab = 'general') {
+  document.querySelectorAll('#settingsSegBar button').forEach(b => b.classList.toggle('active', b.dataset.stab === tab));
+  document.querySelectorAll('.settings-pane').forEach(p => p.classList.toggle('active', p.id === 'settingsPane-' + tab));
+}
+
+function openSettings(tab = 'general') {
   const s = state.settings;
   renderAiProfileSelect();
+  applyVisualTheme();
+  switchSettingsTab(tab || 'general');
   document.getElementById('cfgCoinSound').checked = s.coinSound !== false;
+  const esb = document.getElementById('cfgEdgeSwipeBack'); if (esb) esb.checked = s.edgeSwipeBack !== false;
+  const labChk = document.getElementById('cfgEnableLabCats'); if (labChk) labChk.checked = Boolean(s.enableLabCats);
   document.getElementById('cfgUseTier').value = s.useTier || 'flash';
   document.getElementById('cfgVisKey').value = s.visionApiKey || '';
   document.getElementById('cfgVisBaseUrl').value = s.visionBaseUrl || '';
   document.getElementById('cfgVisModel').value = s.visionModel || '';
   document.getElementById('cfgRedactNames').checked = s.redactNames !== false;
   document.getElementById('cfgMyDayPillar').value = s.myDayPillar || '';
-  document.getElementById('cfgExtBookUrl').value = s.extBookUrl || 'https://z-lib.gs/s/{q}';
+  const curExt = (!s.extBookUrl || s.extBookUrl.includes('z-lib.gs')) ? 'https://annas-archive.org/search?q={q}' : s.extBookUrl;
+  document.getElementById('cfgExtBookUrl').value = curExt;
+  document.getElementById('cfgGhRepo').value = s.ghRepo || '';
+  document.getElementById('cfgGhBranch').value = s.ghBranch || 'main';
+  document.getElementById('cfgGhPath').value = s.ghPath || 'cangwang-sync.enc.json';
+  document.getElementById('cfgGhToken').value = s.ghToken || '';
+  document.getElementById('cfgGhPass').value = s.ghPass || '';
+  document.getElementById('cfgGhIncludeBooks').checked = s.ghIncludeBooks !== false;
+  document.getElementById('cfgGhAutoSync').checked = Boolean(s.ghAutoSync);
+  updatePinLockUI();
+  setGhSyncStatus(s.ghLastSyncAt ? '上次 GitHub 加密同步：' + s.ghLastSyncAt : '未配置（填入私有仓库、Token 与加密口令即可免费跨设备同步）');
   document.getElementById('cfgSyncUrl').value = s.syncUrl || '';
   document.getElementById('cfgVaultPass').value = s.vaultPass || '';
   document.getElementById('cfgE2eEncrypt').checked = s.e2eEncrypt !== false;
   const est = ((s.tokensIn / 1e6) * 1.5 + (s.tokensOut / 1e6) * 5).toFixed(3);
   document.getElementById('costStatsBox').textContent = `累计估算：输入 ${s.tokensIn} / 输出 ${s.tokensOut} tokens（约 ¥${est}）`;
   document.getElementById('cloudSyncStatus').textContent = s.lastSyncAt ? '上次同步：' + s.lastSyncAt : '未配置云同步（推荐使用上方 iCloud 备份）';
-  injectStartTabSettingOnce();
   const stSel = document.getElementById('cfgStartTab'); if (stSel) stSel.value = s.startTab || 'library';
   refreshStorageStats();
   openSheet('sheet-settings');
@@ -999,13 +1650,26 @@ async function saveGeneralSettings(silent = false) {
   prof.proModel = document.getElementById('cfgProModel').value.trim() || 'deepseek-reasoner';
   s.apiKey = prof.apiKey; s.baseUrl = prof.baseUrl; s.flashModel = prof.flashModel; s.proModel = prof.proModel;
   s.coinSound = document.getElementById('cfgCoinSound').checked;
+  const esb = document.getElementById('cfgEdgeSwipeBack'); if (esb) s.edgeSwipeBack = esb.checked;
+  const labChk = document.getElementById('cfgEnableLabCats'); if (labChk) s.enableLabCats = labChk.checked;
+  const stSel = document.getElementById('cfgStartTab'); if (stSel) s.startTab = stSel.value || 'library';
   s.useTier = document.getElementById('cfgUseTier').value;
   s.visionApiKey = document.getElementById('cfgVisKey').value.trim();
   s.visionBaseUrl = document.getElementById('cfgVisBaseUrl').value.trim();
   s.visionModel = document.getElementById('cfgVisModel').value.trim();
   s.redactNames = document.getElementById('cfgRedactNames').checked;
   s.myDayPillar = document.getElementById('cfgMyDayPillar').value.trim();
-  s.extBookUrl = document.getElementById('cfgExtBookUrl').value.trim() || 'https://z-lib.gs/s/{q}';
+  s.extBookUrl = document.getElementById('cfgExtBookUrl').value.trim() || 'https://annas-archive.org/search?q={q}';
+  const ghRepoEl = document.getElementById('cfgGhRepo');
+  if (ghRepoEl) {
+    s.ghRepo = ghRepoEl.value.trim();
+    s.ghBranch = document.getElementById('cfgGhBranch').value.trim() || 'main';
+    s.ghPath = document.getElementById('cfgGhPath').value.trim() || 'cangwang-sync.enc.json';
+    s.ghToken = document.getElementById('cfgGhToken').value.trim();
+    s.ghPass = document.getElementById('cfgGhPass').value.trim();
+    s.ghIncludeBooks = document.getElementById('cfgGhIncludeBooks').checked;
+    s.ghAutoSync = document.getElementById('cfgGhAutoSync').checked;
+  }
   s.syncUrl = document.getElementById('cfgSyncUrl').value.trim();
   s.vaultPass = document.getElementById('cfgVaultPass').value.trim();
   s.e2eEncrypt = document.getElementById('cfgE2eEncrypt').checked;
@@ -1070,6 +1734,21 @@ async function loadAllFromDB() {
     if (!state.settings.v10Migrated) { state.settings.theme = state.settings.theme || 'shuimo'; state.settings.v10Migrated = true; await saveSettingsMeta(); }
   }
   const cd = await dbGet('meta', 'customDict'); if (Array.isArray(cd?.data)) state.customDict = cd.data;
+  const pb = await dbGet('meta', 'practiceBank');
+  if (pb?.data && typeof pb.data === 'object') {
+    state.customFlash = Array.isArray(pb.data.flash) ? pb.data.flash : [];
+    state.customBlind = Array.isArray(pb.data.blind) ? pb.data.blind : [];
+    state.customYingqi = Array.isArray(pb.data.yingqi) ? pb.data.yingqi : [];
+    state.customFlaw = Array.isArray(pb.data.flaw) ? pb.data.flaw : [];
+  }
+  const ps = state.settings.practiceState;
+  if (ps && typeof ps === 'object') {
+    if (ps.lastCat && (state.settings.enableLabCats || !LAB_CATS.includes(ps.lastCat))) state.studyCat = ps.lastCat;
+    if (ps.lastMode) state.practiceMode = ps.lastMode;
+    if (ps.lastLevel) state.pracLevel = ps.lastLevel;
+    if (typeof ps.doneCount === 'number') state.pracDoneCount = ps.doneCount;
+    if (typeof ps.roundTarget === 'number') state.pracRoundTarget = ps.roundTarget;
+  }
   state.books = await dbGetAll('books'); state.chapters = await dbGetAll('chapters'); state.notes = await dbGetAll('notes');
   state.archives = await dbGetAll('archives'); state.history = await dbGetAll('history');
   state.chats = await dbGetAll('chats'); state.memories = await dbGetAll('memories');
@@ -1090,11 +1769,19 @@ async function initApp() {
     else { state.userScrolledUp = false; document.getElementById('scrollLatestBtn').classList.remove('show'); }
   });
   document.getElementById('chatInput').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendCanwuMessage(); } });
-  reorderBottomNavLibraryFirst();
   renderCatStrip(); renderCanwuRoomStrip(); startLiveClockSync(); bindPhoneShakeForCast();
   bindMainSwipeNavigation();
+  bindGlobalSwipeBack();
   const startTab = state.settings.startTab || 'library';
   switchMainTab(startTab);
+  openPrivacyLockIfEnabled();
+  // 主动向 iOS Safari / 浏览器申请持久化本地存储保护，并注册轻量离线壳
+  if (navigator.storage && typeof navigator.storage.persist === 'function') {
+    navigator.storage.persist().catch(() => {});
+  }
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === '127.0.0.1' || location.hostname === 'localhost')) {
+    navigator.serviceWorker.register('./sw.js?v=17').catch(() => {});
+  }
   // 包装 markDirty：只要配好了云同步地址和口令，每次新增档案/笔记/备忘自动在后台静默同步
   if (typeof markDirty === 'function' && !markDirty._cloudWrapped) {
     const origMarkDirty = markDirty;
@@ -1116,18 +1803,18 @@ function bindMainSwipeNavigation() {
     const t = e.target;
     ignore = Boolean(
       document.querySelector('.overlay-page.open, .sheet-backdrop.open, .side-drawer.open') ||
-      t.closest('.cat-strip, .bz-h-strip, input, textarea, select, .zen-ring, .compass-dial-wrap')
+      t.closest('.cat-strip, .bz-h-strip, .prac-toc-strip, .canwu-quick-bar, input, textarea, select, .zen-ring, .compass-dial-wrap')
     );
     if (ignore || !e.touches || e.touches.length !== 1) return;
     sx = e.touches[0].clientX;
     sy = e.touches[0].clientY;
+    if (sx <= 30) ignore = true; // 留给左边缘返回手势，绝不冲突
   }, { passive: true });
   shell.addEventListener('touchend', e => {
     if (ignore || !e.changedTouches || !e.changedTouches.length) return;
     const dx = e.changedTouches[0].clientX - sx;
     const dy = e.changedTouches[0].clientY - sy;
-    if (Math.abs(dx) < 72 || Math.abs(dx) < Math.abs(dy) * 1.65) return;
-    // 在研习页内，优先左右滑动切换「实战演习 <-> 断法库」
+    if (Math.abs(dx) < 76 || Math.abs(dx) < Math.abs(dy) * 1.7) return;
     if (state.mainTab === 'study') {
       if (dx < 0 && state.studySub === 'practice') { switchStudySub('kb'); return; }
       if (dx > 0 && state.studySub === 'kb') { switchStudySub('practice'); return; }
@@ -1138,34 +1825,106 @@ function bindMainSwipeNavigation() {
     if (nextIdx >= 0 && nextIdx < tabOrder.length) switchMainTab(tabOrder[nextIdx]);
   }, { passive: true });
 }
+
+// iPhone 习惯：全站左边缘右滑返回 + 侧边栏左滑收起 + 底部抽屉顶部下拉收起
+function closeTopmostOverlayBySwipe() {
+  const openInReader = ['inReaderChartDrawer', 'inReaderAiDrawer', 'readerJumpModal'].find(id => document.getElementById(id)?.classList.contains('open'));
+  if (openInReader) {
+    if (openInReader === 'inReaderChartDrawer' && typeof closeInReaderChartDrawer === 'function') closeInReaderChartDrawer();
+    else if (openInReader === 'inReaderAiDrawer' && typeof closeInReaderAiDrawer === 'function') closeInReaderAiDrawer();
+    else if (typeof closeReaderJumpModal === 'function') closeReaderJumpModal();
+    return true;
+  }
+  const openOverlays = Array.from(document.querySelectorAll('.overlay-page.open'));
+  if (!openOverlays.length) return false;
+  const top = openOverlays[openOverlays.length - 1];
+  if (top.id === 'readerOverlay' && typeof closeReader === 'function') closeReader();
+  else if (top.id === 'noteEditorOverlay' && typeof closeNoteEditor === 'function') closeNoteEditor();
+  else closeOverlay(top.id);
+  return true;
+}
+
+function bindGlobalSwipeBack() {
+  if (document._edgeSwipeBackBound) return;
+  document._edgeSwipeBackBound = true;
+  let mode = '', sx = 0, sy = 0, activeSheetId = '';
+  const pill = document.getElementById('edgeBackIndicator');
+  const resetPill = () => {
+    if (!pill) return;
+    pill.style.opacity = '0';
+    pill.style.transform = 'translate(-100%, -50%)';
+    pill.classList.remove('ready');
+  };
+
+  document.addEventListener('touchstart', e => {
+    mode = ''; activeSheetId = '';
+    if (!e.touches || e.touches.length !== 1) return;
+    const t = e.target;
+    sx = e.touches[0].clientX;
+    sy = e.touches[0].clientY;
+
+    // 1. 左侧边抽屉打开时：支持向左滑收起
+    if (document.getElementById('sideDrawer')?.classList.contains('open')) {
+      mode = 'drawer';
+      return;
+    }
+    // 2. 底部抽屉打开时：手指在抽屉顶部 72px 内支持下拉收起
+    const openSheets = Array.from(document.querySelectorAll('.sheet-backdrop.open'));
+    if (openSheets.length) {
+      const topSheet = openSheets[openSheets.length - 1];
+      const panel = topSheet.querySelector('.sheet-panel');
+      if (panel && panel.scrollTop <= 2) {
+        const rect = panel.getBoundingClientRect();
+        if (sy >= rect.top && sy <= rect.top + 76) {
+          mode = 'sheet';
+          activeSheetId = topSheet.id;
+        }
+      }
+      return;
+    }
+    // 3. 全屏浮层：开启设置且从左边缘起手时右滑返回（避让横向滚动条/滑块/左右翻页阅读器）
+    if (state.settings.edgeSwipeBack === false) return;
+    if (!document.querySelector('.overlay-page.open, .inreader-drawer-mask.open')) return;
+    if (t.closest('.bz-h-strip, .cat-strip, .prac-toc-strip, input[type="range"], .compass-dial-wrap')) return;
+    const readerOpen = document.getElementById('readerOverlay')?.classList.contains('open') && !document.querySelector('.inreader-drawer-mask.open');
+    if (readerOpen) {
+      const pm = state.settings.pageMode || 'scroll';
+      if (pm !== 'scroll') return; // 左右平移/仿真卷页模式保留翻页手势，绝不误关书
+      if (sx > 24) return;
+    } else if (sx > 32) {
+      return;
+    }
+    mode = 'edge-back';
+  }, { passive: true });
+
+  document.addEventListener('touchmove', e => {
+    if (mode !== 'edge-back' || !e.touches || e.touches.length !== 1 || !pill) return;
+    const dx = e.touches[0].clientX - sx;
+    const dy = Math.abs(e.touches[0].clientY - sy);
+    if (dx > 12 && dx > dy * 1.2) {
+      const pct = Math.min(1, dx / 92);
+      pill.style.opacity = String(Math.min(0.96, pct * 1.1));
+      pill.style.transform = `translate(${Math.round(-100 + pct * 100)}%, -50%)`;
+      pill.classList.toggle('ready', dx >= 68);
+    } else {
+      resetPill();
+    }
+  }, { passive: true });
+
+  document.addEventListener('touchend', e => {
+    resetPill();
+    if (!mode || !e.changedTouches || !e.changedTouches.length) return;
+    const dx = e.changedTouches[0].clientX - sx;
+    const dy = e.changedTouches[0].clientY - sy;
+    if (mode === 'drawer' && dx < -58 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+      closeSideDrawer();
+    } else if (mode === 'sheet' && activeSheetId && dy > 72 && dy > Math.abs(dx) * 1.4) {
+      closeSheet(activeSheetId);
+    } else if (mode === 'edge-back' && dx >= 68 && dx > Math.abs(dy) * 1.5) {
+      closeTopmostOverlayBySwipe();
+    }
+    mode = ''; activeSheetId = '';
+  }, { passive: true });
+  document.addEventListener('touchcancel', resetPill, { passive: true });
+}
 window.addEventListener('DOMContentLoaded', initApp);
-
-function reorderBottomNavLibraryFirst() {
-  const nav = document.querySelector('.bottom-nav, nav');
-  if (!nav || nav._v11Reordered) return;
-  const btns = Array.from(nav.querySelectorAll('.nav-item[data-tab]'));
-  if (btns.length < 4) return;
-  const order = ['library', 'divine', 'study', 'canwu'];
-  order.forEach(t => {
-    const el = btns.find(b => b.dataset.tab === t);
-    if (el) nav.appendChild(el);
-  });
-  nav._v11Reordered = true;
-}
-
-function injectStartTabSettingOnce() {
-  const el = document.getElementById('cfgExtBookUrl');
-  if (!el || document.getElementById('cfgStartTab')) return;
-  const field = el.closest('.form-field') || el.parentElement;
-  field.insertAdjacentHTML('beforebegin', `
-    <div class="form-field">
-      <label class="form-label">打开「藏往」默认首屏页面</label>
-      <select id="cfgStartTab" class="form-select" onchange="state.settings.startTab=this.value;saveSettingsMeta();showToast('已更新默认首屏页')">
-        <option value="library">书房（优先读书打地基）</option>
-        <option value="divine">排盘（优先起卦排盘）</option>
-        <option value="study">研习（优先实战演习）</option>
-        <option value="canwu">参悟（直接找 AI 教练）</option>
-      </select>
-    </div>
-  `);
-}
