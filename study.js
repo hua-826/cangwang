@@ -209,10 +209,9 @@ function renderLibraryView() {
     </div>
     ${!filteredBooks.length ? `
       <div class="card empty-box">
-        <p>书架目前空空如也<br/>点「在线找书」可直接搜公版古籍纯文字一键入架，或导入本地 EPUB / TXT / PDF（文字版 PDF 会自动转为清晰章节）。</p>
+        <p>书架目前空空如也<br/>直接上传你手机里的 EPUB / TXT / PDF 书籍即可原样安静阅读、随时复制原文发给 AI。</p>
         <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;">
-          <button class="btn-primary" style="padding:11px 18px;" onclick="openOnlineBookSheet()">在线找书</button>
-          <button class="btn-secondary" style="padding:11px 18px;" onclick="openSheet('sheet-import')">导入本地书</button>
+          <button class="btn-primary" style="padding:11px 22px;" onclick="openSheet('sheet-import')">+ 上传导入我的书籍</button>
         </div>
       </div>
     ` : `<div class="books-grid">${filteredBooks.map((b, i) => {
@@ -583,6 +582,7 @@ function loadPdfJs() {
   const mirrors = [
     ['https://cdn.staticfile.net/pdf.js/3.11.174/pdf.min.js', 'https://cdn.staticfile.net/pdf.js/3.11.174/pdf.worker.min.js'],
     ['https://lib.baomitu.com/pdf.js/3.11.174/pdf.min.js', 'https://lib.baomitu.com/pdf.js/3.11.174/pdf.worker.min.js'],
+    ['https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js', 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js'],
     ['https://unpkg.com/pdfjs-dist@3.11.174/build/pdf.min.js', 'https://unpkg.com/pdfjs-dist@3.11.174/build/pdf.worker.min.js'],
     ['https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js', 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js']
   ];
@@ -851,16 +851,21 @@ function setReaderBarsHidden(hidden) {
 
 function openReaderMoreMenu() {
   const book = state.books.find(b => b.id === state.reader.bookId);
+  const isPdfBook = Boolean(book?.hasPdf);
   const ocrBtn = document.getElementById('moreOcrBtn');
   const pdfBtn = document.getElementById('morePdfToggleBtn');
-  if (ocrBtn) ocrBtn.style.display = book?.hasPdf ? 'flex' : 'none';
+  const batchBtn = document.getElementById('moreBatchTransBtn');
+  const retransBtn = document.getElementById('moreRetransBtn');
+  if (ocrBtn) ocrBtn.style.display = (isPdfBook && typeof hasVisionConfig === 'function' && hasVisionConfig()) ? 'flex' : 'none';
   if (pdfBtn) {
-    pdfBtn.style.display = book?.hasPdf ? 'flex' : 'none';
-    pdfBtn.textContent = state.reader.pdfMode ? '📄 切为纯文字模式' : '📄 切回原版 PDF';
+    pdfBtn.style.display = isPdfBook ? 'flex' : 'none';
+    pdfBtn.textContent = state.reader.pdfMode ? '📄 切为纯文字模式' : '📄 恢复纯净原图';
   }
+  if (batchBtn) batchBtn.style.display = isPdfBook && state.reader.pdfMode ? 'none' : 'flex';
+  if (retransBtn) retransBtn.style.display = isPdfBook && state.reader.pdfMode ? 'none' : 'flex';
   const pmBtn = document.getElementById('morePickModeBtn');
   if (pmBtn) {
-    pmBtn.textContent = state.reader.pickMode ? '✓ 退出多段连选模式' : '✎ 多段连选/写眉批';
+    pmBtn.textContent = state.reader.pickMode ? '✓ 退出多段点选' : '✎ 多段点选/写眉批';
     pmBtn.classList.toggle('accent', Boolean(state.reader.pickMode));
   }
   openSheet('sheet-reader-more');
@@ -869,22 +874,7 @@ function openReaderMoreMenu() {
 function toggleReaderPickMode() {
   state.reader.pickMode = !state.reader.pickMode;
   if (!state.reader.pickMode) clearReaderSelectionState();
-  showToast(state.reader.pickMode ? '已开启多段点选模式：轻点任意段落可选中复制、问参悟或写眉批' : '已恢复纯净阅读模式：轻点屏幕中央随时切换全屏');
-}
-
-function setReaderScannedPdfView(showPdf) {
-  if (showPdf) {
-    state.reader.pdfMode = true;
-    renderReaderPage(0, 0);
-  } else {
-    const ch = getReaderChapter(state.reader.bookId, state.reader.pageNum);
-    if (!ch || !ch.content || ch.content.trim().length < 15) {
-      ocrAndTranslateCurrentPdfPage();
-    } else {
-      state.reader.pdfMode = false;
-      renderReaderPage(0, 0);
-    }
-  }
+  showToast(state.reader.pickMode ? '已开启多段点选：轻点任意段落可选中复制或写眉批' : '已恢复纯净阅读：长按自由拖选复制，轻点中央切全屏');
 }
 
 function updateReaderTopModePills(book) {
@@ -893,10 +883,7 @@ function updateReaderTopModePills(book) {
   const isPdfBook = Boolean(book?.hasPdf);
   if (isPdfBook && state.reader.pdfMode) {
     if (txtPill) txtPill.style.display = 'none';
-    if (pdfPill) {
-      pdfPill.style.display = 'inline-flex';
-      pdfPill.querySelectorAll('button').forEach(b => b.classList.toggle('active', b.dataset.pm === 'pdf'));
-    }
+    if (pdfPill) pdfPill.style.display = 'inline-flex';
   } else {
     if (pdfPill) pdfPill.style.display = 'none';
     if (txtPill) {
@@ -1229,13 +1216,32 @@ function bindReaderGestures() {
     }
   }, { passive: true });
   wrap.addEventListener('mouseup', () => setTimeout(checkNativeTextSelection, 60));
+  document.addEventListener('selectionchange', () => {
+    if (!document.getElementById('readerOverlay')?.classList.contains('open')) return;
+    const txt = (window.getSelection?.().toString() || '').trim();
+    if (txt.length >= 2) {
+      state.reader.nativeSelectedText = txt;
+      state.reader.nativeSelectedAt = Date.now();
+      const bar = document.getElementById('multiSelBar');
+      if (bar) {
+        document.getElementById('multiSelCount').textContent = `已框选 ${txt.length} 字`;
+        bar.classList.add('show');
+      }
+    }
+  });
   wrap.addEventListener('click', e => {
     const selStr = (window.getSelection?.().toString() || '').trim();
     if (selStr.length >= 2) return;
     document.getElementById('selPopover')?.classList.remove('show');
     if (e.target.closest('button') || e.target.closest('#pdfCtrlBar') || e.target.closest('.term-hl') || e.target.closest('.reader-margin-note')) return;
-    // 多段点选模式下，点段落由 tapReaderPara 接管，不切全屏
-    if (state.reader.pickMode && (e.target.closest('.reader-para') || e.target.closest('.reader-modern-block'))) return;
+    // 多段点选模式下，点段落由事件委托接管，平时段落不绑 onclick 以保证 iPhone 原生长按复制 100% 顺滑
+    if (state.reader.pickMode) {
+      const pEl = e.target.closest('.reader-para, .reader-modern-block');
+      if (pEl && pEl.dataset.pnum && pEl.dataset.uidx !== undefined) {
+        tapReaderPara(e, Number(pEl.dataset.pnum), Number(pEl.dataset.uidx), pEl.dataset.pkind || 'orig', pEl);
+        return;
+      }
+    }
     const isPaged = state.settings.pageMode === 'swipe' || state.settings.pageMode === 'curl';
     if (isPaged && !(state.reader.pdfMode && (state.reader.pdfZoom || 1) > 1.05)) {
       const rect = wrap.getBoundingClientRect(), xRatio = (e.clientX - rect.left) / rect.width;
@@ -1340,16 +1346,15 @@ async function openReader(bookId, pageNum) {
   if (!Array.isArray(state.reader.aiMsgs)) state.reader.aiMsgs = [];
   applyTypoSettings(); openOverlay('readerOverlay'); markStudyFootprint();
   if (book.hasPdf) {
-    const ch = getReaderChapter(bookId, state.reader.pageNum);
-    const isScannedPage = !ch || !ch.content || ch.content.trim().length < 15;
-    if (isScannedPage) state.reader.pdfMode = true;
+    // 扫描版 PDF 永远默认直接进入高清原图模式，不再跳回空壳文字提示页
+    state.reader.pdfMode = true;
     try {
       await loadPdfJs();
       const blobRec = await dbGet('pdfBlobs', bookId);
       if (blobRec?.data) state.reader.pdfDoc = await window.pdfjsLib.getDocument({ data: blobRec.data.slice(0) }).promise;
-      else state.reader.pdfLoadError = '本机暂无该扫描 PDF 原文件（如刚换新手机，需将原 PDF 文件重新导入一次）';
+      else state.reader.pdfLoadError = '本机暂无该扫描 PDF 原文件（如刚换新手机，需将原 PDF 重新导入一次）';
     } catch (e) {
-      state.reader.pdfLoadError = e.message || 'PDF 组件加载超时';
+      state.reader.pdfLoadError = e.message || 'PDF 渲染组件网络加载超时，请点下方重试';
     }
   }
   await renderReaderPage(false, explicitJump ? 0 : (book.lastScrollOffset || 0));
@@ -1457,10 +1462,9 @@ function buildChapterHtmlBlock(ch, pNum) {
     if (book?.hasPdf) {
       return `<div class="reader-chapter-divider" data-pnum="${pNum}">${escapeHtml(chTitle)}</div>
         <div class="empty-box" style="padding:28px 14px;">
-          <p style="margin-bottom:14px;">${escapeHtml(state.reader.pdfLoadError || '本页为扫描版原图页，尚未加载 PDF 渲染组件。')}</p>
+          <p style="margin-bottom:14px;">${escapeHtml(state.reader.pdfLoadError || '点击下方按钮直接加载高清原版 PDF 页面。')}</p>
           <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;">
-            <button class="btn-primary" style="padding:9px 16px;" onclick="event.stopPropagation();retryLoadCurrentPdfBook()">重试加载原书大图</button>
-            <button class="btn-secondary" style="padding:9px 16px;" onclick="event.stopPropagation();ocrAndTranslateCurrentPdfPage()">识图提取白话</button>
+            <button class="btn-primary" style="padding:10px 20px;" onclick="event.stopPropagation();retryLoadCurrentPdfBook()">加载高清原书大图</button>
           </div>
         </div>`;
     }
@@ -1496,11 +1500,11 @@ function buildChapterHtmlBlock(ch, pNum) {
     const pKey = `${pNum}_${uIdx}`;
     const trans = modMap[uIdx] || '';
     if (mode === 'modern' && hasMod && trans) {
-      html += `<p class="reader-para ${anns[pKey]?'hl-mark':''}" data-pkey="${pKey}" onclick="tapReaderPara(event, ${pNum}, ${uIdx}, 'modern')">${highlightReaderTermsHtml(trans)}</p>${renderAnn(pKey)}`;
+      html += `<p class="reader-para ${anns[pKey]?'hl-mark':''}" data-pkey="${pKey}" data-pnum="${pNum}" data-uidx="${uIdx}" data-pkind="modern">${highlightReaderTermsHtml(trans)}</p>${renderAnn(pKey)}`;
     } else if (mode === 'both' && hasMod && trans) {
-      html += `<p class="reader-para orig-sub ${anns[pKey]?'hl-mark':''}" data-pkey="${pKey}" onclick="tapReaderPara(event, ${pNum}, ${uIdx}, 'orig')">${highlightReaderTermsHtml(u.text)}</p><div class="reader-modern-block" onclick="tapReaderPara(event, ${pNum}, ${uIdx}, 'orig')">${highlightReaderTermsHtml(trans)}</div>${renderAnn(pKey)}`;
+      html += `<p class="reader-para orig-sub ${anns[pKey]?'hl-mark':''}" data-pkey="${pKey}" data-pnum="${pNum}" data-uidx="${uIdx}" data-pkind="orig">${highlightReaderTermsHtml(u.text)}</p><div class="reader-modern-block" data-pkey="${pKey}" data-pnum="${pNum}" data-uidx="${uIdx}" data-pkind="orig">${highlightReaderTermsHtml(trans)}</div>${renderAnn(pKey)}`;
     } else {
-      html += `<p class="reader-para ${anns[pKey]?'hl-mark':''}" data-pkey="${pKey}" onclick="tapReaderPara(event, ${pNum}, ${uIdx}, 'orig')">${highlightReaderTermsHtml(u.text)}</p>${renderAnn(pKey)}`;
+      html += `<p class="reader-para ${anns[pKey]?'hl-mark':''}" data-pkey="${pKey}" data-pnum="${pNum}" data-uidx="${uIdx}" data-pkind="orig">${highlightReaderTermsHtml(u.text)}</p>${renderAnn(pKey)}`;
     }
   });
   if (mode !== 'orig' && ch?.insightText) {
@@ -1766,11 +1770,10 @@ function confirmDirectChapterJump() {
   readerJump(v);
 }
 
-// ==================== 4B. 段落多选、自由复制、划线眉批与书内半屏/全屏 AI 伴读 ====================
-function tapReaderPara(e, pNum, idx, kind) {
+// ==================== 4B. 自由复制、段落多选、划线眉批与书内半屏/全屏 AI 伴读 ====================
+function tapReaderPara(e, pNum, idx, kind, targetEl) {
   const nativeSel = (window.getSelection?.().toString() || '').trim();
   if (nativeSel.length >= 2) return;
-  // 非多段点选模式下，轻点段落冒泡给阅读器用于切换苹果级真全屏 HUD，不误选中段落
   if (!state.reader.pickMode) return;
   e.stopPropagation();
   const ch = getReaderChapter(state.reader.bookId, pNum);
@@ -1779,14 +1782,15 @@ function tapReaderPara(e, pNum, idx, kind) {
   const u = units[idx];
   const txt = kind === 'modern' ? (ch.modernMap?.[idx] || u?.text || '') : (u?.text || '');
   const pKey = `${pNum}_${idx}`;
+  const el = targetEl || e.currentTarget;
   if (!Array.isArray(state.reader.pickedParas)) state.reader.pickedParas = [];
   const existIdx = state.reader.pickedParas.findIndex(x => x.pKey === pKey);
   if (existIdx >= 0) {
     state.reader.pickedParas.splice(existIdx, 1);
-    e.currentTarget.classList.remove('multi-picked');
+    el?.classList.remove('multi-picked');
   } else {
     state.reader.pickedParas.push({ pKey, pNum, idx, text: txt });
-    e.currentTarget.classList.add('multi-picked');
+    el?.classList.add('multi-picked');
   }
   state.reader.activeParaText = state.reader.pickedParas.map(x => x.text).join('\n');
   state.reader.activeParaKey = pKey;
@@ -1802,6 +1806,7 @@ function tapReaderPara(e, pNum, idx, kind) {
 function getCombinedReaderSelection() {
   const nativeSel = (window.getSelection?.().toString() || '').trim();
   if (nativeSel.length >= 2) return nativeSel;
+  if (state.reader.nativeSelectedText && state.reader.nativeSelectedText.length >= 2) return state.reader.nativeSelectedText;
   if (state.reader.pickedParas?.length) return state.reader.pickedParas.map(x => x.text).join('\n');
   return state.reader.activeParaText || '';
 }
@@ -1814,12 +1819,37 @@ function clearReaderSelectionState() {
   try { window.getSelection?.().removeAllRanges(); } catch (e) {}
 }
 
+function copyTextReliable(txt, okMsg) {
+  if (!txt || !txt.trim()) return showToast('暂无可复制的文字内容');
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(txt).then(() => showToast(okMsg)).catch(() => fallbackCopy(txt, okMsg));
+  } else {
+    fallbackCopy(txt, okMsg);
+  }
+}
+
 function copyMultiOrSelectedText() {
   const txt = getCombinedReaderSelection();
-  if (!txt) return showToast('请先点选段落或长按拖选文字');
-  if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(txt).then(() => showToast('已复制所选段落文字')).catch(() => fallbackCopy(txt));
-  } else fallbackCopy(txt);
+  if (!txt) return showToast('请先长按拖选文字，或点底栏「复制」直接复制整章');
+  copyTextReliable(txt, `已复制 ${txt.length} 字，可直接发给你的 AI`);
+}
+
+function copyCurrentChapterFullText() {
+  const book = state.books.find(b => b.id === state.reader.bookId);
+  const ch = getReaderChapter(state.reader.bookId, state.reader.pageNum);
+  const raw = (ch?.content || '').trim();
+  if (!raw) return showToast(book?.hasPdf ? '本页为原图扫描 PDF，无纯文字可复制' : '本章暂无可复制文字');
+  const out = `《${book?.title || ''}》· ${ch?.title || ('第' + state.reader.pageNum + '章')}\n\n${state.settings.readerSimp ? convertTradToSimp(raw) : raw}`;
+  copyTextReliable(out, `已复制本章原文（${raw.length} 字），可直接发给你的 AI`);
+}
+
+function copyCurrentReaderText() {
+  const sel = getCombinedReaderSelection();
+  if (sel && sel.length >= 2) {
+    copyTextReliable(sel, `已复制所选 ${sel.length} 字，可直接发给你的 AI`);
+    return;
+  }
+  copyCurrentChapterFullText();
 }
 
 async function annotateSelectedPara() {

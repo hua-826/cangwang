@@ -157,32 +157,15 @@ function loadExternalScriptFallback(urls, checkFn, timeoutMs = 8000) {
   });
 }
 
-function loadTesseractJs() {
-  return loadExternalScriptFallback([
-    'https://cdn.staticfile.net/tesseract.js/5.0.5/tesseract.min.js',
-    'https://unpkg.com/tesseract.js@5/dist/tesseract.min.js',
-    'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js'
-  ], () => Boolean(window.Tesseract), 9000);
-}
-
 async function extractTextFromImage(dataUrl, customPrompt = '') {
   if (hasVisionConfig()) {
     return (await callVisionLLM(dataUrl, customPrompt || '请准确提取图片中的全部文字与排盘信息，保持原有结构，不要添加多余废话。')).replace(/\*/g, '').trim();
   }
-  showToast('未配识图模型，正尝试国内线路本地 OCR 识字...');
-  try {
-    await loadTesseractJs();
-    const res = await window.Tesseract.recognize(dataUrl, 'chi_sim+chi_tra');
-    const txt = (res?.data?.text || '').replace(/[ \t]{2,}/g, ' ').trim();
-    if (txt.length >= 6) return txt;
-    throw new Error('扫描字迹较复杂，本地 OCR 识别不完整');
-  } catch (err) {
-    if (confirm('本地 OCR 在手机网络下加载受限。\n推荐免费配置智谱识图模型（glm-4v-flash，国内直连 2 秒高清识别古籍竖/横排）！\n\n要现在一键打开配置页并自动填好智谱识图模板吗？')) {
-      openSettings('ai');
-      applyVisionPreset('zhipu_v');
-    }
-    throw new Error('未配置识图模型且本地 OCR 受限：' + err.message);
+  if (confirm('扫描图识字需要配置视觉模型（本地离线识字对古籍容易出乱码，已移除）。\n推荐免费配置智谱识图模型（glm-4v-flash）；或者直接按原版 PDF 高清看书即可。\n\n现在去配置免费识图模型吗？')) {
+    openSettings('ai');
+    applyVisionPreset('zhipu_v');
   }
+  throw new Error('未配置视觉识图模型（可直接用高清原版 PDF 浏览）');
 }
 
 // 聊天图片压缩与预览

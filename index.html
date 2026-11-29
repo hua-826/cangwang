@@ -7,9 +7,9 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default" />
 <meta name="apple-mobile-web-app-title" content="参悟" />
 <meta name="theme-color" id="metaThemeColor" content="#F4F2EC" />
-<link rel="manifest" href="./manifest.json?v=18" />
-<link rel="apple-touch-icon" sizes="512x512" href="./icon.png.JPG?v=18" />
-<link rel="icon" type="image/jpeg" href="./icon.png.JPG?v=18" />
+<link rel="manifest" href="./manifest.json?v=19" />
+<link rel="apple-touch-icon" sizes="512x512" href="./icon.png.JPG?v=19" />
+<link rel="icon" type="image/jpeg" href="./icon.png.JPG?v=19" />
 <title>参悟 · 水墨术数研习终端</title>
 <script src="https://cdn.jsdelivr.net/npm/lunar-javascript@1.6.12/lunar.js" defer></script>
 <style>
@@ -670,14 +670,14 @@ button:active { transform: scale(0.96); }
   font-size: 12px; font-weight: 500; text-align: center; cursor: pointer;
 }
 .reader-edge-nav:active { opacity: 0.7; }
-.reader-text-stage { user-select: text; -webkit-user-select: text; padding-bottom: 36px; }
-.reader-para { margin: 0 0 0.92em; text-align: justify; text-indent: 2em; letter-spacing: 0.03em; border-radius: 8px; padding: 3px 4px; transition: background 0.18s; user-select: text; -webkit-user-select: text; }
+.reader-text-stage { user-select: text; -webkit-user-select: text; -webkit-touch-callout: default; padding-bottom: 36px; }
+.reader-para { margin: 0 0 0.92em; text-align: justify; text-indent: 2em; letter-spacing: 0.03em; border-radius: 8px; padding: 3px 4px; transition: background 0.18s; user-select: text; -webkit-user-select: text; -webkit-touch-callout: default; }
 .reader-para.orig-sub { font-size: 0.86em; color: var(--r-muted); margin-bottom: 0.3em; opacity: 0.88; }
 .reader-para.active-tap { background: rgba(128, 128, 128, 0.14); }
 .reader-para.hl-mark { background: rgba(196, 152, 65, 0.16); border-bottom: 1.5px dashed rgba(180, 126, 42, 0.65); }
 .reader-para.multi-picked { background: rgba(74, 124, 114, 0.20); outline: 1.5px solid var(--accent); }
 .reader-margin-note { margin: -4px 0 14px 8px; padding: 8px 11px; border-left: 2.5px solid var(--accent); background: rgba(74, 124, 114, 0.08); border-radius: 0 10px 10px 0; font-size: 13.5px; line-height: 1.65; text-indent: 0; }
-.reader-modern-block { margin: 0 0 1.25em; padding: 10px 13px; border-left: 2.5px solid var(--accent); background: rgba(128,128,128,0.065); border-radius: 0 11px 11px 0; font-size: 0.98em; line-height: 1.85; text-indent: 0; }
+.reader-modern-block { margin: 0 0 1.25em; padding: 10px 13px; border-left: 2.5px solid var(--accent); background: rgba(128,128,128,0.065); border-radius: 0 11px 11px 0; font-size: 0.98em; line-height: 1.85; text-indent: 0; user-select: text; -webkit-user-select: text; -webkit-touch-callout: default; }
 .reader-insight-box { margin: 12px 0 18px; padding: 12px 14px; border-radius: 14px; background: rgba(184, 59, 42, 0.075); border-left: 3px solid var(--seal); font-size: 0.90em; line-height: 1.76; text-indent: 0; }
 
 /* 书内六爻古例正正方方水墨卦盘卡片 */
@@ -979,9 +979,7 @@ button:active { transform: scale(0.96); }
             <span class="brand-name">书房</span>
           </div>
           <div class="header-actions">
-            <button class="pill-mini xs" onclick="openSheet('sheet-quick-trans')">译一段</button>
-            <button class="pill-mini xs accent" onclick="openOnlineBookSheet()">在线找书</button>
-            <button class="pill-mini xs" onclick="openSheet('sheet-import')">+ 导入</button>
+            <button class="pill-mini accent" onclick="openSheet('sheet-import')">+ 导入书籍</button>
           </div>
         </div>
       </header>
@@ -1233,10 +1231,7 @@ button:active { transform: scale(0.96); }
       <button data-rm="both" onclick="setReaderReadMode('both')">对照</button>
       <button data-rm="modern" onclick="setReaderReadMode('modern')">白话</button>
     </div>
-    <div class="reader-mode-bar" id="readerPdfModePill" style="display:none;">
-      <button data-pm="pdf" class="active" onclick="setReaderScannedPdfView(true)">原图</button>
-      <button data-pm="ocr" onclick="setReaderScannedPdfView(false)">识图白话</button>
-    </div>
+    <div id="readerPdfModePill" style="display:none;font-size:13.5px;font-weight:600;opacity:0.86;">原版 PDF</div>
     <button class="reader-more-btn" onclick="openReaderMoreMenu()" aria-label="更多阅读工具">⋯</button>
   </div>
   <div class="reader-content-wrap" id="readerContentWrap">
@@ -1250,7 +1245,6 @@ button:active { transform: scale(0.96); }
         </div>
         <div class="pdf-ctrl-group">
           <button class="pdf-ctrl-btn" id="pdfFlowModeBtn" onclick="togglePdfFlowMode()">连滑中</button>
-          <button class="pdf-ctrl-btn" style="color:var(--seal);" onclick="ocrAndTranslateCurrentPdfPage()">识图译</button>
         </div>
       </div>
       <div class="pdf-pages-viewport" id="pdfPagesViewport">
@@ -1284,9 +1278,9 @@ button:active { transform: scale(0.96); }
         <svg viewBox="0 0 24 24"><path d="M4 19h16"></path><path d="M7 15l5-10 5 10"></path><path d="M9 11h6"></path></svg>
         <span>排版</span>
       </button>
-      <button class="reader-dock-btn" onclick="castCaseFromReaderPage()">
-        <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"></rect><line x1="8" y1="9" x2="16" y2="9"></line><line x1="8" y1="15" x2="11" y2="15"></line><line x1="13" y1="15" x2="16" y2="15"></line></svg>
-        <span>活盘</span>
+      <button class="reader-dock-btn" onclick="copyCurrentReaderText()">
+        <svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+        <span>复制</span>
       </button>
       <button class="reader-dock-btn" onclick="openInReaderAiDrawer()">
         <svg viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg>
@@ -1296,7 +1290,7 @@ button:active { transform: scale(0.96); }
   </div>
   <div class="multi-sel-bar" id="multiSelBar">
     <span id="multiSelCount">已选</span>
-    <button onclick="copyMultiOrSelectedText()">复制</button>
+    <button onclick="copyMultiOrSelectedText()">复制发AI</button>
     <button style="color:#8ED6C5;" onclick="askInReaderAiWithSelection()">问参悟</button>
     <button onclick="annotateSelectedPara()">写眉批</button>
     <button style="opacity:0.7;" onclick="clearReaderSelectionState()">取消</button>
@@ -1314,19 +1308,21 @@ button:active { transform: scale(0.96); }
     <div class="sheet-handle"></div>
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
       <h3 style="margin:0;font-size:17px;">阅读工具箱</h3>
-      <span id="readerMoreSub" style="font-size:12px;color:var(--text-3);">轻点屏幕中央可随时全屏</span>
+      <span id="readerMoreSub" style="font-size:12px;color:var(--text-3);">长按文字可直接选字复制</span>
     </div>
     <div class="reader-more-grid">
-      <button class="reader-more-item seal" id="moreOcrBtn" style="display:none;" onclick="closeSheet('sheet-reader-more');ocrAndTranslateCurrentPdfPage()">📷 识图译当前页</button>
-      <button class="reader-more-item accent" id="morePdfToggleBtn" style="display:none;" onclick="closeSheet('sheet-reader-more');toggleReaderPdfMode()">📄 切原图/文字</button>
-      <button class="reader-more-item accent" onclick="closeSheet('sheet-reader-more');openBatchTransSheet()">✦ 全本批量翻白话</button>
-      <button class="reader-more-item" onclick="closeSheet('sheet-reader-more');retranslateCurrentPage()">↻ 重新精译本节</button>
-      <button class="reader-more-item" onclick="closeSheet('sheet-reader-more');openTtsSheet()">🎧 听书朗读</button>
+      <button class="reader-more-item accent" onclick="closeSheet('sheet-reader-more');copyCurrentChapterFullText()">📋 复制本章原文</button>
       <button class="reader-more-item" onclick="closeSheet('sheet-reader-more');toggleCurrentPageBookmark()">🔖 加入/取消书签</button>
-      <button class="reader-more-item" id="morePickModeBtn" onclick="closeSheet('sheet-reader-more');toggleReaderPickMode()">✎ 多段连选/写眉批</button>
-      <button class="reader-more-item" onclick="closeSheet('sheet-reader-more');reorganizeCurrentBookQuick()">▤ 一键重排修乱章</button>
+      <button class="reader-more-item" id="morePickModeBtn" onclick="closeSheet('sheet-reader-more');toggleReaderPickMode()">✎ 多段点选/写眉批</button>
+      <button class="reader-more-item" onclick="closeSheet('sheet-reader-more');openTtsSheet()">🎧 听书朗读</button>
+      <button class="reader-more-item" onclick="closeSheet('sheet-reader-more');castCaseFromReaderPage()">☰ 本页卦例排盘</button>
+      <button class="reader-more-item" onclick="closeSheet('sheet-reader-more');reorganizeCurrentBookQuick()">▤ 重排修乱章</button>
+      <button class="reader-more-item accent" id="moreBatchTransBtn" onclick="closeSheet('sheet-reader-more');openBatchTransSheet()">✦ 批量翻白话</button>
+      <button class="reader-more-item" id="moreRetransBtn" onclick="closeSheet('sheet-reader-more');retranslateCurrentPage()">↻ 重译本节</button>
+      <button class="reader-more-item accent" id="morePdfToggleBtn" style="display:none;" onclick="closeSheet('sheet-reader-more');toggleReaderPdfMode()">📄 切原图/文字</button>
+      <button class="reader-more-item seal" id="moreOcrBtn" style="display:none;" onclick="closeSheet('sheet-reader-more');ocrAndTranslateCurrentPdfPage()">📷 视觉模型识图</button>
     </div>
-    <button class="btn-secondary" style="width:100%;font-size:13px;" onclick="closeSheet('sheet-reader-more');cleanCurrentBookFormatting()">清理杂乱空格、页码与黑块</button>
+    <button class="btn-secondary" style="width:100%;font-size:13px;" onclick="closeSheet('sheet-reader-more');cleanCurrentBookFormatting()">清理杂乱空格、页码</button>
   </div>
 </div>
 
@@ -1961,8 +1957,8 @@ button:active { transform: scale(0.96); }
 <div class="edge-back-pill" id="edgeBackIndicator">‹ 返回</div>
 <div class="toast" id="toast"></div>
 
-<script src="./engine.js?v=18"></script>
-<script src="./study.js?v=18"></script>
-<script src="./app.js?v=18"></script>
+<script src="./engine.js?v=19"></script>
+<script src="./study.js?v=19"></script>
+<script src="./app.js?v=19"></script>
 </body>
 </html>

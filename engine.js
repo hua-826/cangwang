@@ -2452,9 +2452,21 @@ function copyCurrentChartText() {
     navigator.clipboard.writeText(txt).then(() => showToast('完整盘面文本已复制，可直接发给其他 AI')).catch(() => fallbackCopy(txt));
   } else fallbackCopy(txt);
 }
-function fallbackCopy(txt) {
-  const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select();
-  try { document.execCommand('copy'); showToast('完整盘面文本已复制'); } catch (e) { showToast('复制失败'); }
+function fallbackCopy(txt, okMsg = '已复制到剪贴板') {
+  const ta = document.createElement('textarea');
+  ta.value = txt;
+  ta.setAttribute('readonly', '');
+  ta.style.cssText = 'position:fixed;top:-9999px;left:0;font-size:16px;opacity:0;';
+  document.body.appendChild(ta);
+  ta.focus();
+  ta.select();
+  try { ta.setSelectionRange(0, txt.length); } catch (e) {}
+  try {
+    const ok = document.execCommand('copy');
+    showToast(ok ? okMsg : '复制失败，请长按正文手动拷贝');
+  } catch (e) {
+    showToast('复制失败，请长按正文手动拷贝');
+  }
   ta.remove();
 }
 
