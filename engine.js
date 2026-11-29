@@ -2175,10 +2175,12 @@ function renderResultOverlay() {
           ${[['clean','清净原盘'],['insight','生克透视'],['ruler','应期滑尺']].map(([k,l]) => `<button class="btn-secondary" style="padding:7.5px 2px;font-size:12.5px;${state.resultLayer===k?'background:var(--primary);color:var(--primary-fg);font-weight:600;':''}" onclick="state.resultLayer='${k}';renderResultOverlay()">${l}</button>`).join('')}
         </div>
 
-        <div style="display:flex;justify-content:space-between;font-size:13.5px;font-weight:700;padding:4px 4px 8px;border-bottom:1px solid var(--border);">
+        <div style="display:flex;justify-content:space-between;font-size:13.5px;font-weight:700;padding:4px 4px 8px;">
           <span>主卦【${mainHex.palaceName}】${mainHex.name}</span>
           <span>${exam.bianHex ? `变卦【${exam.bianHex.palaceName}】${exam.bianHex.name}` : '静卦无变'}</span>
         </div>
+        <div class="ly-square-frame">
+          <div class="ly-grid-head"><span>六神</span><span>伏神</span><span>本卦六爻</span><span style="text-align:center;">动</span><span>变卦六爻</span></div>
         ${(() => {
           const lockedRow = d.lockedYongshenPos ? exam.examRows.find(x => x.pos === d.lockedYongshenPos) : null;
           const yuanList = [], jiList = [], chongHeList = [];
@@ -2208,15 +2210,15 @@ function renderResultOverlay() {
               <span style="text-align:center;color:var(--seal);font-weight:700;">${r.isMov ? (r.bit ? '○' : '×') : ''}</span>
               <div class="ly-bian-cell">${b ? `<span class="yao-svg ${b.bit?'yang':'yin'}"></span><span class="wx-${b.wx}">${b.liuqin}${b.branch}${b.wx}</span>` : ''}</div>
             </div>
-            ${showTags ? `<div style="padding:2px 4px 7px;display:flex;flex-wrap:wrap;gap:4px;">
+            ${showTags ? `<div style="padding:3px 6px 7px;border-bottom:1px solid var(--border);display:flex;flex-wrap:wrap;gap:4px;">
               ${r.tags.map(t => `<button class="exam-tag-btn ${/破|空|暗动|进神|退神|回头|反吟|伏/.test(t)?'hot':''}" onclick="event.stopPropagation();openTagTip('${escapeHtml(t)}')">${escapeHtml(t)}</button>`).join('')}
               ${r.relTags.map(rt => `<button class="exam-tag-btn rel" onclick="event.stopPropagation();openTagTip('${escapeHtml(rt)}')">${escapeHtml(rt)}</button>`).join('')}
             </div>` : ''}`;
           }).join('');
           const focusBar = lockedRow
-            ? `<div class="ly-focus-bar"><strong>焦点锁定：${POS_CN[lockedRow.pos]} ${lockedRow.liuqin}${lockedRow.branch}${lockedRow.wx}</strong>（${lockedRow.tags.slice(0,3).join('·')}）<br/>动爻原神：${yuanList.join('、')||'无'} ｜ 动爻忌神：${jiList.join('、')||'无'}${chongHeList.length?' ｜ 冲合：'+chongHeList.join('、'):''} <span style="opacity:0.7;">（再点同爻取消聚焦）</span></div>`
+            ? `<div class="ly-focus-bar" style="margin:6px;"><strong>焦点锁定：${POS_CN[lockedRow.pos]} ${lockedRow.liuqin}${lockedRow.branch}${lockedRow.wx}</strong>（${lockedRow.tags.slice(0,3).join('·')}）<br/>动爻原神：${yuanList.join('、')||'无'} ｜ 动爻忌神：${jiList.join('、')||'无'}${chongHeList.length?' ｜ 冲合：'+chongHeList.join('、'):''} <span style="opacity:0.7;">（再点同爻取消聚焦）</span></div>`
             : '';
-          return rowsHtml + focusBar;
+          return rowsHtml + '</div>' + focusBar;
         })()}
         ${showTags && exam.sanheHits.length ? `<div style="margin-top:6px;font-size:12.5px;color:var(--accent);font-weight:600;">三合局：${exam.sanheHits.join(' · ')}</div>` : ''}
         ${showTags && exam.bridgeHits?.length ? `<div style="margin-top:5px;font-size:12.5px;color:var(--wx-wood);font-weight:600;">连环通关：${exam.bridgeHits.join(' ｜ ')}</div>` : ''}

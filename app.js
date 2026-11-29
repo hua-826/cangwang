@@ -120,24 +120,69 @@ async function callVisionLLM(dataUrl, userPrompt, sysPrompt = '') {
   return d.choices?.[0]?.message?.content || '';
 }
 
-function loadTesseractJs() {
-  if (window.Tesseract) return Promise.resolve();
-  return new Promise((res, rej) => {
-    const s = document.createElement('script');
-    s.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
-    s.onload = res; s.onerror = () => rej(new Error('本地识字组件加载失败，建议在设置里填一个免费识图模型（如智谱 glm-4v-flash）'));
-    document.head.appendChild(s);
+function loadExternalScriptFallback(urls, checkFn, timeoutMs = 8000) {
+  if (checkFn()) return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    let idx = 0;
+    const tryNext = () => {
+      if (checkFn()) return resolve();
+      if (idx >= urls.length) return reject(new Error('网络线路超时，请检查网络或切换 Wi-Fi'));
+      const src = urls[idx++];
+      const s = document.createElement('script');
+      s.src = src;
+      let settled = false;
+      const timer = setTimeout(() => {
+        if (settled) return;
+        settled = true;
+        s.remove();
+        tryNext();
+      }, timeoutMs);
+      s.onload = () => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        if (checkFn()) resolve();
+        else tryNext();
+      };
+      s.onerror = () => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        s.remove();
+        tryNext();
+      };
+      document.head.appendChild(s);
+    };
+    tryNext();
   });
+}
+
+function loadTesseractJs() {
+  return loadExternalScriptFallback([
+    'https://cdn.staticfile.net/tesseract.js/5.0.5/tesseract.min.js',
+    'https://unpkg.com/tesseract.js@5/dist/tesseract.min.js',
+    'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js'
+  ], () => Boolean(window.Tesseract), 9000);
 }
 
 async function extractTextFromImage(dataUrl, customPrompt = '') {
   if (hasVisionConfig()) {
     return (await callVisionLLM(dataUrl, customPrompt || '请准确提取图片中的全部文字与排盘信息，保持原有结构，不要添加多余废话。')).replace(/\*/g, '').trim();
   }
-  showToast('未配识图模型，正启用本地中文 OCR 识字兜底（首次稍慢）...');
-  await loadTesseractJs();
-  const res = await window.Tesseract.recognize(dataUrl, 'chi_sim+chi_tra');
-  return (res?.data?.text || '').replace(/\s+/g, ' ').trim();
+  showToast('未配识图模型，正尝试国内线路本地 OCR 识字...');
+  try {
+    await loadTesseractJs();
+    const res = await window.Tesseract.recognize(dataUrl, 'chi_sim+chi_tra');
+    const txt = (res?.data?.text || '').replace(/[ \t]{2,}/g, ' ').trim();
+    if (txt.length >= 6) return txt;
+    throw new Error('扫描字迹较复杂，本地 OCR 识别不完整');
+  } catch (err) {
+    if (confirm('本地 OCR 在手机网络下加载受限。\n推荐免费配置智谱识图模型（glm-4v-flash，国内直连 2 秒高清识别古籍竖/横排）！\n\n要现在一键打开配置页并自动填好智谱识图模板吗？')) {
+      openSettings('ai');
+      applyVisionPreset('zhipu_v');
+    }
+    throw new Error('未配置识图模型且本地 OCR 受限：' + err.message);
+  }
 }
 
 // 聊天图片压缩与预览

@@ -8,7 +8,23 @@ const COVER_PALETTES = [
   { bg: 'linear-gradient(155deg,#333B30,#1C221A)', slip: '#F3F2E8', ink: '#22281F', tag: '竹青' }
 ];
 
-const CHAPTER_HEADING_LINE_RE = /^\s*(?:第[零一二三四五六七八九十百千0-9]+[章节卷篇回节]|卷[之]?[零一二三四五六七八九十百千0-9]+|序言|自序|凡例|总论|總論|目录|目錄|附录|附錄|(?:[一二三四五六七八九十]{1,3}[、.．]\s*[\u4e00-\u9fa5]{2,18})|(?:占[\u4e00-\u9fa5]{1,10}[章篇])|(?:[\u4e00-\u9fa5]{2,12}章第[零一二三四五六七八九十百千0-9]+)|(?:【[^】]{2,18}】))[^\n]{0,28}$/;
+// 严格章节标题正则：不再误把书里的【主卦】【变卦】【古例】【原注】当成章节切碎
+const CHAPTER_HEADING_LINE_RE = /^\s*(?:第[零一二三四五六七八九十百千0-9]+[章节卷篇回节]|卷[之]?[零一二三四五六七八九十百千0-9]+|序言|自序|凡例|总论|總論|前言|后记|後記|目录|目錄|附录|附錄|(?:[一二三四五六七八九十]{1,3}[、.．]\s*[\u4e00-\u9fa5]{2,18})|(?:占[\u4e00-\u9fa5]{1,10}[章篇])|(?:[\u4e00-\u9fa5]{2,12}章第[零一二三四五六七八九十百千0-9]+))[^\n]{0,28}$/;
+
+const HEX_BEAST_RE = /(青龙|青龍|朱雀|勾陈|勾陳|螣蛇|腾蛇|白虎|玄武)/;
+const HEX_BAR_RE = /(?:[■▅▆▇█━─—]{2,}|[■▅━─]{1,2}\s+[■▅━─]{1,2})/;
+const HEX_YAO_TERM_RE = /(?:兄弟|子孙|子孫|妻财|妻財|官鬼|父母)[子丑寅卯辰巳午未申酉戌亥][金木水火土]/;
+
+function isHexagramLine(line) {
+  const s = String(line || '').trim();
+  if (!s) return false;
+  if (/^【(?:主卦|本卦|变卦|變卦|之卦|互卦|卦象|卦例)】$/.test(s)) return true;
+  if (HEX_BAR_RE.test(s)) return true;
+  if (HEX_YAO_TERM_RE.test(s) && s.length <= 42) return true;
+  if (/^(青龙|青龍|朱雀|勾陈|勾陳|螣蛇|腾蛇|白虎|玄武)$/.test(s)) return true;
+  if (HEX_BEAST_RE.test(s) && s.length <= 28 && (HEX_YAO_TERM_RE.test(s) || /[世应應伏飞飛○×]/.test(s))) return true;
+  return false;
+}
 
 // 离线古籍高频繁简对照表（覆盖易学/六爻/八字经典常见字，零外部依赖）
 const TRAD_CHARS = '刪陰陽兌離動靜變沖剋絕歲運氣數書經傳論驗決斷詳說雜義體發開關門宮龍雀陳蛇祿馬貴顯災禍醫訟產學業試仕遠歸來尋風穴盤羅針歷節時閏臘萬億無為與於從復進飛實虛偽難易強興勝敗順輕廣狹淺內剛晝濕濁純獨雙眾滿會應問對見長現話講記語詞讀寫點畫圖紙筆頁條節篇卷題錄註釋編譯選錄舉例證據圖表類種門派師徒學問答聽講練測算推演課局傳象辭傳繫說序雜卦爻詞應世財孫兄父鬼剋洩耗扶助救護沖合刑害破穿絕墓庫旺相休囚死絕胎養長沐冠臨帝衰病庫藏透會拱暗進退反伏遊歸魂魄飛伏神煞貴驛桃華將國劫亡德艷鸞喜魁罡輿孤寡堂館敗錯羅網辰元亨利貞吉兇悔吝無咎厲終始先後上下左右前後東西南北中春夏秋冬寒暖燥濕清濁剛柔動靜虛實真偽是非對錯成敗得失進退聚散離合興衰存亡安危禍福壽夭貧富貴賤榮辱喜怒哀樂憂思驚恐愛恨恩怨親友鄰里夫妻兒女父母兄弟姊妹君臣師友官民農工商賈財利祿位功名科舉考試仕途升遷調動辭職創業合夥投資買賣交易貨款債務官司訴訟爭執和解疾病醫藥傷災出行遠行歸期音信尋人失物盜賊田宅房屋墳塋風水氣象陰晴雨雪雷電風雲日月星辰歲時節氣';
@@ -37,7 +53,6 @@ function cleanBookText(raw) {
   const pre = String(raw || '')
     .replace(/\r\n/g, '\n')
     .replace(/\u3000+/g, ' ')
-    .replace(/[ \t]{2,}/g, ' ')
     .replace(/^\s*[-—–·\s]*\d{1,4}[-—–·\s]*$/gm, '')
     .replace(/^\s*第\s*[零一二三四五六七八九十百千0-9]+\s*页(?:\s*[/／共]\s*[零一二三四五六七八九十百千0-9]+\s*页?)?\s*$/gm, '')
     .replace(/^\s*Page\s*\d+(?:\s*(?:of|\/)\s*\d+)?\s*$/gim, '');
@@ -49,6 +64,13 @@ function cleanBookText(raw) {
       if (out.length && out[out.length - 1] !== '') out.push('');
       continue;
     }
+    // 六爻卦象行绝对保护：不和上下行粘连、不破坏阴爻中间空隙
+    if (isHexagramLine(cur)) {
+      cur = cur.replace(/[ \t]{3,}/g, '  ');
+      out.push(cur);
+      continue;
+    }
+    cur = cur.replace(/[ \t]{2,}/g, ' ');
     if (CHAPTER_HEADING_LINE_RE.test(cur)) {
       if (out.length && out[out.length - 1] !== '') out.push('');
       out.push(cur);
@@ -58,7 +80,7 @@ function cleanBookText(raw) {
         .replace(/([\u4e00-\u9fa5，。！？；：、（）《》])\s+([\u4e00-\u9fa5，。！？；：、（）《》])/g, '$1$2')
         .replace(/([\u4e00-\u9fa5，。！？；：、（）《》])\s+([\u4e00-\u9fa5，。！？；：、（）《》])/g, '$1$2');
       const prev = out.length ? out[out.length - 1] : '';
-      if (prev && !/[。！？；：”’）】]$/.test(prev) && /^[\u4e00-\u9fa5]/.test(cur)) {
+      if (prev && !isHexagramLine(prev) && !CHAPTER_HEADING_LINE_RE.test(prev) && !/[。！？；：”’）】]$/.test(prev) && /^[\u4e00-\u9fa5]/.test(cur)) {
         out[out.length - 1] = prev + cur;
       } else {
         out.push(cur);
@@ -68,61 +90,52 @@ function cleanBookText(raw) {
   return out.join('\n').replace(/\n{3,}/g, '\n\n').trim();
 }
 
-async function cleanCurrentBookFormatting() {
-  const book = state.books.find(b => b.id === state.reader.bookId);
-  if (!book) return showToast('请先打开一本书');
-  const chs = state.chapters.filter(c => c.bookId === book.id);
-  if (!chs.length) return showToast('本书暂无可清理的正文章节');
-  let changed = 0;
-  for (const ch of chs) {
-    if (!ch.content || !ch.content.trim()) continue;
-    const cleaned = cleanBookText(ch.content);
-    const cleanedTitle = (ch.title || '').replace(/\s+/g, ' ').trim();
-    if (cleaned !== ch.content || cleanedTitle !== ch.title) {
-      ch.content = cleaned;
-      if (cleanedTitle) ch.title = cleanedTitle;
-      await dbPut('chapters', ch);
-      changed++;
+function splitLongTextByParagraph(title, text, maxLen = 2800) {
+  const clean = String(text || '').trim();
+  if (clean.length < 10) return [];
+  if (clean.length <= maxLen + 500) return [{ title, content: clean }];
+  const paras = clean.split(/\n+/);
+  const res = [];
+  let buf = [], bufLen = 0, seg = 1;
+  for (let i = 0; i < paras.length; i++) {
+    const p = paras[i];
+    const inHex = isHexagramLine(p);
+    // 尽量不在六爻卦盘中间硬截断
+    if (bufLen >= maxLen && !inHex && buf.length) {
+      res.push({ title: `${title}（${seg++}）`, content: buf.join('\n').trim() });
+      buf = []; bufLen = 0;
     }
+    buf.push(p);
+    bufLen += p.length + 1;
   }
-  if (Array.isArray(book.toc) && book.toc.length) {
-    book.toc = book.toc.map(t => ({ ...t, title: (t.title || '').replace(/\s+/g, ' ').trim() }));
-    await dbPut('books', book);
+  if (buf.length) {
+    res.push({ title: res.length ? `${title}（${seg}）` : title, content: buf.join('\n').trim() });
   }
-  if (changed > 0) await markDirty();
-  closeSheet('sheet-typo');
-  await renderReaderPage(0, 0);
-  showToast(changed > 0 ? `已清理《${book.title}》共 ${changed} 章杂乱空格与页码` : `《${book.title}》排版已很干净，无需清理`);
+  return res;
 }
 
 function smartSplitTextToChapters(rawText, fallbackTitle = '正文') {
   const clean = cleanBookText(rawText);
   if (!clean) return [];
-  const headingRe = /(?:^|\n)\s*((?:第[零一二三四五六七八九十百千0-9]+[章节卷篇回节]|卷[之]?[零一二三四五六七八九十百千0-9]+|序言|自序|凡例|总论|目录|附录|(?:[一二三四五六七八九十]{1,3}[、.．]\s*[\u4e00-\u9fa5]{2,18})|(?:占[\u4e00-\u9fa5]{1,8}章)|(?:【[^】]{2,18}】))[^\n]{0,28})(?=\n|$)/g;
+  const headingRe = /(?:^|\n)\s*((?:第[零一二三四五六七八九十百千0-9]+[章节卷篇回节]|卷[之]?[零一二三四五六七八九十百千0-9]+|序言|自序|凡例|总论|總論|前言|后记|後記|目录|目錄|附录|附錄|(?:[一二三四五六七八九十]{1,3}[、.．]\s*[\u4e00-\u9fa5]{2,18})|(?:占[\u4e00-\u9fa5]{1,10}[章篇])|(?:[\u4e00-\u9fa5]{2,12}章第[零一二三四五六七八九十百千0-9]+))[^\n]{0,28})(?=\n|$)/g;
   const hits = [];
   let m;
   while ((m = headingRe.exec(clean)) !== null) {
     const t = m[1].trim();
-    if (t.length >= 2 && t.length <= 36) hits.push({ title: t, index: m.index, endIdx: m.index + m[0].length });
+    if (t.length >= 2 && t.length <= 36 && !isHexagramLine(t)) {
+      hits.push({ title: t, index: m.index, endIdx: m.index + m[0].length });
+    }
   }
-  // 过滤间隔过密（<35字）的疑似纯目录项
+  // 过滤连续密集（间隔<30字）的疑似纯目录列表项，但保留真正正文末尾短章
   const validHits = [];
   for (let i = 0; i < hits.length; i++) {
-    const nextIdx = i + 1 < hits.length ? hits[i + 1].index : clean.length;
-    if (nextIdx - hits[i].index >= 35 || validHits.length === 0) validHits.push(hits[i]);
+    const isLast = i === hits.length - 1;
+    const nextIdx = isLast ? clean.length : hits[i + 1].index;
+    if (isLast || nextIdx - hits[i].index >= 30 || validHits.length === 0) validHits.push(hits[i]);
   }
   const parts = [];
   const pushChunked = (title, body) => {
-    const text = body.trim();
-    if (text.length < 10) return;
-    if (text.length <= 2600) {
-      parts.push({ title, content: text });
-    } else {
-      let seg = 1;
-      for (let i = 0; i < text.length; i += 2200) {
-        parts.push({ title: `${title}（${seg++}）`, content: text.slice(i, i + 2200).trim() });
-      }
-    }
+    splitLongTextByParagraph(title, body, 2800).forEach(x => parts.push(x));
   };
   if (validHits.length >= 2) {
     if (validHits[0].index > 80) pushChunked('卷首 / 序言', clean.slice(0, validHits[0].index));
@@ -132,10 +145,9 @@ function smartSplitTextToChapters(rawText, fallbackTitle = '正文') {
       pushChunked(validHits[i].title, clean.slice(bodyStart, end));
     }
   } else {
-    let seg = 1;
-    for (let i = 0; i < clean.length; i += 2200) {
-      parts.push({ title: `${fallbackTitle} · 第 ${seg++} 节`, content: clean.slice(i, i + 2200).trim() });
-    }
+    splitLongTextByParagraph(fallbackTitle, clean, 2600).forEach((x, idx) => {
+      parts.push({ title: parts.length || clean.length > 3000 ? `${fallbackTitle} · 第 ${idx + 1} 节` : x.title, content: x.content });
+    });
   }
   return parts;
 }
@@ -490,14 +502,54 @@ function openBookEditSheet(id) {
 async function saveBookEdit(id) { const b = state.books.find(x => x.id === id); if (!b) return; b.title = document.getElementById('editBookName').value.trim() || b.title; b.category = document.getElementById('editBookCat').value; await dbPut('books', b); await markDirty(); closeSheet('sheet-book-edit'); renderLibraryView(); showToast('已保存'); }
 async function deleteBookConfirm(id) { const b = state.books.find(x => x.id === id); if (!b || !confirm(`删除《${b.title}》？`)) return; await dbDel('books', id); await dbDel('pdfBlobs', id); for (const c of state.chapters.filter(c => c.bookId === id)) await dbDel('chapters', c.id); state.books = state.books.filter(x => x.id !== id); state.chapters = state.chapters.filter(c => c.bookId !== id); await markDirty(); closeSheet('sheet-book-edit'); renderLibraryView(); }
 
-async function reorganizeBookToCleanChapters(bookId) {
+async function cleanCurrentBookFormatting() {
+  const book = state.books.find(b => b.id === state.reader.bookId);
+  if (!book) return showToast('请先打开一本书');
+  const chs = state.chapters.filter(c => c.bookId === book.id);
+  if (!chs.length) return showToast('本书暂无可清理的正文章节');
+  let changed = 0;
+  for (const ch of chs) {
+    if (!ch.content || !ch.content.trim()) continue;
+    const cleaned = cleanBookText(ch.content);
+    const cleanedTitle = (ch.title || '').replace(/\s+/g, ' ').trim();
+    if (cleaned !== ch.content || cleanedTitle !== ch.title) {
+      ch.content = cleaned;
+      if (cleanedTitle) ch.title = cleanedTitle;
+      await dbPut('chapters', ch);
+      changed++;
+    }
+  }
+  if (Array.isArray(book.toc) && book.toc.length) {
+    book.toc = book.toc.map(t => ({ ...t, title: (t.title || '').replace(/\s+/g, ' ').trim() }));
+    await dbPut('books', book);
+  }
+  if (changed > 0) await markDirty();
+  closeSheet('sheet-typo');
+  await renderReaderPage(0, 0);
+  showToast(changed > 0 ? `已清理《${book.title}》共 ${changed} 章杂乱空格与页码` : `《${book.title}》排版已很干净`);
+}
+
+async function reorganizeCurrentBookQuick() {
+  if (!state.reader.bookId) return showToast('请先打开一本书');
+  await reorganizeBookToCleanChapters(state.reader.bookId, true);
+}
+
+async function reorganizeBookToCleanChapters(bookId, fromReader = false) {
   const b = state.books.find(x => x.id === bookId); if (!b) return;
   const oldChs = state.chapters.filter(c => c.bookId === bookId).sort((a, c) => (a.pageNum || a.idx) - (c.pageNum || c.idx));
-  const mergedText = oldChs.map(c => (c.content || '').trim()).filter(Boolean).join('\n\n');
+  // 还原被旧版误拆的【主卦】【变卦】等非真章标题，拼回完整文本再按真章重排
+  const mergedText = oldChs.map(c => {
+    const t = (c.title || '').trim();
+    const body = (c.content || '').trim();
+    if (!body) return '';
+    if (/^【[^】]{1,18}】$/.test(t)) return `${t}\n${body}`;
+    if (CHAPTER_HEADING_LINE_RE.test(t) && !body.startsWith(t)) return `${t}\n${body}`;
+    return body;
+  }).filter(Boolean).join('\n\n');
   if (mergedText.length < 100) return showToast('该书疑似纯图片扫描 PDF，无法直接转纯文字章节');
   const parts = smartSplitTextToChapters(mergedText, b.title);
   if (!parts.length) return showToast('整理失败：未提取到足够正文');
-  if (!confirm(`已智能整理出 ${parts.length} 个清晰章节（原 ${oldChs.length} 节），同时可清理原始 PDF 体积省手机内存。确认替换？`)) return;
+  if (!confirm(`已智能合并重排出 ${parts.length} 个规整章节（原 ${oldChs.length} 节），同时可释放原始 PDF 占用空间。确认替换？`)) return;
   for (const oc of oldChs) await dbDel('chapters', oc.id);
   state.chapters = state.chapters.filter(c => c.bookId !== bookId);
   await dbDel('pdfBlobs', bookId);
@@ -514,15 +566,115 @@ async function reorganizeBookToCleanChapters(bookId) {
   }
   await markDirty();
   closeSheet('sheet-book-edit');
-  renderLibraryView();
-  showToast(`已重整为 ${parts.length} 章纯文字版，并释放了 PDF 占用空间`);
+  if (fromReader && state.reader.bookId === bookId) {
+    state.reader.totalPages = parts.length;
+    state.reader.pageNum = 1;
+    state.reader.pdfMode = false;
+    state.reader.pdfDoc = null;
+    await renderReaderPage(0, 0);
+  } else {
+    renderLibraryView();
+  }
+  showToast(`已重整为 ${parts.length} 个规整章节`);
 }
 
-function loadPdfJs() { if (window.pdfjsLib) return Promise.resolve(); return new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js'; s.onload = () => { window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'; res(); }; s.onerror = rej; document.head.appendChild(s); }); }
+function loadPdfJs() {
+  if (window.pdfjsLib) return Promise.resolve();
+  const mirrors = [
+    ['https://cdn.staticfile.net/pdf.js/3.11.174/pdf.min.js', 'https://cdn.staticfile.net/pdf.js/3.11.174/pdf.worker.min.js'],
+    ['https://lib.baomitu.com/pdf.js/3.11.174/pdf.min.js', 'https://lib.baomitu.com/pdf.js/3.11.174/pdf.worker.min.js'],
+    ['https://unpkg.com/pdfjs-dist@3.11.174/build/pdf.min.js', 'https://unpkg.com/pdfjs-dist@3.11.174/build/pdf.worker.min.js'],
+    ['https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js', 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js']
+  ];
+  return new Promise((resolve, reject) => {
+    let idx = 0;
+    const tryNext = () => {
+      if (window.pdfjsLib) return resolve();
+      if (idx >= mirrors.length) return reject(new Error('PDF 渲染组件多线路加载均超时，请检查手机网络'));
+      const [jsUrl, workerUrl] = mirrors[idx++];
+      const s = document.createElement('script');
+      s.src = jsUrl;
+      let done = false;
+      const timer = setTimeout(() => { if (!done) { done = true; s.remove(); tryNext(); } }, 7500);
+      s.onload = () => {
+        if (done) return;
+        done = true; clearTimeout(timer);
+        if (window.pdfjsLib) {
+          window.pdfjsLib.GlobalWorkerOptions.workerSrc = workerUrl;
+          resolve();
+        } else tryNext();
+      };
+      s.onerror = () => {
+        if (done) return;
+        done = true; clearTimeout(timer); s.remove(); tryNext();
+      };
+      document.head.appendChild(s);
+    };
+    tryNext();
+  });
+}
+
+function loadJsZip() {
+  if (window.JSZip) return Promise.resolve();
+  const urls = [
+    'https://cdn.staticfile.net/jszip/3.10.1/jszip.min.js',
+    'https://lib.baomitu.com/jszip/3.10.1/jszip.min.js',
+    'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js',
+    'https://unpkg.com/jszip@3.10.1/dist/jszip.min.js'
+  ];
+  if (typeof loadExternalScriptFallback === 'function') return loadExternalScriptFallback(urls, () => Boolean(window.JSZip), 7500);
+  return new Promise((resolve, reject) => {
+    const s = document.createElement('script'); s.src = urls[0]; s.onload = resolve; s.onerror = reject; document.head.appendChild(s);
+  });
+}
+
+// 真实 Y/X 坐标按行还原 PDF 文本，保留六爻表格列宽与换行，绝不碾碎成一团
+async function extractPdfPageTextByCoords(page) {
+  const tc = await page.getTextContent();
+  const rows = [];
+  for (const it of (tc.items || [])) {
+    const str = String(it.str || '');
+    if (!str.trim()) continue;
+    const x = it.transform ? it.transform[4] : 0;
+    const y = it.transform ? it.transform[5] : 0;
+    const w = it.width || (str.length * 8);
+    const h = Math.abs(it.transform ? it.transform[0] : 12) || 12;
+    let row = rows.find(r => Math.abs(r.y - y) <= Math.max(3.5, h * 0.42));
+    if (!row) { row = { y, items: [] }; rows.push(row); }
+    row.items.push({ x, w, h, str });
+  }
+  rows.sort((a, b) => b.y - a.y);
+  const lines = rows.map(row => {
+    row.items.sort((a, b) => a.x - b.x);
+    let line = '';
+    for (let i = 0; i < row.items.length; i++) {
+      const cur = row.items[i];
+      if (i > 0) {
+        const prev = row.items[i - 1];
+        const gap = cur.x - (prev.x + prev.w);
+        if (gap > Math.max(6, cur.h * 0.75)) line += '  ';
+        else if (gap > 2 && /[A-Za-z0-9■━]/.test(prev.str.slice(-1) + cur.str[0])) line += ' ';
+      }
+      line += cur.str;
+    }
+    return line.trim();
+  }).filter(Boolean);
+  return cleanBookText(lines.join('\n'));
+}
+
+async function readTextFileSmart(file) {
+  const buf = await file.arrayBuffer();
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(buf);
+  } catch (e) {
+    try { return new TextDecoder('gb18030').decode(buf); }
+    catch (e2) { return new TextDecoder('utf-8').decode(buf); }
+  }
+}
 
 async function importEpubFile(file, title, cat) {
-  if (typeof window.JSZip === 'undefined') throw new Error('EPUB 解析库加载中，请稍等 2 秒重试');
-  showToast('正在解析 EPUB 章节与目录...');
+  showToast('正在加载 EPUB 解析库并读取目录...');
+  await loadJsZip();
   const zip = await window.JSZip.loadAsync(await file.arrayBuffer());
   let opfPath = '';
   const containerFile = zip.file('META-INF/container.xml');
@@ -532,11 +684,47 @@ async function importEpubFile(file, title, cat) {
   }
   const baseDir = opfPath.includes('/') ? opfPath.slice(0, opfPath.lastIndexOf('/') + 1) : '';
   let spineFiles = [];
+  const tocTitleMap = {};
   if (opfPath && zip.file(opfPath)) {
     const opfStr = await zip.file(opfPath).async('string');
     const doc = new DOMParser().parseFromString(opfStr, 'application/xml');
     const manifest = {};
-    doc.querySelectorAll('manifest item').forEach(it => { manifest[it.getAttribute('id')] = it.getAttribute('href'); });
+    let ncxHref = '', navHref = '';
+    doc.querySelectorAll('manifest item').forEach(it => {
+      const id = it.getAttribute('id'), href = it.getAttribute('href'), mt = it.getAttribute('media-type') || '', props = it.getAttribute('properties') || '';
+      manifest[id] = href;
+      if (mt.includes('dtbncx') || /\.ncx$/i.test(href || '')) ncxHref = href;
+      if (props.includes('nav')) navHref = href;
+    });
+    // 优先读取真实目录标题（NCX / NAV），告别无名乱章节
+    if (ncxHref) {
+      const ncxF = zip.file(decodeURIComponent(baseDir + ncxHref).replace(/^\/+/, ''));
+      if (ncxF) {
+        const ncxDoc = new DOMParser().parseFromString(await ncxF.async('string'), 'application/xml');
+        ncxDoc.querySelectorAll('navPoint').forEach(np => {
+          const lbl = (np.querySelector('navLabel text')?.textContent || '').trim();
+          const src = (np.querySelector('content')?.getAttribute('src') || '').split('#')[0];
+          if (lbl && src) {
+            const full = decodeURIComponent(baseDir + src).replace(/^\/+/, '');
+            if (!tocTitleMap[full]) tocTitleMap[full] = lbl;
+          }
+        });
+      }
+    }
+    if (navHref) {
+      const navF = zip.file(decodeURIComponent(baseDir + navHref).replace(/^\/+/, ''));
+      if (navF) {
+        const navDoc = new DOMParser().parseFromString(await navF.async('string'), 'text/html');
+        navDoc.querySelectorAll('nav a[href]').forEach(a => {
+          const lbl = (a.textContent || '').trim();
+          const src = (a.getAttribute('href') || '').split('#')[0];
+          if (lbl && src) {
+            const full = decodeURIComponent(baseDir + src).replace(/^\/+/, '');
+            if (!tocTitleMap[full]) tocTitleMap[full] = lbl;
+          }
+        });
+      }
+    }
     doc.querySelectorAll('spine itemref').forEach(ref => {
       const href = manifest[ref.getAttribute('idref')];
       if (href) spineFiles.push(decodeURIComponent(baseDir + href).replace(/^\/+/, ''));
@@ -552,18 +740,16 @@ async function importEpubFile(file, title, cat) {
     const htmlStr = await zf.async('string');
     const doc = new DOMParser().parseFromString(htmlStr, 'text/html');
     doc.querySelectorAll('script,style').forEach(el => el.remove());
-    const heading = (doc.querySelector('h1,h2,h3,title')?.textContent || '').trim();
-    const rawTxt = (doc.body?.innerText || doc.body?.textContent || '').trim();
+    // 保留块级换行，避免 EPUB 表格/六爻行粘成一行
+    doc.querySelectorAll('p,div,tr,br,h1,h2,h3,h4,li').forEach(el => {
+      if (el.tagName === 'BR') el.replaceWith('\n');
+      else el.append('\n');
+    });
+    const heading = (tocTitleMap[path] || doc.querySelector('h1,h2,h3')?.textContent || '').replace(/\s+/g, ' ').trim();
+    const rawTxt = (doc.body?.textContent || '').trim();
     const clean = cleanBookText(rawTxt);
-    if (clean.length < 25) continue;
-    if (clean.length <= 2400) {
-      parts.push({ title: heading || `第 ${parts.length + 1} 章`, content: clean });
-    } else {
-      let seg = 1;
-      for (let i = 0; i < clean.length; i += 2000) {
-        parts.push({ title: `${heading || ('第' + (parts.length + 1) + '章')}（${seg++}）`, content: clean.slice(i, i + 2000).trim() });
-      }
-    }
+    if (clean.length < 20) continue;
+    splitLongTextByParagraph(heading || `第 ${parts.length + 1} 章`, clean, 2800).forEach(x => parts.push(x));
   }
   if (!parts.length) throw new Error('未能从该 EPUB 中提取到正文');
   const bookId = uid('bk');
@@ -578,7 +764,7 @@ async function importEpubFile(file, title, cat) {
     await dbPut('chapters', ch); state.chapters.push(ch);
   }
   await markDirty(); closeSheet('sheet-import'); renderLibraryView();
-  showToast(`EPUB《${title}》已入架（${parts.length} 节），全本可翻白话`);
+  showToast(`EPUB《${title}》已入架（${parts.length} 章）`);
 }
 
 async function handleBookFileSelect(e) {
@@ -588,10 +774,9 @@ async function handleBookFileSelect(e) {
     if (/\.epub$/i.test(file.name)) {
       await importEpubFile(file, title, cat);
     } else if (/\.pdf$/i.test(file.name)) {
-      showToast('正在解析 PDF 并尝试自动转为纯文字清晰章节...');
+      showToast('正在解析 PDF 并按坐标还原行与六爻盘...');
       await loadPdfJs();
       const buf = await file.arrayBuffer(), pdf = await window.pdfjsLib.getDocument({ data: buf.slice(0) }).promise, bookId = uid('bk');
-      // 渲染首页轻量缩略图作为封面背景
       let coverDataUrl = '';
       try {
         const p1 = await pdf.getPage(1), vp1 = p1.getViewport({ scale: 0.45 });
@@ -604,15 +789,13 @@ async function handleBookFileSelect(e) {
       let textPageCount = 0;
       const limitP = Math.min(pdf.numPages, 600);
       for (let p = 1; p <= limitP; p++) {
-        const page = await pdf.getPage(p), tc = await page.getTextContent();
-        const rawTxt = tc.items.map(it => it.str).join(' ').replace(/\s{2,}/g, '\n');
-        const cleaned = cleanBookText(rawTxt);
+        const page = await pdf.getPage(p);
+        const cleaned = await extractPdfPageTextByCoords(page);
         if (cleaned.length > 20) textPageCount++;
         pageTexts.push(cleaned);
       }
 
       if (textPageCount >= Math.min(3, limitP)) {
-        // 文字版 PDF：自动转为纯净 TXT 章节，不存几十兆 PDF 大文件，彻底治好乱分页和占内存
         const merged = pageTexts.filter(Boolean).join('\n\n');
         const parts = smartSplitTextToChapters(merged, title);
         const book = {
@@ -628,9 +811,8 @@ async function handleBookFileSelect(e) {
           await dbPut('chapters', ch); state.chapters.push(ch);
         }
         await markDirty(); closeSheet('sheet-import'); renderLibraryView();
-        showToast(`《${title}》已自动转为 ${parts.length} 章纯文字版（零乱章且极省手机内存）`);
+        showToast(`《${title}》已自动转为 ${parts.length} 章规整纯文字版`);
       } else {
-        // 扫描图片 PDF：保留原图浏览 + 识图译兜底
         await dbPut('pdfBlobs', { id: bookId, data: buf });
         const book = { id: bookId, title, category: cat, hasPdf: true, coverDataUrl, totalPages: pdf.numPages, lastPageNum: 1, lastScrollOffset: 0, toc: [], bookmarks: [], annotations: {}, coverIdx: state.books.length % COVER_PALETTES.length, createdAt: Date.now(), lastReadAt: 0 };
         await dbPut('books', book); state.books.push(book);
@@ -639,10 +821,10 @@ async function handleBookFileSelect(e) {
           await dbPut('chapters', ch); state.chapters.push(ch);
         }
         await markDirty(); closeSheet('sheet-import'); renderLibraryView();
-        showToast(`《${title}》为扫描图片 PDF，已保留原图浏览并支持「识图译」`);
+        showToast(`《${title}》为扫描版 PDF，打开默认直接看高清原图`);
       }
     } else {
-      await importPlainTextBook(title, await file.text(), cat);
+      await importPlainTextBook(title, await readTextFileSmart(file), cat);
     }
   } catch (err) { showToast('导入失败：' + err.message); }
   e.target.value = '';
@@ -658,8 +840,253 @@ async function importPlainTextBook(title, rawText, cat) {
 }
 async function importPastedBook() { const t = document.getElementById('pasteBookTitle').value.trim(), c = document.getElementById('pasteBookContent').value.trim(), cat = document.getElementById('importCatSelect')?.value || state.category; if (!c) return showToast('请粘贴内容'); await importPlainTextBook(t || '自录典籍', c, cat); document.getElementById('pasteBookTitle').value = ''; document.getElementById('pasteBookContent').value = ''; }
 
-// ==================== 4. 起点/微信读书级三态阅读器（精准滚动记忆 + 3种翻页 + 书内AI抽屉 + 划线眉批 + 半屏活盘） ====================
-let readerTouchStartX = 0, readerTouchStartY = 0, readerGesturesBound = false, readerScrollSaveTimer = null;
+// ==================== 4. 苹果级沉浸水墨阅读器（默认纯净全屏 + 双向无缝连滑 + 书内方正卦盘 + 逐段精准白话） ====================
+let readerTouchStartX = 0, readerTouchStartY = 0, readerTouchStartScrollTop = 0, readerGesturesBound = false, readerScrollSaveTimer = null, readerLastScrollTop = 0;
+
+function setReaderBarsHidden(hidden) {
+  state.reader.barsHidden = Boolean(hidden);
+  state.reader.pdfFull = Boolean(hidden);
+  document.getElementById('readerOverlay')?.classList.toggle('bars-hidden', Boolean(hidden));
+}
+
+function openReaderMoreMenu() {
+  const book = state.books.find(b => b.id === state.reader.bookId);
+  const ocrBtn = document.getElementById('moreOcrBtn');
+  const pdfBtn = document.getElementById('morePdfToggleBtn');
+  if (ocrBtn) ocrBtn.style.display = book?.hasPdf ? 'flex' : 'none';
+  if (pdfBtn) {
+    pdfBtn.style.display = book?.hasPdf ? 'flex' : 'none';
+    pdfBtn.textContent = state.reader.pdfMode ? '📄 切为纯文字模式' : '📄 切回原版 PDF';
+  }
+  const pmBtn = document.getElementById('morePickModeBtn');
+  if (pmBtn) {
+    pmBtn.textContent = state.reader.pickMode ? '✓ 退出多段连选模式' : '✎ 多段连选/写眉批';
+    pmBtn.classList.toggle('accent', Boolean(state.reader.pickMode));
+  }
+  openSheet('sheet-reader-more');
+}
+
+function toggleReaderPickMode() {
+  state.reader.pickMode = !state.reader.pickMode;
+  if (!state.reader.pickMode) clearReaderSelectionState();
+  showToast(state.reader.pickMode ? '已开启多段点选模式：轻点任意段落可选中复制、问参悟或写眉批' : '已恢复纯净阅读模式：轻点屏幕中央随时切换全屏');
+}
+
+function setReaderScannedPdfView(showPdf) {
+  if (showPdf) {
+    state.reader.pdfMode = true;
+    renderReaderPage(0, 0);
+  } else {
+    const ch = getReaderChapter(state.reader.bookId, state.reader.pageNum);
+    if (!ch || !ch.content || ch.content.trim().length < 15) {
+      ocrAndTranslateCurrentPdfPage();
+    } else {
+      state.reader.pdfMode = false;
+      renderReaderPage(0, 0);
+    }
+  }
+}
+
+function updateReaderTopModePills(book) {
+  const txtPill = document.getElementById('readerModePill');
+  const pdfPill = document.getElementById('readerPdfModePill');
+  const isPdfBook = Boolean(book?.hasPdf);
+  if (isPdfBook && state.reader.pdfMode) {
+    if (txtPill) txtPill.style.display = 'none';
+    if (pdfPill) {
+      pdfPill.style.display = 'inline-flex';
+      pdfPill.querySelectorAll('button').forEach(b => b.classList.toggle('active', b.dataset.pm === 'pdf'));
+    }
+  } else {
+    if (pdfPill) pdfPill.style.display = 'none';
+    if (txtPill) {
+      txtPill.style.display = 'inline-flex';
+      txtPill.querySelectorAll('button').forEach(b => b.classList.toggle('active', b.dataset.rm === state.reader.readMode));
+    }
+  }
+}
+
+// ==================== 4A. 书内六爻古例“正正方方”智能还原引擎 ====================
+const BOOK_BEAST_LIST = ['青龙','朱雀','勾陈','螣蛇','白虎','玄武'];
+function normalizeBeastName(b) {
+  return String(b || '').replace('青龍','青龙').replace('勾陳','勾陈').replace('腾蛇','螣蛇');
+}
+function normalizeYaoTerm(s) {
+  return String(s || '').replace('子孫','子孙').replace('妻財','妻财').replace('應','应').replace('變','变');
+}
+
+function splitChapterIntoUnits(rawText) {
+  const lines = String(rawText || '').split(/\n+/).map(s => s.trim()).filter(Boolean);
+  const units = [];
+  let i = 0;
+  while (i < lines.length) {
+    if (isHexagramLine(lines[i])) {
+      let j = i;
+      const run = [];
+      let nonHexGap = 0;
+      while (j < lines.length) {
+        const ln = lines[j];
+        if (isHexagramLine(ln)) {
+          run.push(ln);
+          nonHexGap = 0;
+          j++;
+        } else if (/^(?:伏神?|飞神|动|变|之|本卦|变卦|主卦|世|应|\s*)$/.test(ln) && run.length > 0 && nonHexGap < 1) {
+          run.push(ln);
+          nonHexGap++;
+          j++;
+        } else {
+          break;
+        }
+      }
+      // 至少包含 3 行卦象信息，或包含 2 个以上六神/爻位，才合并为方正卦盘块
+      const joinedRun = run.join('\n');
+      const termHits = (joinedRun.match(/(?:兄弟|子孙|子孫|妻财|妻財|官鬼|父母)[子丑寅卯辰巳午未申酉戌亥][金木水火土]/g) || []).length;
+      const barHits = (joinedRun.match(/[■▅━─—]{2,}/g) || []).length;
+      if (termHits >= 3 || (run.length >= 4 && (termHits >= 2 || barHits >= 3))) {
+        units.push({ type: 'hex', lines: run, raw: joinedRun });
+        i = j;
+        continue;
+      }
+    }
+    units.push({ type: 'para', text: lines[i] });
+    i++;
+  }
+  return units;
+}
+
+function parseBookHexagramRun(lines) {
+  let headerTitle = '';
+  const cleanLines = [];
+  lines.forEach(ln => {
+    const s = ln.trim();
+    if (/^【(?:主卦|本卦|变卦|變卦|之卦|互卦|卦象|卦例)】$/.test(s)) {
+      if (!headerTitle) headerTitle = s.replace(/[【】]/g, '');
+      return;
+    }
+    cleanLines.push(s);
+  });
+
+  // 将所有行归一化为易解析流：阴爻（两个短方块或断横杠）统一标为 __YIN__，阳爻（长方块或长横杠）统一标为 __YANG__
+  const stream = normalizeYaoTerm(cleanLines.join('\n'))
+    .replace(/青龍/g, '青龙').replace(/勾陳/g, '勾陈').replace(/腾蛇/g, '螣蛇')
+    .replace(/[■▅▆▇█]{1,3}\s+[■▅▆▇█]{1,3}/g, ' __YIN__ ')
+    .replace(/[━─—]{1,2}\s+[━─—]{1,2}/g, ' __YIN__ ')
+    .replace(/[■▅▆▇█]{4,}/g, ' __YANG__ ')
+    .replace(/[━─—]{3,}/g, ' __YANG__ ')
+    .replace(/[■▅▆▇█]{2,3}(?!\s*__)/g, ' __YIN__ ');
+
+  const beastRegex = /(青龙|朱雀|勾陈|螣蛇|白虎|玄武)/g;
+  const beastHits = stream.match(beastRegex) || [];
+  const rows = [];
+
+  const parseYaoItems = (seg) => {
+    const items = [];
+    const re = /(__YANG__|__YIN__)?\s*((?:兄弟|子孙|妻财|官鬼|父母)[子丑寅卯辰巳午未申酉戌亥][金木水火土])([世应])?([○×动静])?/g;
+    let m;
+    while ((m = re.exec(seg)) !== null) {
+      const barTok = m[1] || '';
+      const label = m[2];
+      const wx = label.slice(-1);
+      const sy = m[3] || '';
+      const mov = m[4] || '';
+      items.push({
+        bit: barTok === '__YANG__' ? 1 : (barTok === '__YIN__' ? 0 : null),
+        hasBar: Boolean(barTok),
+        label, wx, sy, mov
+      });
+    }
+    return items;
+  };
+
+  if (beastHits.length >= 3) {
+    const parts = stream.split(/(青龙|朱雀|勾陈|螣蛇|白虎|玄武)/);
+    for (let idx = 1; idx < parts.length; idx += 2) {
+      const beast = normalizeBeastName(parts[idx]);
+      const seg = parts[idx + 1] || '';
+      const items = parseYaoItems(seg);
+      if (!items.length) continue;
+      let fushen = '', main = null, bian = null;
+      if (items.length >= 3 && !items[0].hasBar) {
+        fushen = items[0].label;
+        main = items[1];
+        bian = items[2];
+      } else if (items.length >= 2) {
+        if (!items[0].hasBar && items[1].hasBar && items.length === 2) {
+          // 可能是「伏神 + 本卦」或「无杠本卦 + 变卦」
+          if (items[1].sy) { fushen = items[0].label; main = items[1]; }
+          else { main = items[0]; bian = items[1]; }
+        } else {
+          main = items[0];
+          bian = items[1];
+        }
+      } else {
+        main = items[0];
+      }
+      // 兜底：若主卦缺阴阳杠，检查段内有无前置阴阳标记
+      if (main && main.bit === null) {
+        if (seg.includes('__YANG__')) main.bit = 1;
+        else if (seg.includes('__YIN__')) main.bit = 0;
+      }
+      rows.push({ beast, fushen, main, bian });
+    }
+  } else {
+    // 无六神格式：逐行解析阴阳杠 + 六亲干支
+    const normLines = stream.split(/\n+/).map(s => s.trim()).filter(Boolean);
+    for (const nl of normLines) {
+      const items = parseYaoItems(nl);
+      if (items.length) {
+        rows.push({ beast: '', fushen: '', main: items[0], bian: items[1] || null });
+      }
+    }
+  }
+
+  return { headerTitle, rows };
+}
+
+function renderBookHexagramCardHtml(lines) {
+  const { headerTitle, rows } = parseBookHexagramRun(lines);
+  if (!rows.length) {
+    // 兜底：至少把散乱黑方块替换成齐整横杠、去掉首行缩进并框起来
+    const safeLines = lines.map(ln => {
+      let s = escapeHtml(state.settings.readerSimp ? convertTradToSimp(ln) : ln);
+      s = s.replace(/[■▅▆▇█]{4,}/g, '<span class="book-yao-bar yang" style="vertical-align:middle;margin-right:6px;"></span>')
+           .replace(/[■▅▆▇█]{1,3}\s+[■▅▆▇█]{1,3}/g, '<span class="book-yao-bar yin" style="vertical-align:middle;margin-right:6px;"></span>')
+           .replace(/[■▅▆▇█]{2,3}/g, '<span class="book-yao-bar yin" style="vertical-align:middle;margin-right:6px;"></span>');
+      return `<div style="padding:3px 10px;font-size:13.5px;">${s}</div>`;
+    }).join('');
+    return `<div class="book-gua-card">${safeLines}</div>`;
+  }
+
+  const hasBian = rows.some(r => r.bian);
+  const singleCls = hasBian ? '' : ' single-col';
+  const renderCell = (it) => {
+    if (!it) return '<div class="book-gua-cell"></div>';
+    const barCls = it.bit === 1 ? 'yang' : (it.bit === 0 ? 'yin' : '');
+    const movCls = it.mov === '○' || it.mov === '×' || it.mov === '动' ? ' mov' : '';
+    const barHtml = barCls ? `<span class="book-yao-bar ${barCls}${movCls}"></span>` : '';
+    const syHtml = it.sy === '世' ? '<span class="yao-badge shi">世</span>' : (it.sy === '应' ? '<span class="yao-badge ying">应</span>' : '');
+    const movHtml = it.mov && /[○×]/.test(it.mov) ? `<span style="color:var(--seal);font-weight:700;font-size:12px;">${it.mov}</span>` : '';
+    return `<div class="book-gua-cell">${barHtml}<span class="wx-${it.wx}" style="font-weight:600;">${escapeHtml(it.label)}</span>${syHtml}${movHtml}</div>`;
+  };
+
+  return `<div class="book-gua-card">
+    <div class="book-gua-head${singleCls}">
+      <span>六神</span>
+      <span>${headerTitle === '变卦' && !hasBian ? '变卦' : '本卦六爻'}</span>
+      ${hasBian ? '<span>变卦六爻</span>' : ''}
+    </div>
+    ${rows.map(r => `
+      <div class="book-gua-row${singleCls}">
+        <span class="book-gua-beast">${escapeHtml(r.beast || '—')}</span>
+        <div>
+          ${renderCell(r.main)}
+          ${r.fushen ? `<div class="book-gua-fushen">伏：${escapeHtml(r.fushen)}</div>` : ''}
+        </div>
+        ${hasBian ? renderCell(r.bian) : ''}
+      </div>
+    `).join('')}
+  </div>`;
+}
 
 function saveReaderExactProgressNow() {
   const book = state.books.find(b => b.id === state.reader.bookId);
@@ -671,7 +1098,7 @@ function saveReaderExactProgressNow() {
     const divs = Array.from(document.querySelectorAll('#readerTextStage .reader-chapter-divider[data-pnum]'));
     let chosenDiv = divs[0];
     for (const dv of divs) {
-      if (dv.offsetTop <= wrap.scrollTop + 48) chosenDiv = dv;
+      if (dv.offsetTop <= wrap.scrollTop + 60) chosenDiv = dv;
     }
     if (chosenDiv) {
       activeP = Number(chosenDiv.dataset.pnum) || activeP;
@@ -681,7 +1108,7 @@ function saveReaderExactProgressNow() {
     const boxes = Array.from(document.querySelectorAll('#pdfPagesViewport .pdf-page-box[data-pnum]'));
     let chosenBox = boxes[0];
     for (const bx of boxes) {
-      if (bx.offsetTop <= wrap.scrollTop + 80) chosenBox = bx;
+      if (bx.offsetTop <= wrap.scrollTop + 90) chosenBox = bx;
     }
     if (chosenBox) {
       activeP = Number(chosenBox.dataset.pnum) || activeP;
@@ -698,6 +1125,80 @@ function saveReaderExactProgressNow() {
   updateReaderFooterMeta(book, ch, activeP);
 }
 
+let loadingPrevChapter = false;
+async function prependPrevScrollChapter(scrollIntoPrev = false) {
+  if (loadingPrevChapter) return;
+  const book = state.books.find(b => b.id === state.reader.bookId);
+  if (!book) return;
+  const prevP = (state.reader.loadedStartPage || state.reader.pageNum) - 1;
+  if (prevP < 1) return;
+  loadingPrevChapter = true;
+  const wrap = document.getElementById('readerContentWrap');
+  const stage = document.getElementById('readerTextStage');
+  try {
+    const ch = getReaderChapter(book.id, prevP);
+    if (state.reader.readMode !== 'orig' && ch && ch.content?.trim() && !ch.modernText?.trim() && state.settings.apiKey) {
+      showToast(`正在续译上一章（第 ${prevP} 章）...`);
+      try { await translateChapterObj(book, ch, false); } catch (e) {}
+    }
+    const prevHeight = wrap.scrollHeight;
+    const prevScrollTop = wrap.scrollTop;
+    state.reader.loadedStartPage = prevP;
+    const oldTrig = document.getElementById('readerPrevTrigger');
+    if (oldTrig) oldTrig.remove();
+    const topBtnHtml = prevP > 1
+      ? `<button class="reader-edge-nav" id="readerPrevTrigger" onclick="event.stopPropagation();prependPrevScrollChapter(true)">↑ 回到上一章（第 ${prevP - 1} 章）</button>`
+      : '';
+    stage.insertAdjacentHTML('afterbegin', topBtnHtml + buildChapterHtmlBlock(ch, prevP));
+    const delta = wrap.scrollHeight - prevHeight;
+    if (scrollIntoPrev) {
+      wrap.scrollTop = Math.max(0, prevScrollTop + delta - 140);
+    } else {
+      wrap.scrollTop = prevScrollTop + delta;
+    }
+    saveReaderExactProgressNow();
+  } finally {
+    loadingPrevChapter = false;
+  }
+}
+
+async function prependPrevPdfScrollPage(scrollIntoPrev = false) {
+  if (loadingPrevChapter || !state.reader.pdfDoc) return;
+  const prevP = (state.reader.loadedStartPage || state.reader.pageNum) - 1;
+  if (prevP < 1) return;
+  loadingPrevChapter = true;
+  const wrap = document.getElementById('readerContentWrap');
+  const vp = document.getElementById('pdfPagesViewport');
+  try {
+    const prevHeight = wrap.scrollHeight;
+    const prevScrollTop = wrap.scrollTop;
+    state.reader.loadedStartPage = prevP;
+    const oldTrig = document.getElementById('pdfPrevTrigger');
+    if (oldTrig) oldTrig.remove();
+    const box = document.createElement('div');
+    box.className = 'pdf-page-box';
+    box.dataset.pnum = String(prevP);
+    box.innerHTML = `<div class="pdf-page-badge">第 ${prevP} / ${state.reader.totalPages} 页</div>`;
+    const cv = document.createElement('canvas');
+    box.appendChild(cv);
+    vp.insertBefore(box, vp.firstChild);
+    if (prevP > 1) {
+      const btn = document.createElement('button');
+      btn.className = 'reader-edge-nav';
+      btn.id = 'pdfPrevTrigger';
+      btn.textContent = `↑ 回到上一页（第 ${prevP - 1} 页）`;
+      btn.onclick = (e) => { e.stopPropagation(); prependPrevPdfScrollPage(true); };
+      vp.insertBefore(btn, vp.firstChild);
+    }
+    await renderPdfPageCanvas(prevP, cv);
+    const delta = wrap.scrollHeight - prevHeight;
+    wrap.scrollTop = scrollIntoPrev ? Math.max(0, prevScrollTop + delta - 160) : (prevScrollTop + delta);
+    saveReaderExactProgressNow();
+  } finally {
+    loadingPrevChapter = false;
+  }
+}
+
 function bindReaderGestures() {
   ensureV11ReaderUI();
   if (readerGesturesBound) return;
@@ -706,6 +1207,7 @@ function bindReaderGestures() {
   wrap.addEventListener('touchstart', e => {
     readerTouchStartX = e.touches[0].clientX;
     readerTouchStartY = e.touches[0].clientY;
+    readerTouchStartScrollTop = wrap.scrollTop;
   }, { passive: true });
   wrap.addEventListener('touchend', e => {
     setTimeout(checkNativeTextSelection, 80);
@@ -713,6 +1215,14 @@ function bindReaderGestures() {
     const dy = e.changedTouches[0].clientY - readerTouchStartY;
     const isPdfZoomed = state.reader.pdfMode && (state.reader.pdfZoom || 1) > 1.05;
     const isPaged = state.settings.pageMode === 'swipe' || state.settings.pageMode === 'curl';
+    // 在顶部向下拉动（想翻回上一章，如 94→93）：自动无缝加载上一章！
+    if (!isPaged && readerTouchStartScrollTop <= 4 && wrap.scrollTop <= 4 && dy > 52 && Math.abs(dy) > Math.abs(dx) * 1.35) {
+      if ((state.reader.loadedStartPage || state.reader.pageNum) > 1) {
+        if (state.reader.pdfMode && state.reader.pdfDoc) prependPrevPdfScrollPage(true);
+        else if (!state.reader.pdfMode) prependPrevScrollChapter(true);
+      }
+      return;
+    }
     if (isPaged && !isPdfZoomed && Math.abs(dx) > 54 && Math.abs(dx) > Math.abs(dy) * 1.45) {
       const selStr = (window.getSelection?.().toString() || '').trim();
       if (!selStr) readerStep(dx < 0 ? 1 : -1);
@@ -723,30 +1233,53 @@ function bindReaderGestures() {
     const selStr = (window.getSelection?.().toString() || '').trim();
     if (selStr.length >= 2) return;
     document.getElementById('selPopover')?.classList.remove('show');
-    if (e.target.closest('button') || e.target.closest('#pdfCtrlBar') || e.target.closest('.reader-para') || e.target.closest('.reader-modern-block') || e.target.closest('.reader-margin-note')) return;
+    if (e.target.closest('button') || e.target.closest('#pdfCtrlBar') || e.target.closest('.term-hl') || e.target.closest('.reader-margin-note')) return;
+    // 多段点选模式下，点段落由 tapReaderPara 接管，不切全屏
+    if (state.reader.pickMode && (e.target.closest('.reader-para') || e.target.closest('.reader-modern-block'))) return;
     const isPaged = state.settings.pageMode === 'swipe' || state.settings.pageMode === 'curl';
     if (isPaged && !(state.reader.pdfMode && (state.reader.pdfZoom || 1) > 1.05)) {
       const rect = wrap.getBoundingClientRect(), xRatio = (e.clientX - rect.left) / rect.width;
       if (xRatio < 0.24) { readerStep(-1); return; }
       if (xRatio > 0.76) { readerStep(1); return; }
     }
-    state.reader.barsHidden = !state.reader.barsHidden;
-    state.reader.pdfFull = state.reader.barsHidden;
-    document.getElementById('readerOverlay').classList.toggle('bars-hidden', state.reader.barsHidden);
+    setReaderBarsHidden(!state.reader.barsHidden);
   });
 
-  // 上下无缝连滑（纯文字 & 原版 PDF 均支持） + 实时记忆精确到像素位置
-  let appendingNext = false;
+  // 双向无缝连滑（上滑自动回上一章，下滑自动续下一章） + 下滑自动收起顶底栏保持真全屏
+  let appendingNext = false, lastPrevPrependAt = 0;
   wrap.addEventListener('scroll', async () => {
     clearTimeout(readerScrollSaveTimer);
     readerScrollSaveTimer = setTimeout(saveReaderExactProgressNow, 260);
-    if (state.settings.pageMode !== 'scroll' || appendingNext) return;
-    if (wrap.scrollHeight - wrap.scrollTop - wrap.clientHeight < 220) {
+    const curTop = wrap.scrollTop;
+    const scrollingUp = curTop < readerLastScrollTop;
+    if (!state.reader.barsHidden && curTop - readerLastScrollTop > 48 && curTop > 90) {
+      setReaderBarsHidden(true);
+    }
+    readerLastScrollTop = curTop;
+    if (state.settings.pageMode !== 'scroll') return;
+    // 顶部向上滚动时自动续载上一章（94 -> 93），加 450ms 防抖避免短章连跳
+    if (scrollingUp && curTop < 120 && !loadingPrevChapter && Date.now() - lastPrevPrependAt > 450 && (state.reader.loadedStartPage || state.reader.pageNum) > 1) {
+      lastPrevPrependAt = Date.now();
+      if (state.reader.pdfMode && state.reader.pdfDoc) await prependPrevPdfScrollPage(false);
+      else if (!state.reader.pdfMode) {
+        const book = state.books.find(b => b.id === state.reader.bookId);
+        if (!book?.hasPdf || (getReaderChapter(book.id, state.reader.loadedStartPage - 1)?.content || '').length >= 15) {
+          await prependPrevScrollChapter(false);
+        }
+      }
+    }
+    // 底部自动向下续载下一章
+    if (!appendingNext && wrap.scrollHeight - curTop - wrap.clientHeight < 260) {
       if (state.reader.loadedEndPage < state.reader.totalPages) {
         appendingNext = true;
         try {
           if (state.reader.pdfMode && state.reader.pdfDoc) await appendNextPdfScrollPage();
-          else if (!state.reader.pdfMode) await appendNextScrollChapter();
+          else if (!state.reader.pdfMode) {
+            const book = state.books.find(b => b.id === state.reader.bookId);
+            // 扫描 PDF 未成功加载 pdfDoc 时，不再无限追加空壳提示页
+            if (book?.hasPdf && !state.reader.pdfDoc) return;
+            await appendNextScrollChapter();
+          }
         } finally { appendingNext = false; }
       }
     }
@@ -767,6 +1300,23 @@ function checkNativeTextSelection() {
   }
 }
 
+async function retryLoadCurrentPdfBook() {
+  const book = state.books.find(b => b.id === state.reader.bookId);
+  if (!book || !book.hasPdf) return;
+  showToast('正在多线路重连 PDF 渲染组件...');
+  try {
+    await loadPdfJs();
+    const blobRec = await dbGet('pdfBlobs', book.id);
+    if (!blobRec?.data) throw new Error('本地未找到原 PDF 数据（大体积扫描 PDF 仅存原导入设备）');
+    state.reader.pdfDoc = await window.pdfjsLib.getDocument({ data: blobRec.data.slice(0) }).promise;
+    state.reader.pdfMode = true;
+    await renderReaderPage(0, 0);
+    showToast('原版扫描 PDF 加载成功');
+  } catch (e) {
+    showToast('加载失败：' + e.message);
+  }
+}
+
 async function openReader(bookId, pageNum) {
   bindReaderGestures();
   const book = state.books.find(b => b.id === bookId); if (!book) return;
@@ -774,24 +1324,33 @@ async function openReader(bookId, pageNum) {
   state.reader.bookId = bookId;
   state.reader.totalPages = Math.max(1, book.totalPages || state.chapters.filter(c => c.bookId === bookId).length);
   state.reader.pageNum = explicitJump ? Math.max(1, Math.min(state.reader.totalPages, pageNum)) : Math.max(1, Math.min(state.reader.totalPages, book.lastPageNum || 1));
+  state.reader.loadedStartPage = state.reader.pageNum;
   state.reader.loadedEndPage = state.reader.pageNum;
   state.reader.pdfMode = false;
+  state.reader.pdfDoc = null;
+  state.reader.pdfLoadError = '';
   state.reader.pdfZoom = state.reader.pdfZoom || 1;
-  state.reader.pdfFull = false;
-  state.reader.barsHidden = false;
-  document.getElementById('readerOverlay')?.classList.remove('bars-hidden');
+  state.reader.pickMode = false;
+  // 苹果级默认真全屏沉浸：打开即纯净全屏，轻点屏幕中央随时呼出毛玻璃工具栏
+  setReaderBarsHidden(true);
   state.reader.readMode = book.lastReadMode || 'orig';
   state.reader.activeParaText = '';
   state.reader.pickedParas = [];
   state.reader.nativeSelectedText = '';
   if (!Array.isArray(state.reader.aiMsgs)) state.reader.aiMsgs = [];
-  document.getElementById('readerPdfToggleBtn').style.display = book.hasPdf ? 'inline-flex' : 'none';
-  document.getElementById('readerOcrBtn').style.display = book.hasPdf ? 'inline-flex' : 'none';
   applyTypoSettings(); openOverlay('readerOverlay'); markStudyFootprint();
   if (book.hasPdf) {
-    try { await loadPdfJs(); const blobRec = await dbGet('pdfBlobs', bookId); if (blobRec?.data) state.reader.pdfDoc = await window.pdfjsLib.getDocument({ data: blobRec.data.slice(0) }).promise; } catch (e) {}
     const ch = getReaderChapter(bookId, state.reader.pageNum);
-    if (!ch || !ch.content || ch.content.length < 15) state.reader.pdfMode = true;
+    const isScannedPage = !ch || !ch.content || ch.content.trim().length < 15;
+    if (isScannedPage) state.reader.pdfMode = true;
+    try {
+      await loadPdfJs();
+      const blobRec = await dbGet('pdfBlobs', bookId);
+      if (blobRec?.data) state.reader.pdfDoc = await window.pdfjsLib.getDocument({ data: blobRec.data.slice(0) }).promise;
+      else state.reader.pdfLoadError = '本机暂无该扫描 PDF 原文件（如刚换新手机，需将原 PDF 文件重新导入一次）';
+    } catch (e) {
+      state.reader.pdfLoadError = e.message || 'PDF 组件加载超时';
+    }
   }
   await renderReaderPage(false, explicitJump ? 0 : (book.lastScrollOffset || 0));
 }
@@ -800,9 +1359,8 @@ function closeReader() {
   saveReaderExactProgressNow();
   stopReaderTts();
   state.reader.batchRunning = false;
-  state.reader.barsHidden = false;
-  state.reader.pdfFull = false;
-  document.getElementById('readerOverlay')?.classList.remove('bars-hidden');
+  state.reader.pickMode = false;
+  setReaderBarsHidden(true);
   document.getElementById('readerContentWrap')?.classList.remove('pdf-immersive');
   clearReaderSelectionState();
   closeInReaderAiDrawer();
@@ -819,22 +1377,53 @@ function getReaderChapter(bookId, pNum) {
 
 async function translateChapterObj(book, ch, force = false) {
   if (!ch || !ch.content?.trim()) return false;
-  if (!force && ch.modernText?.trim()) return true;
-  const origParas = ch.content.split(/\n+/).map(s => s.trim()).filter(Boolean);
+  if (!force && (ch.modernMap || ch.modernText?.trim())) return true;
+  const units = splitChapterIntoUnits(ch.content);
+  const proseUnits = [];
+  units.forEach((u, uIdx) => {
+    if (u.type === 'para') proseUnits.push({ uIdx, text: u.text });
+  });
+  if (!proseUnits.length) {
+    ch.modernMap = {};
+    ch.modernText = '（本节为纯六爻卦盘，已按方正原盘展示）';
+    await dbPut('chapters', ch);
+    return true;
+  }
   const prompt = `你是精通《${book.title}》（${book.category}）的古籍精译专家。
-请将下面共 ${origParas.length} 段原文逐段翻译为自然流畅、通俗易懂的现代白话文。
+请将下面共 ${proseUnits.length} 段正文逐段译成清晰、自然、好懂的现代大白话（六爻卦表已由系统方正排版，不要重复画卦）。
 铁律：
-1. 必须保留原汁原味的专业术数术语（如世爻、用神、月破、旬空、暗动、化进退神、回头克、十神、值符等），只把文言句式和逻辑翻成大白话。
-2. 译文必须严格保持 ${origParas.length} 段，每段一行，用 ||| 分隔各段，不要加编号。
-3. 在全部译文最后加上标记 ###点破### ，接着用 2 句大白话点破本页最核心的实战断法。
+1. 必须保留原汁原味的专业术数术语（如世爻、用神、月破、旬空、暗动、化进退神、回头克、十神等），只把文言句式与深层逻辑翻成大白话。
+2. 严格按 [P1] 到 [P${proseUnits.length}] 的编号逐段输出，每段一行，格式示例：
+[P1] 第一段的白话翻译
+[P2] 第二段的白话翻译
+3. 在全部译文最后另起一行输出 ###点破### ，接着用 2 句大白话点破本节最核心的实战断法。
 4. 严禁使用任何星号符号。
 
 原文：
-${origParas.map((p, i) => `[${i + 1}] ${p}`).join('\n')}`;
+${proseUnits.map((p, i) => `[P${i + 1}] ${p.text}`).join('\n')}`;
+
   const raw = (await callLLM([{ role: 'user', content: prompt }], { tier: 'flash' })).replace(/\*/g, '').trim();
   const [bodyPart, insightPart] = raw.split('###点破###');
-  const translated = (bodyPart || raw).split('|||').map(s => s.replace(/^\[\d+\]\s*/, '').trim()).filter(Boolean);
-  ch.modernText = translated.join('\n');
+  const modernMap = {};
+  const tagRe = /\[P(\d+)\]\s*([\s\S]*?)(?=\[P\d+\]|$)/g;
+  let m, matchedCount = 0;
+  while ((m = tagRe.exec(bodyPart || raw)) !== null) {
+    const num = parseInt(m[1], 10);
+    const val = (m[2] || '').replace(/\s*\n+\s*/g, ' ').trim();
+    if (num >= 1 && num <= proseUnits.length && val) {
+      modernMap[proseUnits[num - 1].uIdx] = val;
+      matchedCount++;
+    }
+  }
+  // 若个别模型未严格带 [P1] 编号，按行兜底精确匹配
+  if (matchedCount === 0) {
+    const fallbackLines = (bodyPart || raw).split(/\|\|\||\n+/).map(s => s.replace(/^\[?P?\d+\]?[.:：、\s]*/, '').trim()).filter(Boolean);
+    proseUnits.forEach((p, idx) => {
+      if (fallbackLines[idx]) modernMap[p.uIdx] = fallbackLines[idx];
+    });
+  }
+  ch.modernMap = modernMap;
+  ch.modernText = proseUnits.map(p => modernMap[p.uIdx] || '').filter(Boolean).join('\n');
   ch.insightText = (insightPart || '').trim();
   await dbPut('chapters', ch);
   return true;
@@ -851,7 +1440,7 @@ async function pretranslateNextPages() {
       const targetP = state.reader.loadedEndPage + offset;
       if (targetP > state.reader.totalPages) break;
       const ch = getReaderChapter(book.id, targetP);
-      if (ch && ch.content?.trim() && !ch.modernText?.trim()) {
+      if (ch && ch.content?.trim() && !ch.modernText?.trim() && !ch.modernMap) {
         await translateChapterObj(book, ch, false);
       }
     }
@@ -862,38 +1451,58 @@ function buildChapterHtmlBlock(ch, pNum) {
   const book = state.books.find(b => b.id === state.reader.bookId);
   const anns = book?.annotations || {};
   const mode = state.reader.readMode;
-  const orig = (ch?.content || '').split(/\n+/).map(s => s.trim()).filter(Boolean);
-  const mod = (ch?.modernText || '').split(/\n+/).map(s => s.trim()).filter(Boolean);
+  const units = splitChapterIntoUnits(ch?.content || '');
   const chTitle = ch?.title || ('第 ' + pNum + ' 章');
-  if (!orig.length) {
+  if (!units.length) {
+    if (book?.hasPdf) {
+      return `<div class="reader-chapter-divider" data-pnum="${pNum}">${escapeHtml(chTitle)}</div>
+        <div class="empty-box" style="padding:28px 14px;">
+          <p style="margin-bottom:14px;">${escapeHtml(state.reader.pdfLoadError || '本页为扫描版原图页，尚未加载 PDF 渲染组件。')}</p>
+          <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;">
+            <button class="btn-primary" style="padding:9px 16px;" onclick="event.stopPropagation();retryLoadCurrentPdfBook()">重试加载原书大图</button>
+            <button class="btn-secondary" style="padding:9px 16px;" onclick="event.stopPropagation();ocrAndTranslateCurrentPdfPage()">识图提取白话</button>
+          </div>
+        </div>`;
+    }
     return `<div class="reader-chapter-divider" data-pnum="${pNum}">${escapeHtml(chTitle)}</div>
-      <div class="empty-box" style="padding:26px 10px;">
-        <p>本页为纯扫描图片页，无法直接提取文字。<br/>点右上角【原PDF】可清晰浏览原书扫描页，或点【识图译】把图片里的字抠出来翻成白话。</p>
-      </div>`;
+      <div class="empty-box" style="padding:26px 10px;"><p>本节暂无正文内容</p></div>`;
   }
+
+  // 构建 1-to-1 精准译文映射（兼容新 modernMap 和旧 modernText）
+  const modMap = {};
+  if (ch?.modernMap && typeof ch.modernMap === 'object') {
+    Object.assign(modMap, ch.modernMap);
+  } else if (ch?.modernText?.trim()) {
+    const oldMod = ch.modernText.split(/\n+/).map(s => s.trim()).filter(Boolean);
+    let mi = 0;
+    units.forEach((u, uIdx) => {
+      if (u.type === 'para' && oldMod[mi]) modMap[uIdx] = oldMod[mi++];
+    });
+  }
+  const hasMod = Object.keys(modMap).length > 0;
+
   const renderAnn = (pKey) => {
     const note = anns[pKey];
     if (!note) return '';
-    return `<div class="reader-margin-note" onclick="editParaAnnotation('${pKey}')"><strong style="color:var(--accent);font-size:12px;">眉批：</strong>${escapeHtml(note)}</div>`;
+    return `<div class="reader-margin-note" onclick="event.stopPropagation();editParaAnnotation('${pKey}')"><strong style="color:var(--accent);font-size:12px;">眉批：</strong>${escapeHtml(note)}</div>`;
   };
 
   let html = `<div class="reader-chapter-divider" data-pnum="${pNum}">${escapeHtml(state.settings.readerSimp ? convertTradToSimp(chTitle) : chTitle)}</div>`;
-  if (mode === 'modern' && mod.length) {
-    html += mod.map((p, i) => {
-      const pKey = `${pNum}_${i}`;
-      return `<p class="reader-para ${anns[pKey]?'hl-mark':''}" data-pkey="${pKey}" onclick="tapReaderPara(event, ${pNum}, ${i}, 'modern')">${highlightReaderTermsHtml(p)}</p>${renderAnn(pKey)}`;
-    }).join('');
-  } else if (mode === 'both' && mod.length) {
-    html += orig.map((p, i) => {
-      const pKey = `${pNum}_${i}`;
-      return `<p class="reader-para orig-sub ${anns[pKey]?'hl-mark':''}" data-pkey="${pKey}" onclick="tapReaderPara(event, ${pNum}, ${i}, 'orig')">${highlightReaderTermsHtml(p)}</p>${mod[i] ? `<div class="reader-modern-block" onclick="tapReaderPara(event, ${pNum}, ${i}, 'orig')">${highlightReaderTermsHtml(mod[i])}</div>` : ''}${renderAnn(pKey)}`;
-    }).join('');
-  } else {
-    html += orig.map((p, i) => {
-      const pKey = `${pNum}_${i}`;
-      return `<p class="reader-para ${anns[pKey]?'hl-mark':''}" data-pkey="${pKey}" onclick="tapReaderPara(event, ${pNum}, ${i}, 'orig')">${highlightReaderTermsHtml(p)}</p>${renderAnn(pKey)}`;
-    }).join('');
-  }
+  units.forEach((u, uIdx) => {
+    if (u.type === 'hex') {
+      html += renderBookHexagramCardHtml(u.lines);
+      return;
+    }
+    const pKey = `${pNum}_${uIdx}`;
+    const trans = modMap[uIdx] || '';
+    if (mode === 'modern' && hasMod && trans) {
+      html += `<p class="reader-para ${anns[pKey]?'hl-mark':''}" data-pkey="${pKey}" onclick="tapReaderPara(event, ${pNum}, ${uIdx}, 'modern')">${highlightReaderTermsHtml(trans)}</p>${renderAnn(pKey)}`;
+    } else if (mode === 'both' && hasMod && trans) {
+      html += `<p class="reader-para orig-sub ${anns[pKey]?'hl-mark':''}" data-pkey="${pKey}" onclick="tapReaderPara(event, ${pNum}, ${uIdx}, 'orig')">${highlightReaderTermsHtml(u.text)}</p><div class="reader-modern-block" onclick="tapReaderPara(event, ${pNum}, ${uIdx}, 'orig')">${highlightReaderTermsHtml(trans)}</div>${renderAnn(pKey)}`;
+    } else {
+      html += `<p class="reader-para ${anns[pKey]?'hl-mark':''}" data-pkey="${pKey}" onclick="tapReaderPara(event, ${pNum}, ${uIdx}, 'orig')">${highlightReaderTermsHtml(u.text)}</p>${renderAnn(pKey)}`;
+    }
+  });
   if (mode !== 'orig' && ch?.insightText) {
     html += `<div class="reader-insight-box"><strong>【本节实战点破】</strong><br/>${escapeHtml(ch.insightText)}</div>`;
   }
@@ -905,7 +1514,7 @@ async function appendNextScrollChapter() {
   const nextP = state.reader.loadedEndPage + 1;
   if (nextP > state.reader.totalPages) return;
   const ch = getReaderChapter(book.id, nextP);
-  if (state.reader.readMode !== 'orig' && ch && ch.content?.trim() && !ch.modernText?.trim() && state.settings.apiKey) {
+  if (state.reader.readMode !== 'orig' && ch && ch.content?.trim() && !ch.modernText?.trim() && !ch.modernMap && state.settings.apiKey) {
     const loader = document.createElement('div');
     loader.id = 'scrollTransLoader';
     loader.style.cssText = 'text-align:center;font-size:12.5px;opacity:0.65;padding:18px 0;';
@@ -923,13 +1532,13 @@ async function setReaderReadMode(mode) {
   state.reader.readMode = mode;
   const book = state.books.find(b => b.id === state.reader.bookId);
   if (book) { book.lastReadMode = mode; dbPut('books', book); }
-  document.querySelectorAll('#readerModePill button').forEach(b => b.classList.toggle('active', b.dataset.rm === mode));
+  updateReaderTopModePills(book);
   if (mode !== 'orig') {
     state.reader.pdfMode = false;
     const ch = getReaderChapter(state.reader.bookId, state.reader.pageNum);
-    if (ch && ch.content?.trim() && !ch.modernText?.trim()) {
+    if (ch && ch.content?.trim() && !ch.modernText?.trim() && !ch.modernMap) {
       if (!ensureApiKey()) { state.reader.readMode = 'orig'; return renderReaderPage(); }
-      document.getElementById('readerTextStage').innerHTML = `<div class="empty-box"><p>正在结合《${escapeHtml(book?.title || '')}》原意精译本节...<br/>译完永久缓存，后台同时自动预译后面两节</p></div>`;
+      document.getElementById('readerTextStage').innerHTML = `<div class="empty-box"><p>正在结合《${escapeHtml(book?.title || '')}》原意逐段精译...<br/>六爻卦象将保持正正方方原盘展示</p></div>`;
       try { await translateChapterObj(book, ch, false); } catch (e) { showToast('翻译失败：' + e.message); state.reader.readMode = 'orig'; }
     }
   }
@@ -941,38 +1550,48 @@ async function retranslateCurrentPage() {
   if (!ensureApiKey()) return;
   const book = state.books.find(b => b.id === state.reader.bookId);
   const ch = getReaderChapter(state.reader.bookId, state.reader.pageNum);
-  if (!ch || !ch.content?.trim()) return showToast('本页暂无文本，如为扫描 PDF 请点右上角「识图译」');
+  if (!ch || !ch.content?.trim()) return showToast('本页暂无文本，如为扫描 PDF 请点「识图译」');
   state.reader.pdfMode = false; if (state.reader.readMode === 'orig') state.reader.readMode = 'both';
-  document.getElementById('readerTextStage').innerHTML = `<div class="empty-box"><p>正在重新精译本节...</p></div>`;
-  try { await translateChapterObj(book, ch, true); await renderReaderPage(); showToast('已重新精译'); } catch (e) { showToast('失败：' + e.message); }
+  document.getElementById('readerTextStage').innerHTML = `<div class="empty-box"><p>正在重新逐段精译本节...</p></div>`;
+  try { await translateChapterObj(book, ch, true); await renderReaderPage(); showToast('已重新逐段精译'); } catch (e) { showToast('失败：' + e.message); }
 }
 
 async function ocrAndTranslateCurrentPdfPage() {
   const book = state.books.find(b => b.id === state.reader.bookId);
-  if (!book || !state.reader.pdfDoc) return showToast('仅 PDF 文件支持识图翻译');
-  if (!ensureApiKey()) return;
-  showToast('正在渲染当前页并识图提取文字...');
+  if (!book || !book.hasPdf) return showToast('仅 PDF 文件支持识图翻译');
+  if (!state.reader.pdfDoc) {
+    try {
+      await loadPdfJs();
+      const blobRec = await dbGet('pdfBlobs', book.id);
+      if (blobRec?.data) state.reader.pdfDoc = await window.pdfjsLib.getDocument({ data: blobRec.data.slice(0) }).promise;
+    } catch (e) {}
+  }
+  if (!state.reader.pdfDoc) return showToast('当前设备未加载到该 PDF 原文件，请先点「重试加载原书大图」');
+  showToast('正在渲染当前扫描页并高清识字...');
   try {
     const page = await state.reader.pdfDoc.getPage(state.reader.pageNum);
     const vp = page.getViewport({ scale: 1.8 });
     const c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height;
     await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
     const dataUrl = c.toDataURL('image/jpeg', 0.82);
-    const extracted = await extractTextFromImage(dataUrl, `这是古籍《${book.title}》第${state.reader.pageNum}页的扫描图。请精准识别图中全部古文汉字（若是竖排请按从右到左的正确阅读顺序整理为横排段落），只输出整理后的纯原文，不要加任何说明或星号。`);
-    if (!extracted || extracted.length < 10) throw new Error('未能识别出清晰文字');
+    const extracted = await extractTextFromImage(dataUrl, `这是古籍《${book.title}》第${state.reader.pageNum}页的扫描图。请精准识别图中全部古文汉字（若是竖排请按从右到左的正确阅读顺序整理为横排段落；若含六爻卦盘请按六神+阴阳爻+六亲干支分行输出），只输出整理后的纯原文，不要加任何说明或星号。`);
+    if (!extracted || extracted.length < 6) throw new Error('未能识别出清晰文字');
     let ch = getReaderChapter(book.id, state.reader.pageNum);
     if (!ch) { ch = { id: uid('ch'), bookId: book.id, idx: state.reader.pageNum - 1, pageNum: state.reader.pageNum, title: `第 ${state.reader.pageNum} 页`, content: '', modernText: '', insightText: '' }; state.chapters.push(ch); }
     ch.content = cleanBookText(extracted);
     await dbPut('chapters', ch);
     state.reader.pdfMode = false;
-    state.reader.readMode = 'both';
-    await translateChapterObj(book, ch, true);
+    state.reader.readMode = state.settings.apiKey ? 'both' : 'orig';
+    if (state.settings.apiKey) await translateChapterObj(book, ch, true);
     await renderReaderPage();
-    showToast('识图并翻译成白话完成，已永久保存本页');
-  } catch (e) { showToast('识图翻译失败：' + e.message); }
+    showToast(state.settings.apiKey ? '识图并逐段翻白话完成，已永久保存本页' : '已识图提取原文并保存');
+  } catch (e) { showToast('识图失败：' + e.message); }
 }
 
-function toggleReaderPdfMode() { state.reader.pdfMode = !state.reader.pdfMode; renderReaderPage(); }
+function toggleReaderPdfMode() {
+  state.reader.pdfMode = !state.reader.pdfMode;
+  renderReaderPage();
+}
 
 function updatePdfCtrlBarUI() {
   const z = Math.round((state.reader.pdfZoom || 1) * 100);
@@ -1009,10 +1628,7 @@ async function togglePdfFlowMode() {
 }
 
 function togglePdfFullscreen() {
-  state.reader.barsHidden = !state.reader.barsHidden;
-  state.reader.pdfFull = state.reader.barsHidden;
-  document.getElementById('readerOverlay')?.classList.toggle('bars-hidden', state.reader.barsHidden);
-  showToast(state.reader.barsHidden ? '已进入全屏（轻点画面中央可恢复工具栏）' : '已退出全屏');
+  setReaderBarsHidden(!state.reader.barsHidden);
 }
 
 async function renderPdfPageCanvas(pageNum, canvas) {
@@ -1020,7 +1636,7 @@ async function renderPdfPageCanvas(pageNum, canvas) {
   const page = await state.reader.pdfDoc.getPage(pageNum);
   const ctx = canvas.getContext('2d');
   const dpr = Math.min(window.devicePixelRatio || 1.5, 2.2);
-  const baseW = Math.min(window.innerWidth - 12, 540);
+  const baseW = Math.min(window.innerWidth - 8, 540);
   const targetW = Math.round(baseW * (state.reader.pdfZoom || 1));
   const vp1 = page.getViewport({ scale: 1 });
   const vp = page.getViewport({ scale: (targetW / vp1.width) * dpr });
@@ -1054,16 +1670,17 @@ function updateReaderFooterMeta(book, ch, pNum) {
   const pct = Math.min(100, Math.round(pNum / total * 100));
   const chTitle = ch ? ch.title : `第 ${pNum} 章`;
   const bt = document.getElementById('readerBookTitle'); if (bt) bt.textContent = book.title;
-  document.getElementById('readerFootLeft').textContent = chTitle;
-  document.getElementById('readerFootRight').textContent = `${pNum} / ${total} (${pct}%)`;
+  document.getElementById('readerFootLeft').textContent = `${book.title} · ${chTitle}`;
+  document.getElementById('readerFootRight').textContent = `${pNum}/${total} · ${pct}%`;
   const pl = document.getElementById('readerProgLeft'), pr = document.getElementById('readerProgRight');
-  if (pl) pl.textContent = `${book.title.slice(0, 8)} · ${chTitle}`;
-  if (pr) pr.textContent = `${pNum}/${total} (${pct}%) · 跳转 ▾`;
+  if (pl) pl.textContent = chTitle;
+  if (pr) pr.textContent = `${pNum}/${total} (${pct}%) ▾`;
 }
 
 async function renderReaderPage(animDir = 0, restoreScroll = 0) {
   const book = state.books.find(b => b.id === state.reader.bookId); if (!book) return;
   const pNum = state.reader.pageNum;
+  state.reader.loadedStartPage = pNum;
   state.reader.loadedEndPage = pNum;
   book.lastPageNum = pNum;
   if (restoreScroll === 0) book.lastScrollOffset = 0;
@@ -1071,7 +1688,7 @@ async function renderReaderPage(animDir = 0, restoreScroll = 0) {
   await dbPut('books', book);
   const ch = getReaderChapter(book.id, pNum);
   updateReaderFooterMeta(book, ch, pNum);
-  document.querySelectorAll('#readerModePill button').forEach(b => b.classList.toggle('active', b.dataset.rm === state.reader.readMode));
+  updateReaderTopModePills(book);
 
   const wrap = document.getElementById('readerContentWrap');
   const pdfStage = document.getElementById('readerPdfStage'), txtStage = document.getElementById('readerTextStage'), pagerBtns = document.getElementById('readerPagerBtns');
@@ -1085,14 +1702,15 @@ async function renderReaderPage(animDir = 0, restoreScroll = 0) {
     pagerBtns.style.display = isScroll ? 'none' : 'flex';
     const vpBox = document.getElementById('pdfPagesViewport');
     if (isScroll) {
-      vpBox.innerHTML = `<div class="pdf-page-box" data-pnum="${pNum}"><div class="pdf-page-badge">第 ${pNum} / ${state.reader.totalPages} 页</div><canvas id="pdfCanvas"></canvas></div>`;
+      const prevBtnHtml = pNum > 1 ? `<button class="reader-edge-nav" id="pdfPrevTrigger" onclick="event.stopPropagation();prependPrevPdfScrollPage(true)">↑ 回到上一页（第 ${pNum - 1} 页）</button>` : '';
+      vpBox.innerHTML = `${prevBtnHtml}<div class="pdf-page-box" data-pnum="${pNum}"><div class="pdf-page-badge">第 ${pNum} / ${state.reader.totalPages} 页</div><canvas id="pdfCanvas"></canvas></div>`;
       await renderPdfPageCanvas(pNum, document.getElementById('pdfCanvas'));
       if (pNum < state.reader.totalPages) appendNextPdfScrollPage().catch(() => {});
-      document.getElementById('pdfPageHint').textContent = `原版 PDF · 上下连滑 · 可上方缩放/全屏，点右下角 AI 伴读或底部「排活盘」`;
+      document.getElementById('pdfPageHint').textContent = `轻点画面中央可随时呼出/收起工具栏`;
     } else {
       vpBox.innerHTML = `<canvas id="pdfCanvas" style="max-width:100%;height:auto;border-radius:8px;box-shadow:0 4px 18px rgba(0,0,0,0.10);"></canvas>`;
       await renderPdfPageCanvas(pNum, document.getElementById('pdfCanvas'));
-      document.getElementById('pdfPageHint').textContent = `原版 PDF · 左右滑动翻页 · 可缩放/全屏，点「识图译」抠字翻白话`;
+      document.getElementById('pdfPageHint').textContent = `左右滑动翻页 · 轻点中央呼出/收起工具栏`;
     }
   } else {
     wrap.classList.remove('pdf-immersive');
@@ -1100,12 +1718,15 @@ async function renderReaderPage(animDir = 0, restoreScroll = 0) {
     wrap.style.paddingRight = (state.settings.padX || 22) + 'px';
     pdfStage.style.display = 'none'; txtStage.style.display = 'block';
     pagerBtns.style.display = state.settings.pageMode === 'scroll' ? 'none' : 'flex';
-    txtStage.innerHTML = buildChapterHtmlBlock(ch, pNum) +
-      (state.settings.pageMode === 'scroll' && pNum < state.reader.totalPages
-        ? `<div style="text-align:center;font-size:11.5px;color:var(--r-muted);padding:16px 0 6px;">继续下滑自动续读下一章</div>`
-        : `<div style="text-align:center;font-size:11.5px;color:var(--r-muted);margin-top:8px;">长按可拖选任意文字复制或问AI · 点段落可多段连选</div>`);
+    const isScroll = state.settings.pageMode === 'scroll';
+    const prevBtnHtml = (isScroll && pNum > 1)
+      ? `<button class="reader-edge-nav" id="readerPrevTrigger" onclick="event.stopPropagation();prependPrevScrollChapter(true)">↑ 回到上一章（第 ${pNum - 1} 章）</button>`
+      : '';
+    txtStage.innerHTML = prevBtnHtml + buildChapterHtmlBlock(ch, pNum) +
+      (isScroll && pNum < state.reader.totalPages && !(book.hasPdf && !state.reader.pdfDoc)
+        ? `<div style="text-align:center;font-size:11.5px;color:var(--r-muted);padding:16px 0 6px;opacity:0.65;">继续下滑自动续读下一章</div>`
+        : '');
 
-    // 触发翻页动画
     txtStage.classList.remove('r-anim-slide-next','r-anim-slide-prev','r-anim-curl-next','r-anim-curl-prev');
     if (animDir) {
       void txtStage.offsetWidth;
@@ -1115,7 +1736,9 @@ async function renderReaderPage(animDir = 0, restoreScroll = 0) {
     }
   }
   requestAnimationFrame(() => {
-    wrap.scrollTop = Math.max(0, restoreScroll || 0);
+    const startOffset = Math.max(0, restoreScroll || 0);
+    wrap.scrollTop = startOffset;
+    readerLastScrollTop = startOffset;
   });
 }
 
@@ -1147,11 +1770,14 @@ function confirmDirectChapterJump() {
 function tapReaderPara(e, pNum, idx, kind) {
   const nativeSel = (window.getSelection?.().toString() || '').trim();
   if (nativeSel.length >= 2) return;
+  // 非多段点选模式下，轻点段落冒泡给阅读器用于切换苹果级真全屏 HUD，不误选中段落
+  if (!state.reader.pickMode) return;
   e.stopPropagation();
   const ch = getReaderChapter(state.reader.bookId, pNum);
   if (!ch) return;
-  const arr = (kind === 'modern' ? ch.modernText : ch.content).split(/\n+/).map(s => s.trim()).filter(Boolean);
-  const txt = arr[idx] || '';
+  const units = splitChapterIntoUnits(ch.content || '');
+  const u = units[idx];
+  const txt = kind === 'modern' ? (ch.modernMap?.[idx] || u?.text || '') : (u?.text || '');
   const pKey = `${pNum}_${idx}`;
   if (!Array.isArray(state.reader.pickedParas)) state.reader.pickedParas = [];
   const existIdx = state.reader.pickedParas.findIndex(x => x.pKey === pKey);
@@ -1405,9 +2031,11 @@ function renderInReaderChartDrawer(rec) {
     <div style="font-size:13px;color:var(--text-2);margin-bottom:8px;">
       <strong>占问：</strong>${escapeHtml(rec.question)} · <span style="color:var(--accent);">${d.monthGz} ${d.dayGz}（空${d.xunkong}）</span>
     </div>
+    <div class="ly-square-frame">
+      <div class="ly-grid-head"><span>六神</span><span>伏神</span><span>本卦六爻</span><span style="text-align:center;">动</span><span>变卦六爻</span></div>
     ${[5,4,3,2,1,0].map(i => {
       const r = exam.examRows[i], b = r.bian, ls = LIU_SHEN[(lsStart + i) % 6];
-      return `<div class="ly-row" style="padding:5px 2px;">
+      return `<div class="ly-row" style="padding:6px 6px;">
         <span style="color:var(--text-3);font-size:11.5px;">${ls}</span>
         <span style="font-size:10px;color:var(--text-3);">${r.fushen?r.fushen.label:''}</span>
         <div class="ly-main-cell">
@@ -1416,13 +2044,14 @@ function renderInReaderChartDrawer(rec) {
           ${r.isShi?'<span class="yao-badge shi">世</span>':(r.isYing?'<span class="yao-badge ying">应</span>':'')}
           ${r.isKong?'<span class="yao-badge kong">空</span>':''}
         </div>
-        <span style="color:var(--seal);font-weight:700;">${r.isMov?(r.bit?'○':'×'):''}</span>
-        <div class="ly-bian-cell">${b?`<span class="wx-${b.wx}">${b.liuqin}${b.branch}${b.wx}</span>`:''}</div>
+        <span style="text-align:center;color:var(--seal);font-weight:700;">${r.isMov?(r.bit?'○':'×'):''}</span>
+        <div class="ly-bian-cell">${b?`<span class="yao-svg ${b.bit?'yang':'yin'}"></span><span class="wx-${b.wx}">${b.liuqin}${b.branch}${b.wx}</span>`:''}</div>
       </div>
-      <div style="padding:1px 2px 5px;display:flex;flex-wrap:wrap;gap:4px;">
+      <div style="padding:2px 6px 6px;border-bottom:1px solid var(--border);display:flex;flex-wrap:wrap;gap:4px;">
         ${r.tags.map(t => `<span class="exam-tag-btn ${/破|空|暗动|进神|退神|回头|反吟|伏/.test(t)?'hot':''}">${escapeHtml(t)}</span>`).join('')}
       </div>`;
     }).join('')}
+    </div>
   `;
 }
 function closeInReaderChartDrawer() { document.getElementById('inReaderChartDrawer')?.classList.remove('open'); }
