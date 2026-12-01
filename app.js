@@ -226,20 +226,117 @@ async function flagYingqiDate(dStr) {
 
 const DOMAIN_KEY_TERMS = ['月破','暗动','日破','旬空','伏神','飞神','进神','退神','回头克','回头生','三合','六合','六冲','反吟','伏吟','用神','世爻','应爻','独发','随鬼入墓','游魂','归魂','调候','用神','忌神','喜神','相穿','羊刃','七杀','伤官','食神','财库','官库','岁运并临','值符','值使','门迫','击刑','入墓','马星','体用','三传','四课','四化'];
 
+const SEARCH_SYNONYMS = [
+  ['空亡', '旬空', '真空', '假空', '出空', '冲空', '填实', '避空'],
+  ['暗动', '日冲', '日破', '旺相静爻'],
+  ['月破', '月冲', '实破', '合破', '破而有救'],
+  ['化进', '化进神', '进神', '亥化子', '寅化卯', '巳化午', '申化酉', '丑化辰', '辰化未', '未化戌', '戌化丑'],
+  ['化退', '化退神', '退神', '子化亥', '卯化寅', '午化巳', '酉化申'],
+  ['回头克', '回头生', '变爻克', '动化克', '化克'],
+  ['伏神', '飞神', '出伏', '伏藏'],
+  ['入墓', '随鬼入墓', '动化墓', '日墓', '冲墓'],
+  ['反吟', '伏吟', '反复'],
+  ['三合', '三合局', '申子辰', '亥卯未', '寅午戌', '巳酉丑'],
+  ['六冲', '六合', '冲散', '合绊', '合起'],
+  ['用神', '原神', '忌神', '仇神', '世爻', '应爻'],
+  ['应期', '断应期', '何时应', '哪日应'],
+  ['调候', '寒暖', '燥湿', '穷通', '病药'],
+  ['格局', '月令', '透干', '通根', '成格', '破格'],
+  ['喜用', '喜用神', '忌神', '扶抑', '通关']
+];
+
+const QUERY_STOP_RE = /^(?:什么|怎么|如何|区别|相同|不同|对比|一下|请帮|告诉我|为什么|请问|意思|理解|书里|原书|分别|以及|哪些|这个|那个|有没有|是不是|能不能)$/;
+
+function expandQueryTermsForBooks(qText) {
+  const q = String(qText || '');
+  const simpQ = typeof convertTradToSimp === 'function' ? convertTradToSimp(q) : q;
+  const exactSet = new Set();
+  const synSet = new Set();
+  const domainHits = DOMAIN_KEY_TERMS.filter(t => q.includes(t) || simpQ.includes(t));
+  domainHits.forEach(t => exactSet.add(t));
+  // 2~4字中文切词
+  const chunks = simpQ.match(/[\u4e00-\u9fa5]{2,}/g) || [];
+  chunks.forEach(ch => {
+    if (ch.length <= 4 && !QUERY_STOP_RE.test(ch)) exactSet.add(ch);
+    else if (ch.length > 4) {
+      for (let i = 0; i <= ch.length - 2; i++) {
+        const sub2 = ch.slice(i, i + 2);
+        if (!QUERY_STOP_RE.test(sub2)) exactSet.add(sub2);
+        if (i + 3 <= ch.length) {
+          const sub3 = ch.slice(i, i + 3);
+          if (!QUERY_STOP_RE.test(sub3)) exactSet.add(sub3);
+        }
+      }
+    }
+  });
+  // 同义术数词自动扩展
+  SEARCH_SYNONYMS.forEach(group => {
+    if (group.some(w => simpQ.includes(w))) {
+      group.forEach(w => { if (!exactSet.has(w)) synSet.add(w); });
+    }
+  });
+  return {
+    domainHits: [...new Set(domainHits)].slice(0, 12),
+    exactTokens: [...exactSet].slice(0, 20),
+    synTokens: [...synSet].slice(0, 16)
+  };
+}
+
+// NotebookLM 级多书精准段落窗口检索：支持 1 本～N 本公平分配配额，定位关键词真实上下文而非只截开头
 function retrieveFromSelectedBooks(bookIds, qText) {
-  const tbs = state.books.filter(b => bookIds.includes(b.id)); if (!tbs.length) return '';
-  const rawTokens = (qText.match(/[\u4e00-\u9fa5]{2,4}/g) || []).slice(0, 18);
-  const hitTerms = DOMAIN_KEY_TERMS.filter(t => qText.includes(t));
+  const tbs = state.books.filter(b => bookIds.includes(b.id));
+  if (!tbs.length) return '';
+  const { domainHits, exactTokens, synTokens } = expandQueryTermsForBooks(qText);
+  const totalBudget = 13500;
+  const perBookBudget = Math.max(900, Math.min(3400, Math.floor(totalBudget / tbs.length)));
+  const maxChunksPerBook = tbs.length <= 2 ? 4 : (tbs.length <= 5 ? 3 : 2);
+  const perChunkLen = Math.max(360, Math.min(820, Math.floor(perBookBudget / maxChunksPerBook)));
+
   return tbs.map(b => {
-    const pages = state.chapters.filter(c => c.bookId === b.id && c.content && c.content.length > 20)
-      .map(c => {
-        const txt = c.content || '';
-        let score = rawTokens.reduce((acc, tk) => acc + (txt.includes(tk) ? 2 : 0), 0);
-        score += hitTerms.reduce((acc, tm) => acc + (txt.includes(tm) ? 5 : 0), 0);
-        return { c, s: score };
-      })
-      .sort((a, b2) => b2.s - a.s).slice(0, 3);
-    return `【书房原书：《${b.title}》】\n` + pages.map(({ c }) => `《${b.title}》第${c.pageNum}页：${(c.content || '').slice(0, 560)}`).join('\n');
+    const chs = state.chapters.filter(c => c.bookId === b.id && c.content && c.content.trim().length > 18);
+    if (!chs.length) {
+      return `【书房原书：《${b.title}》】\n（该书当前为纯扫描图片 PDF，尚无提取文字，无法直接检索）`;
+    }
+    const candidates = [];
+    for (const c of chs) {
+      const rawTxt = c.content || '';
+      const normTitle = typeof convertTradToSimp === 'function' ? convertTradToSimp(c.title || '') : (c.title || '');
+      const paras = rawTxt.split(/\n+/).map(s => s.trim()).filter(Boolean);
+      let titleBonus = 0;
+      domainHits.forEach(tm => { if (normTitle.includes(tm)) titleBonus += 9; });
+      exactTokens.forEach(tk => { if (normTitle.includes(tk)) titleBonus += 4; });
+
+      let bestParaIdx = 0, bestParaScore = -1;
+      for (let pi = 0; pi < paras.length; pi++) {
+        const pNorm = typeof convertTradToSimp === 'function' ? convertTradToSimp(paras[pi]) : paras[pi];
+        let ps = 0;
+        for (const tm of domainHits) if (pNorm.includes(tm)) ps += 6;
+        for (const tk of exactTokens) if (pNorm.includes(tk)) ps += 3;
+        for (const sy of synTokens) if (pNorm.includes(sy)) ps += 2;
+        if (ps > bestParaScore) { bestParaScore = ps; bestParaIdx = pi; }
+      }
+      const totalScore = bestParaScore + titleBonus;
+      if (totalScore > 0) {
+        // 抽取命中段落及其前后相邻段落，确保上下文完整不腰斩
+        const startI = Math.max(0, bestParaIdx - 1);
+        const endI = Math.min(paras.length, bestParaIdx + 3);
+        const snippet = paras.slice(startI, endI).join('\n').slice(0, perChunkLen);
+        candidates.push({ c, score: totalScore, snippet });
+      }
+    }
+    candidates.sort((a, b2) => b2.score - a.score);
+    const picked = candidates.slice(0, maxChunksPerBook);
+    if (!picked.length) {
+      // 通用总结类问题（如“理一套看盘顺序”“对比书的异同”）兜底取目录前两节核心概论
+      if (/总论|核心|顺序|框架|异同|分歧|目录|总结|概览/.test(qText)) {
+        const intro = chs.slice(0, 2).map(c => `《${b.title}》第${c.pageNum}页（${c.title || ''}）：${(c.content || '').slice(0, Math.min(550, perChunkLen))}`).join('\n');
+        return `【书房原书：《${b.title}》（目录概论节选）】\n${intro}`;
+      }
+      return `【书房原书：《${b.title}》】\n（本书现有正文中未直接检索到与该问题匹配的原话）`;
+    }
+    return `【书房原书：《${b.title}》】\n` + picked.map(({ c, snippet }) =>
+      `《${b.title}》第${c.pageNum}页（${c.title || ''}）：\n${snippet}`
+    ).join('\n---\n');
   }).join('\n========\n');
 }
 
@@ -360,11 +457,133 @@ ${digest}
 function followUpFromResult() { const r = state.currentResult; if (!r) return; closeOverlay('resultOverlay'); switchMainTab('canwu'); switchCanwuRoom(r.category); document.getElementById('chatInput').value = `承接刚排的「${r.title}」，我想继续追问：`; }
 async function feedbackResultToBrain() { const r = state.currentResult; if (!r) return; const fix = prompt('写下这次发现的规律或纠偏，存入 AI 备忘：'); if (!fix?.trim()) return; await saveMemoryItem(r.category, 'fix', fix.trim()); showToast('已记入 AI 备忘'); }
 
-// ==================== 3. 参悟问答页（全宽沉浸排版 + 活记忆自动提炼 + 主动追问建议 + 带徒模式） ====================
+// ==================== 3. 参悟问答页（多书知识源任意勾选 + 多书异同对比 + 极简直答 + 深度思考秒切） ====================
+function getActiveCanwuBookIds() {
+  const validIds = new Set(state.books.map(b => b.id));
+  if (Array.isArray(state.settings.canwuBookIds)) {
+    return state.settings.canwuBookIds.filter(id => validIds.has(id));
+  }
+  // 首次默认勾选当前门类的全部有字书籍（不限数量）
+  return state.books.filter(b => b.category === state.canwuRoom || b.category === '其他').map(b => b.id);
+}
+
+function updateCanwuSourceBarUI() {
+  const ids = getActiveCanwuBookIds();
+  const picked = state.books.filter(b => ids.includes(b.id));
+  const sumEl = document.getElementById('canwuSourceSummary');
+  if (sumEl) {
+    if (!state.books.length) sumEl.textContent = '书房暂无书籍（先去书房导入）';
+    else if (!picked.length) sumEl.textContent = '未选书（自由问答 · 点此选书）';
+    else if (picked.length === 1) sumEl.textContent = `《${picked[0].title}》`;
+    else if (picked.length === 2) sumEl.textContent = `已选 2 本：${picked.map(b => b.title.slice(0, 6)).join('、')}`;
+    else sumEl.textContent = `已选 ${picked.length} 本书（${picked.slice(0, 2).map(b => b.title.slice(0, 5)).join('、')}等）`;
+  }
+  const strictOn = state.settings.canwuStrictBooks !== false;
+  const stBtn = document.getElementById('canwuStrictBtn');
+  if (stBtn) {
+    stBtn.classList.toggle('active', strictOn && picked.length > 0);
+    stBtn.textContent = strictOn ? '仅限原书' : '原书+拓展';
+  }
+  const tierBtn = document.getElementById('canwuTierBtn');
+  if (tierBtn) {
+    const isPro = (state.settings.useTier || 'flash') === 'pro';
+    tierBtn.textContent = isPro ? '深度思考' : '极速';
+    tierBtn.classList.toggle('seal', isPro);
+  }
+  const conBtn = document.getElementById('canwuConciseBtn');
+  if (conBtn) {
+    const isCon = state.settings.canwuConcise !== false;
+    conBtn.textContent = isCon ? '精简直答' : '展开细讲';
+    conBtn.classList.toggle('active', !isCon);
+  }
+}
+
+async function toggleCanwuTierQuick() {
+  state.settings.useTier = (state.settings.useTier || 'flash') === 'pro' ? 'flash' : 'pro';
+  await saveSettingsMeta();
+  updateCanwuSourceBarUI();
+  updateCanwuModelBadge();
+  showToast(state.settings.useTier === 'pro' ? '已切至【深度思考档】（复杂多书对比/难卦更聪明）' : '已切至【极速直答档】（日常响应更快）');
+}
+
+async function toggleCanwuConciseMode() {
+  state.settings.canwuConcise = state.settings.canwuConcise === false;
+  await saveSettingsMeta();
+  updateCanwuSourceBarUI();
+  showToast(state.settings.canwuConcise ? '已切至【精简直答】：结论先行，不讲废话' : '已切至【展开细讲】：保留完整推理与原书长细节');
+}
+
+async function toggleCanwuStrictBooks() {
+  state.settings.canwuStrictBooks = state.settings.canwuStrictBooks === false;
+  await saveSettingsMeta();
+  updateCanwuSourceBarUI();
+  showToast(state.settings.canwuStrictBooks ? '已锁定【仅限所选原书】：书里没写就直说未载，绝不乱串流派' : '已切为【原书优先 + 综合拓展】');
+}
+
+async function setCanwuStrictBooks(val) {
+  state.settings.canwuStrictBooks = Boolean(val);
+  await saveSettingsMeta();
+  updateCanwuSourceBarUI();
+}
+
+function openCanwuSourcePicker() {
+  const inp = document.getElementById('canwuSourceSearch');
+  if (inp) inp.value = '';
+  const chk = document.getElementById('cfgCanwuStrictModal');
+  if (chk) chk.checked = state.settings.canwuStrictBooks !== false;
+  renderCanwuSourcePickerList();
+  openSheet('sheet-canwu-sources');
+}
+
+function renderCanwuSourcePickerList() {
+  const listEl = document.getElementById('canwuSourceList');
+  if (!listEl) return;
+  const kw = (document.getElementById('canwuSourceSearch')?.value || '').trim().toLowerCase();
+  const ids = new Set(getActiveCanwuBookIds());
+  const cntEl = document.getElementById('sourcePickerCount');
+  if (cntEl) cntEl.textContent = `已选 ${ids.size} / ${state.books.length} 本`;
+  const books = state.books.filter(b => !kw || (b.title || '').toLowerCase().includes(kw) || (b.category || '').toLowerCase().includes(kw));
+  if (!books.length) {
+    listEl.innerHTML = `<div class="empty-box" style="padding:20px 8px;"><p>${state.books.length ? '未找到匹配的书名' : '书房暂无书籍，请先去「书房 → + 导入书籍」上传你的书。'}</p></div>`;
+    return;
+  }
+  listEl.innerHTML = books.map(b => {
+    const picked = ids.has(b.id);
+    const txtChCnt = state.chapters.filter(c => c.bookId === b.id && c.content && c.content.trim().length > 18).length;
+    const tagTxt = txtChCnt > 0 ? `可检索 ${txtChCnt} 章` : (b.hasPdf ? '纯扫描图PDF（需先识字）' : '暂无文字');
+    return `<label class="source-pick-row ${picked ? 'picked' : ''}">
+      <input type="checkbox" ${picked ? 'checked' : ''} onchange="toggleCanwuSourceBook('${b.id}', this.checked)" />
+      <div style="flex:1;min-width:0;">
+        <div style="font-size:14.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">《${escapeHtml(b.title)}》</div>
+        <div style="font-size:11.5px;color:var(--text-3);margin-top:2px;">${escapeHtml(b.category || '其他')} · ${tagTxt}</div>
+      </div>
+    </label>`;
+  }).join('');
+}
+
+async function toggleCanwuSourceBook(bookId, checked) {
+  const cur = new Set(getActiveCanwuBookIds());
+  if (checked) cur.add(bookId);
+  else cur.delete(bookId);
+  state.settings.canwuBookIds = [...cur];
+  await saveSettingsMeta();
+  renderCanwuSourcePickerList();
+  updateCanwuSourceBarUI();
+}
+
+async function selectCanwuSourcePreset(mode) {
+  if (mode === 'all') state.settings.canwuBookIds = state.books.map(b => b.id);
+  else if (mode === 'room') state.settings.canwuBookIds = state.books.filter(b => b.category === state.canwuRoom || b.category === '其他').map(b => b.id);
+  else state.settings.canwuBookIds = [];
+  await saveSettingsMeta();
+  renderCanwuSourcePickerList();
+  updateCanwuSourceBarUI();
+}
+
 function toggleCanwuMentorMode() {
   state.canwuMentorMode = !state.canwuMentorMode;
   renderCanwuView();
-  showToast(state.canwuMentorMode ? '已切到【带徒练】：AI 会一步步引导你断卦，不直接喂答案' : '已切到【直接断】：AI 直接给出完整分析与建议');
+  showToast(state.canwuMentorMode ? '已切到【带徒练】：AI 会一步步引导你断卦，不直接喂答案' : '已切到【直接断】：AI 直接给出明确结论');
 }
 
 function renderCanwuRoomStrip() {
@@ -374,10 +593,11 @@ function renderCanwuRoomStrip() {
   bindCatSwipe(el);
   const mBtn = document.getElementById('canwuMentorBtn');
   if (mBtn) {
-    mBtn.textContent = mentorOn ? '带徒练·开' : '直接断';
+    mBtn.textContent = mentorOn ? '带徒' : '直断';
     mBtn.classList.toggle('active', mentorOn);
   }
   updateCanwuModelBadge();
+  updateCanwuSourceBarUI();
 }
 function switchCanwuRoom(r) {
   state.canwuRoom = r;
@@ -442,6 +662,19 @@ function quickAskCanwu(t) { document.getElementById('chatInput').value = t; send
 function canwuQuickBarAction(kind) {
   const inp = document.getElementById('chatInput');
   if (!inp) return;
+  if (kind === 'compare') {
+    const ids = getActiveCanwuBookIds();
+    const picked = state.books.filter(b => ids.includes(b.id));
+    if (picked.length < 2) {
+      showToast('请先在上方「书源」勾选 2 本或更多书再做异同对比');
+      openCanwuSourcePicker();
+      return;
+    }
+    const topic = prompt(`将对比你勾选的 ${picked.length} 本书（${picked.slice(0, 3).map(b => '《' + b.title + '》').join('、')}${picked.length > 3 ? '等' : ''}）。\n请输入想对比的知识点或问题（如：暗动与日破、旬空真空假空、化退神）：`, '旬空与月破');
+    if (!topic || !topic.trim()) return;
+    quickAskCanwu(`只根据我勾选的这 ${picked.length} 本书，直观对比它们在「${topic.trim()}」上的观点：分别列出各书原意与出处、相同点、不同点、以及实战怎么取舍。`);
+    return;
+  }
   if (kind === 'profile') { quickAskCanwu('看看我的学情'); return; }
   if (kind === 'theme') {
     const cur = state.settings.theme || 'shuimo';
@@ -770,25 +1003,39 @@ async function sendCanwuMessage() {
   th.messages.push(aiMsg); th.updatedAt = Date.now();
   state.isStreaming = true; state.userScrolledUp = false; renderCanwuView(); scrollChatToBottom(true);
 
-  const bookCtx = retrieveFromSelectedBooks(state.books.filter(b => b.category === state.canwuRoom || b.category === '其他').map(b => b.id).slice(0, 4), q);
+  const selectedBookIds = getActiveCanwuBookIds();
+  const selectedBooks = state.books.filter(b => selectedBookIds.includes(b.id));
+  const strictBooks = state.settings.canwuStrictBooks !== false && selectedBooks.length > 0;
+  const conciseMode = state.settings.canwuConcise !== false;
+  const bookCtx = selectedBookIds.length ? retrieveFromSelectedBooks(selectedBookIds, q) : '';
   const mems = state.memories.filter(m => m.category === state.canwuRoom).slice(-18).map((m, i) => `${i + 1}. ${m.text}`).join('\n');
   const recentArchives = getRecentArchivesDigest(state.canwuRoom, 5);
   const learnerProfile = buildPersonalLearnerProfilePrompt(state.canwuRoom);
   const threadSummaryBlock = th.summary ? `\n【本对话更早的前情提要（必须连贯承接，绝不遗忘）】\n${th.summary}` : '';
   const liuyaoDiscipline = state.canwuRoom === '六爻'
-    ? `\n【六爻专业推演铁律（野鹤《增删卜易》+《古筮真诠》体系）】：断卦严格按「定用神兼世爻 → 审月日旺衰与空破救应 → 拆动变主线（进退/回头生克/三合通关）并剔除休囚无力废爻 → 结合现实处境落六神细节与具体公历应期」展开；每展示卦象必须完整写出六爻阴阳、动静与旬空。`
-    : (state.canwuRoom === '八字' ? `\n【八字推演铁律（子平+穷通体系）】：严审月令得令、地支通根、透干格局、寒暖调候与刑冲穿破，结合大运流年流月实讲，绝不机械「缺啥补啥」。` : '');
+    ? `\n【六爻专业推演铁律】：断卦严格按「定用神兼世爻 → 审月日旺衰与空破救应 → 拆动变主线并剔除休囚废爻 → 落细节与应期」展开；每展示卦象必须完整写出六爻阴阳、动静与旬空。`
+    : (state.canwuRoom === '八字' ? `\n【八字推演铁律】：严审月令、通根、透干格局、寒暖调候与刑冲穿破，绝不机械「缺啥补啥」。` : '');
+  const sourceRule = strictBooks
+    ? `\n【严格锁书铁律（用户已指定 ${selectedBooks.length} 本书：${selectedBooks.map(b => '《' + b.title + '》').join('、')}）】：
+- 你必须严格依据下方【书房原书摘录】回答，每条核心观点必须标明可核对出处（格式如：《书名》第X页），绝不脱离所选书籍胡乱串派或杜撰原话。
+- 如果某本勾选的书在摘录中未提及此问题，直接写明「《某书》未直接提及」，诚实不瞎编。
+${selectedBooks.length >= 2 ? '- 因用户同时勾选了多本书，回答请直接按清晰板块组织：【核心结论】→【各书原意与出处】→【相同点】→【不同点与实战取舍】，一眼看懂差异。' : ''}`
+    : (selectedBooks.length >= 2 ? `\n【多书互参提示（已选 ${selectedBooks.length} 本书）】：优先引用下方书房原书并标明《书名》第X页；涉及多书观点时主动点出相同点与不同点。` : '');
+  const conciseRule = conciseMode
+    ? `\n【极简直答铁律（最高优先级）】：
+- 严禁任何客套开场白、总结套话、感叹和废话（绝不说“这是一个很好的问题”“综上所述”“值得注意的是”“希望能帮到你”）。
+- 第一句直接抛结论！多用短句和清晰小标题【】，每段不超过 3 行，默认精炼在 260 到 480 字直击要害，让人一眼看完不累眼。`
+    : `\n【展开细讲模式】：依然不讲空泛客套话，但把逻辑推导、原书证据与实战反例展开讲透。`;
   const mentorRule = state.canwuMentorMode
-    ? `\n【当前开启了「带徒模式」】：请像坐在对面的实战师父一样引导用户自己思考！不要一上来就把所有结论和答案全倒出来，而是先点破最关键的切入点，然后抛出 1 个具体问题让用户自己判断（例如先让他定用神、或看月日旺衰、或辨动变趋势），等他下一轮回答后再点评并推进下一步。`
-    : `\n【表达风格】：像一位经验老道、说话直爽有温度的私人顾问兼师父，先一针见血给出核心判断，再结合人情世故与经典理法自然展开。不要死板套用「1. 2. 3. 填表模板」，按内容逻辑自然分段、善用【】标重点即可。`;
+    ? `\n【带徒模式】：不要一口气喂完答案，先点破最关键切入点，抛出 1 个直击核心的问题让用户自己判断。`
+    : '';
 
-  const sys = `你是用户的私人术数实战教练「参悟」，当前门类：【${state.canwuRoom}】，今日公历 ${formatDateKey(new Date())}。
+  const sys = `你是用户的私人术数名师与私人书库研究员「参悟」，当前门类：【${state.canwuRoom}】，今日公历 ${formatDateKey(new Date())}。
 核心准则：
-1. 你拥有跨轮次持久记忆系统，下面【本对话更早的前情提要】、【用户实时学习画像】、【用户长期记忆与备忘】和【用户近期实战档案库】都是你陪伴用户积累下来的真实记忆，只要用户不删这个对话，你始终记得全部上下文，绝不能说「我没有记忆」或「下次我会忘」。
-2. 严禁吹捧迎合和两头堵套话；如果用户理法理解错了，温和但直接指出错在哪里、为什么错。
-3. 只要展示六爻卦象，必须完整写出六爻阴阳、动静爻与旬空。
-4. 优先引用下方书房原书并标明《书名》第X页，严禁在正文中出现任何星号符号。${liuyaoDiscipline}${mentorRule}
-5. 在回答全部结束后的最后一行，单独加上标记 ###追问建议### ，并在其后换行写出 3 个站在教练角度最值得用户接着追问或演练的短句（每句 8 到 22 字，一行一句，不要加序号）。${threadSummaryBlock}${learnerProfile}${mems ? '\n【用户长期记忆与备忘】\n' + mems : ''}${recentArchives}${getWeakSpotsPrompt()}${bookCtx ? '\n【书房原书摘录】\n' + bookCtx : ''}`;
+1. 你拥有跨轮次持久记忆系统，只要用户不删对话你始终记得前文，绝不能说「我没有记忆」。
+2. 说话聪明、通透、直击本质；用户理解错时直接指出错在哪、为什么错。
+3. 严禁在正文中出现任何星号符号（*）。${sourceRule}${conciseRule}${liuyaoDiscipline}${mentorRule}
+4. 在回答全部结束后的最后一行，单独加上标记 ###追问建议### ，并在其后换行写出 3 个最值得追问的短句（每句 8 到 20 字，一行一句，不要加序号）。${threadSummaryBlock}${learnerProfile}${mems ? '\n【用户长期记忆与备忘】\n' + mems : ''}${recentArchives}${getWeakSpotsPrompt()}${bookCtx ? '\n【书房原书摘录（唯一权威原书证据）】\n' + bookCtx : ''}`;
 
   try {
     if (imgData) {
@@ -1275,6 +1522,8 @@ async function buildCoreShardedPayload(includeBooks) {
     settingsLite: {
       theme: state.settings.theme, edgeSwipeBack: state.settings.edgeSwipeBack !== false,
       startTab: state.settings.startTab || 'library', readerSimp: Boolean(state.settings.readerSimp),
+      canwuBookIds: state.settings.canwuBookIds, canwuStrictBooks: state.settings.canwuStrictBooks !== false,
+      canwuConcise: state.settings.canwuConcise !== false,
       groups: state.settings.groups, myDayPillar: state.settings.myDayPillar,
       extBookUrl: state.settings.extBookUrl, weakSpots: state.settings.weakSpots,
       articleSourceCache: state.settings.articleSourceCache, kbGenCache: state.settings.kbGenCache,

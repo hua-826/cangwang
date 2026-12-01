@@ -7,9 +7,9 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default" />
 <meta name="apple-mobile-web-app-title" content="参悟" />
 <meta name="theme-color" id="metaThemeColor" content="#F4F2EC" />
-<link rel="manifest" href="./manifest.json?v=19" />
-<link rel="apple-touch-icon" sizes="512x512" href="./icon.png.JPG?v=19" />
-<link rel="icon" type="image/jpeg" href="./icon.png.JPG?v=19" />
+<link rel="manifest" href="./manifest.json?v=20" />
+<link rel="apple-touch-icon" sizes="512x512" href="./icon.png.JPG?v=20" />
+<link rel="icon" type="image/jpeg" href="./icon.png.JPG?v=20" />
 <title>参悟 · 水墨术数研习终端</title>
 <script src="https://cdn.jsdelivr.net/npm/lunar-javascript@1.6.12/lunar.js" defer></script>
 <style>
@@ -471,14 +471,37 @@ button:active { transform: scale(0.96); }
 .drag-handle { color: var(--text-3); font-size: 17px; padding: 0 4px; cursor: grab; }
 
 /* 问师（参悟 AI 全宽沉浸对话） + 图片上传预览 */
-.canwu-strip-row { display: flex; align-items: center; gap: 8px; padding: 8px 0 4px; }
+.canwu-strip-row { display: flex; align-items: center; gap: 6px; padding: 6px 0 4px; }
 .canwu-strip-row .cat-strip { flex: 1; min-width: 0; padding: 0; }
 .mentor-toggle-btn {
-  flex-shrink: 0; padding: 6.5px 12px; border-radius: 999px;
-  font-size: 13px; font-weight: 600; white-space: nowrap;
+  flex-shrink: 0; padding: 5.5px 10px; border-radius: 999px;
+  font-size: 12px; font-weight: 600; white-space: nowrap;
   background: var(--surface); border: 1px solid var(--border); color: var(--text-2);
 }
 .mentor-toggle-btn.active { background: var(--seal); border-color: var(--seal); color: #FAF8F3; }
+.canwu-source-bar {
+  display: flex; align-items: center; gap: 6px; padding: 2px 0 2px;
+}
+.canwu-source-btn {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 5px;
+  padding: 6px 11px; border-radius: 12px;
+  background: var(--surface); border: 1px solid var(--border);
+  font-size: 12.5px; color: var(--text-2); text-align: left;
+}
+.canwu-source-btn strong { color: var(--accent); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 1; }
+.canwu-strict-pill {
+  flex-shrink: 0; padding: 6px 10px; border-radius: 12px;
+  font-size: 12px; font-weight: 600; white-space: nowrap;
+  background: var(--surface); border: 1px solid var(--border); color: var(--text-3);
+}
+.canwu-strict-pill.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+.source-pick-row {
+  display: flex; align-items: center; gap: 10px;
+  padding: 11px 12px; border-radius: 14px; background: var(--bg);
+  border: 1px solid var(--border); margin-bottom: 8px; cursor: pointer;
+}
+.source-pick-row.picked { border-color: var(--accent); background: var(--accent-soft); }
+.source-pick-row input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--accent); flex-shrink: 0; }
 .chat-wrap { flex: 1; position: relative; display: flex; flex-direction: column; overflow: hidden; }
 .chat-messages { flex: 1; display: flex; flex-direction: column; overflow-y: auto; padding: 12px 16px 20px; -webkit-overflow-scrolling: touch; }
 .msg-row { margin-bottom: 14px; display: flex; flex-direction: column; }
@@ -1017,7 +1040,7 @@ button:active { transform: scale(0.96); }
       <div class="scroll-area" id="divineScrollArea"></div>
     </section>
 
-    <!-- 3. 研习（实战演习 + 阶梯断法库） -->
+    <!-- 3. 研习（专注实战演习与定向特训） -->
     <section class="view-page" id="view-study">
       <header class="top-header">
         <div class="header-row">
@@ -1026,19 +1049,14 @@ button:active { transform: scale(0.96); }
             <span class="brand-name">研习</span>
           </div>
           <div class="header-actions">
-            <button class="pill-mini accent" onclick="openSheet('sheet-ai-dict')">+ AI 扩充专题</button>
+            <button class="pill-mini xs accent" onclick="openTargetedDrillSheet()">+ 定向特训</button>
           </div>
-        </div>
-        <div class="seg-wrap">
-          <div class="seg-slider" id="studySlider"></div>
-          <button class="seg-btn active" data-ssub="practice" onclick="switchStudySub('practice')">实战演习</button>
-          <button class="seg-btn" data-ssub="kb" onclick="switchStudySub('kb')">断法库</button>
         </div>
       </header>
       <div class="scroll-area" id="studyScrollArea"></div>
     </section>
 
-    <!-- 4. 参悟（内置参悟 AI：长上下文不失忆 + 多模型切换 + 照片识图 + 直接断/带徒练） -->
+    <!-- 4. 参悟（私人术数 NotebookLM：任意多书知识源勾选 + 异同对比 + 极简直答 + 深度思考） -->
     <section class="view-page" id="view-canwu">
       <header class="top-header">
         <div class="header-row">
@@ -1046,6 +1064,7 @@ button:active { transform: scale(0.96); }
             <button class="icon-btn" onclick="openSideDrawer()"><svg viewBox="0 0 24 24"><line x1="4" y1="7" x2="20" y2="7"></line><line x1="4" y1="12" x2="20" y2="12"></line><line x1="4" y1="17" x2="14" y2="17"></line></svg></button>
             <span class="brand-name">参悟</span>
             <button class="pill-mini xs accent" id="canwuModelBadge" onclick="openSettings('ai')">模型</button>
+            <button class="pill-mini xs" id="canwuTierBtn" onclick="toggleCanwuTierQuick()" title="切换极速/深度思考">极速</button>
           </div>
           <div class="header-actions">
             <button class="pill-mini xs" onclick="openThreadDrawer()">记录</button>
@@ -1057,7 +1076,16 @@ button:active { transform: scale(0.96); }
         </div>
         <div class="canwu-strip-row">
           <div class="cat-strip" id="canwuRoomStrip"></div>
+          <button class="mentor-toggle-btn" id="canwuConciseBtn" onclick="toggleCanwuConciseMode()">精简</button>
           <button class="mentor-toggle-btn" id="canwuMentorBtn" onclick="toggleCanwuMentorMode()">直接断</button>
+        </div>
+        <div class="canwu-source-bar" id="canwuSourceBar">
+          <button class="canwu-source-btn" onclick="openCanwuSourcePicker()">
+            <span>书源</span>
+            <strong id="canwuSourceSummary">点此勾选要查的书（支持多本）</strong>
+            <span style="opacity:0.6;">▾</span>
+          </button>
+          <button class="canwu-strict-pill active" id="canwuStrictBtn" onclick="toggleCanwuStrictBooks()">仅限原书</button>
         </div>
       </header>
       <div class="chat-wrap">
@@ -1071,11 +1099,11 @@ button:active { transform: scale(0.96); }
           <span style="font-size:12px;color:var(--text-3);" id="chatImgModeHint">已附照片 · 发送时自动识图分析</span>
         </div>
         <div class="canwu-quick-bar" id="canwuQuickBar">
+          <button class="canwu-quick-pill" style="color:var(--accent);border-color:var(--accent);" onclick="canwuQuickBarAction('compare')">对比所选书异同</button>
           <button class="canwu-quick-pill" onclick="canwuQuickBarAction('book')">查原书</button>
+          <button class="canwu-quick-pill" onclick="openSheet('sheet-quick-trans')">译一段古文</button>
           <button class="canwu-quick-pill" onclick="canwuQuickBarAction('profile')">看学情</button>
-          <button class="canwu-quick-pill" onclick="canwuQuickBarAction('note')">速记笔记</button>
           <button class="canwu-quick-pill" onclick="canwuQuickBarAction('memo')">记备忘</button>
-          <button class="canwu-quick-pill" onclick="canwuQuickBarAction('theme')">切主题</button>
         </div>
         <div class="chat-input-bar">
           <input type="file" id="chatImgInput" accept="image/*" style="display:none;" onchange="handleChatImageSelect(event)" />
@@ -1750,6 +1778,32 @@ button:active { transform: scale(0.96); }
   </div>
 </div>
 
+<!-- 多书知识源勾选抽屉（支持任意 1 本～N 本自由组合 + 严守原书模式） -->
+<div class="sheet-backdrop" id="sheet-canwu-sources" onclick="backdropClose(event,'sheet-canwu-sources')">
+  <div class="sheet-panel">
+    <div class="sheet-handle"></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+      <h3 style="margin:0;font-size:17px;">选择 AI 参考书源（可多选）</h3>
+      <span class="pill-mini xs accent" id="sourcePickerCount">已选 0 本</span>
+    </div>
+    <div style="font-size:12.5px;color:var(--text-3);line-height:1.55;margin-bottom:10px;">
+      可任选 1 本、3 本、8 本或全选。开启「严格仅限所选原书」后，AI 只按你勾选的书作答并标明原书出处，多本时自动对比相同与不同。
+    </div>
+    <div style="display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap;">
+      <button class="pill-mini xs accent" onclick="selectCanwuSourcePreset('all')">全选所有书</button>
+      <button class="pill-mini xs" onclick="selectCanwuSourcePreset('room')">只选当前门类</button>
+      <button class="pill-mini xs" onclick="selectCanwuSourcePreset('none')">全部取消</button>
+    </div>
+    <input type="text" id="canwuSourceSearch" class="form-input" style="padding:8px 12px;font-size:13.5px;margin-bottom:10px;" placeholder="书多时可搜书名快速定位..." oninput="renderCanwuSourcePickerList()" />
+    <div id="canwuSourceList" style="max-height:42vh;overflow-y:auto;margin-bottom:10px;"></div>
+    <label style="display:flex;align-items:center;gap:8px;font-size:13.5px;margin-bottom:12px;">
+      <input type="checkbox" id="cfgCanwuStrictModal" onchange="setCanwuStrictBooks(this.checked)" />
+      <span>严格仅限所选原书（书里没写就直说未载，不乱串流派）</span>
+    </label>
+    <button class="btn-primary" style="width:100%;" onclick="closeSheet('sheet-canwu-sources')">确定使用所选书源</button>
+  </div>
+</div>
+
 <div class="sheet-backdrop" id="sheet-threads" onclick="backdropClose(event,'sheet-threads')">
   <div class="sheet-panel"><div class="sheet-handle"></div>
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;"><h3 style="margin:0;font-size:17px;">「<span id="threadRoomName">六爻</span>」历史记录</h3><button class="pill-mini xs accent" onclick="startNewChatThread();closeSheet('sheet-threads')">+ 新对话</button></div>
@@ -1957,8 +2011,8 @@ button:active { transform: scale(0.96); }
 <div class="edge-back-pill" id="edgeBackIndicator">‹ 返回</div>
 <div class="toast" id="toast"></div>
 
-<script src="./engine.js?v=19"></script>
-<script src="./study.js?v=19"></script>
-<script src="./app.js?v=19"></script>
+<script src="./engine.js?v=20"></script>
+<script src="./study.js?v=20"></script>
+<script src="./app.js?v=20"></script>
 </body>
 </html>

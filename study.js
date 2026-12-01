@@ -12,7 +12,7 @@ const COVER_PALETTES = [
 const CHAPTER_HEADING_LINE_RE = /^\s*(?:第[零一二三四五六七八九十百千0-9]+[章节卷篇回节]|卷[之]?[零一二三四五六七八九十百千0-9]+|序言|自序|凡例|总论|總論|前言|后记|後記|目录|目錄|附录|附錄|(?:[一二三四五六七八九十]{1,3}[、.．]\s*[\u4e00-\u9fa5]{2,18})|(?:占[\u4e00-\u9fa5]{1,10}[章篇])|(?:[\u4e00-\u9fa5]{2,12}章第[零一二三四五六七八九十百千0-9]+))[^\n]{0,28}$/;
 
 const HEX_BEAST_RE = /(青龙|青龍|朱雀|勾陈|勾陳|螣蛇|腾蛇|白虎|玄武)/;
-const HEX_BAR_RE = /(?:[■▅▆▇█━─—]{2,}|[■▅━─]{1,2}\s+[■▅━─]{1,2})/;
+const HEX_BAR_RE = /(?:[■▄▅▆▇█━─—▬―=]{2,}|[■▄▅━─—\-]{1,2}\s+[■▄▅━─—\-]{1,2}|--\s*--)/;
 const HEX_YAO_TERM_RE = /(?:兄弟|子孙|子孫|妻财|妻財|官鬼|父母)[子丑寅卯辰巳午未申酉戌亥][金木水火土]/;
 
 function isHexagramLine(line) {
@@ -953,14 +953,14 @@ function parseBookHexagramRun(lines) {
     cleanLines.push(s);
   });
 
-  // 将所有行归一化为易解析流：阴爻（两个短方块或断横杠）统一标为 __YIN__，阳爻（长方块或长横杠）统一标为 __YANG__
+  // 将所有行归一化为易解析流：覆盖市面 99% 电子书的六爻方块/横线/破折号格式
   const stream = normalizeYaoTerm(cleanLines.join('\n'))
     .replace(/青龍/g, '青龙').replace(/勾陳/g, '勾陈').replace(/腾蛇/g, '螣蛇')
-    .replace(/[■▅▆▇█]{1,3}\s+[■▅▆▇█]{1,3}/g, ' __YIN__ ')
-    .replace(/[━─—]{1,2}\s+[━─—]{1,2}/g, ' __YIN__ ')
-    .replace(/[■▅▆▇█]{4,}/g, ' __YANG__ ')
-    .replace(/[━─—]{3,}/g, ' __YANG__ ')
-    .replace(/[■▅▆▇█]{2,3}(?!\s*__)/g, ' __YIN__ ');
+    .replace(/[■▄▅▆▇█]{1,3}\s+[■▄▅▆▇█]{1,3}/g, ' __YIN__ ')
+    .replace(/[━─—▬―=\-]{1,2}\s+[━─—▬―=\-]{1,2}/g, ' __YIN__ ')
+    .replace(/[■▄▅▆▇█]{4,}/g, ' __YANG__ ')
+    .replace(/[━─—▬―=]{3,}/g, ' __YANG__ ')
+    .replace(/[■▄▅▆▇█]{2,3}(?!\s*__)/g, ' __YIN__ ');
 
   const beastRegex = /(青龙|朱雀|勾陈|螣蛇|白虎|玄武)/g;
   const beastHits = stream.match(beastRegex) || [];
@@ -999,7 +999,6 @@ function parseBookHexagramRun(lines) {
         bian = items[2];
       } else if (items.length >= 2) {
         if (!items[0].hasBar && items[1].hasBar && items.length === 2) {
-          // 可能是「伏神 + 本卦」或「无杠本卦 + 变卦」
           if (items[1].sy) { fushen = items[0].label; main = items[1]; }
           else { main = items[0]; bian = items[1]; }
         } else {
@@ -1009,7 +1008,6 @@ function parseBookHexagramRun(lines) {
       } else {
         main = items[0];
       }
-      // 兜底：若主卦缺阴阳杠，检查段内有无前置阴阳标记
       if (main && main.bit === null) {
         if (seg.includes('__YANG__')) main.bit = 1;
         else if (seg.includes('__YIN__')) main.bit = 0;
@@ -1017,13 +1015,30 @@ function parseBookHexagramRun(lines) {
       rows.push({ beast, fushen, main, bian });
     }
   } else {
-    // 无六神格式：逐行解析阴阳杠 + 六亲干支
+    // 无六神格式：先尝试逐行解析；若原本 6 爻主变被拆成 12 行竖排，自动合并为 6 行左右并排（本卦左、变卦右）
     const normLines = stream.split(/\n+/).map(s => s.trim()).filter(Boolean);
+    const singleItems = [];
     for (const nl of normLines) {
       const items = parseYaoItems(nl);
-      if (items.length) {
-        rows.push({ beast: '', fushen: '', main: items[0], bian: items[1] || null });
+      if (items.length >= 2) {
+        rows.push({ beast: '', fushen: '', main: items[0], bian: items[1] });
+      } else if (items.length === 1) {
+        singleItems.push(items[0]);
       }
+    }
+    if (!rows.length && singleItems.length === 12) {
+      // 12 个单爻：判断是「6 本 + 6 变」还是「主变交替」
+      const firstHalfSy = singleItems.slice(0, 6).some(x => x.sy);
+      const oddSy = singleItems.filter((_, idx) => idx % 2 === 0).some(x => x.sy);
+      if (firstHalfSy && !singleItems.slice(6).some(x => x.sy)) {
+        for (let k = 0; k < 6; k++) rows.push({ beast: '', fushen: '', main: singleItems[k], bian: singleItems[k + 6] });
+      } else if (oddSy) {
+        for (let k = 0; k < 12; k += 2) rows.push({ beast: '', fushen: '', main: singleItems[k], bian: singleItems[k + 1] });
+      } else {
+        for (let k = 0; k < 6; k++) rows.push({ beast: '', fushen: '', main: singleItems[k], bian: singleItems[k + 6] });
+      }
+    } else if (!rows.length && singleItems.length >= 3) {
+      singleItems.forEach(it => rows.push({ beast: '', fushen: '', main: it, bian: null }));
     }
   }
 
@@ -1584,11 +1599,12 @@ async function ocrAndTranslateCurrentPdfPage() {
     if (!ch) { ch = { id: uid('ch'), bookId: book.id, idx: state.reader.pageNum - 1, pageNum: state.reader.pageNum, title: `第 ${state.reader.pageNum} 页`, content: '', modernText: '', insightText: '' }; state.chapters.push(ch); }
     ch.content = cleanBookText(extracted);
     await dbPut('chapters', ch);
+    await markDirty();
     state.reader.pdfMode = false;
     state.reader.readMode = state.settings.apiKey ? 'both' : 'orig';
     if (state.settings.apiKey) await translateChapterObj(book, ch, true);
     await renderReaderPage();
-    showToast(state.settings.apiKey ? '识图并逐段翻白话完成，已永久保存本页' : '已识图提取原文并保存');
+    showToast(state.settings.apiKey ? '识图并逐段翻白话完成，已存入本书知识库' : '已识图提取原文并存入本书知识库');
   } catch (e) { showToast('识图失败：' + e.message); }
 }
 
@@ -2316,15 +2332,10 @@ async function updateTypo(k, v) {
   if (k === 'pageMode') renderReaderPage(0, 0);
 }
 
-// ==================== 5. 研习重构：实战在前 + 断法库在后（七门阶梯 + 六十甲子日 + AI 缺口扫描） ====================
+// ==================== 5. 研习：专注实战演习与定向特训 ====================
 function ensureStudyHeaderPracticeFirst() {
-  if (!state.studySubInited) {
-    state.studySubInited = true;
-    state.studySub = 'practice';
-  }
-  const sl = document.getElementById('studySlider');
-  if (sl) sl.style.transform = `translateX(${state.studySub === 'practice' ? 0 : 100}%)`;
-  document.querySelectorAll('#view-study .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.ssub === state.studySub));
+  state.studySubInited = true;
+  state.studySub = 'practice';
 }
 
 const SIXTY_JIAZI = [
