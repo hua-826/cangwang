@@ -107,7 +107,6 @@ async function markStudyFootprint() { const k = formatDateKey(new Date()); state
 function openSideDrawer() {
   document.getElementById('drawerArchCount').textContent = state.archives.length;
   document.getElementById('drawerHistCount').textContent = state.history.length;
-  document.getElementById('drawerPrivState').textContent = state.privacyOn ? '开' : '关';
   const dGh = document.getElementById('drawerGhStatus');
   if (dGh) {
     const s = state.settings;
@@ -177,12 +176,7 @@ async function toggleLabCategories(enabled) {
   if (typeof renderAllCurrentViews === 'function') renderAllCurrentViews();
   showToast(state.settings.enableLabCats ? '已开启实验室扩展门类（奇门 / 六壬 / 紫微）' : '已收起实验室扩展门类，聚焦核心门类');
 }
-function togglePrivacyBlur() {
-  state.privacyOn = !state.privacyOn;
-  document.getElementById('appShell').classList.toggle('privacy-on', state.privacyOn);
-  const b = document.getElementById('drawerPrivState'); if (b) b.textContent = state.privacyOn ? '开' : '关';
-  showToast(state.privacyOn ? '已开启隐私模糊' : '已关闭隐私模糊');
-}
+function togglePrivacyBlur() {}
 
 // 顶部：默认聚焦六爻/八字/梅花/风水；开启「实验室扩展门类」后通过「更多」展开奇门/六壬/紫微
 function buildDisciplineStripHtml(activeCat, onSelectFnName) {
@@ -1099,17 +1093,12 @@ let isHoldingCast = false, holdClinkTimer = null, phoneShakeTimer = null, phoneI
 function startHoldCast(e) {
   if (e) e.preventDefault();
   if (castState.lyYaoRolls.length >= 6) { submitLiuyaoByMode(); return; }
-  if (isHoldingCast) return;
-  isHoldingCast = true;
-  document.getElementById('zenCastRing')?.classList.add('holding');
-  const hint = document.getElementById('zenRingHint'); if (hint) hint.textContent = '感应流转中 · 松手落定';
-  playStoneSound(false); if (navigator.vibrate) navigator.vibrate(20);
-  clearInterval(holdClinkTimer);
-  holdClinkTimer = setInterval(() => { playStoneSound(false); if (navigator.vibrate) navigator.vibrate(12); }, 230);
+  if (typeof triggerCoin3DToss === 'function') triggerCoin3DToss();
 }
-function endHoldCast(e) { if (e) e.preventDefault(); if (!isHoldingCast) return; isHoldingCast = false; clearInterval(holdClinkTimer); settleOneLiuyao(); }
+function endHoldCast() {}
 function settleOneLiuyao() {
   if (castState.lyYaoRolls.length >= 6) return;
+  if (typeof triggerCoin3DToss === 'function') { triggerCoin3DToss(); return; }
   const c = [Math.random() < 0.5 ? 1 : 0, Math.random() < 0.5 ? 1 : 0, Math.random() < 0.5 ? 1 : 0];
   castState.lyYaoRolls.push({ stones: c, val: [9, 8, 7, 6][c[0] + c[1] + c[2]] });
   playStoneSound(true); if (navigator.vibrate) navigator.vibrate([25, 18, 35]);
@@ -1123,9 +1112,9 @@ function bindPhoneShakeForCast() {
     if (castState.lyYaoRolls.length >= 6 || document.querySelector('.overlay-page.open')) return;
     const acc = e.accelerationIncludingGravity; if (!acc) return;
     if (Math.abs(acc.x || 0) + Math.abs(acc.y || 0) + Math.abs(acc.z || 0) > 26) {
-      if (!phoneIsShaking) { phoneIsShaking = true; document.getElementById('zenCastRing')?.classList.add('holding'); }
-      playStoneSound(false); clearTimeout(phoneShakeTimer);
-      phoneShakeTimer = setTimeout(() => { phoneIsShaking = false; settleOneLiuyao(); }, 460);
+      if (!phoneIsShaking) phoneIsShaking = true;
+      clearTimeout(phoneShakeTimer);
+      phoneShakeTimer = setTimeout(() => { phoneIsShaking = false; settleOneLiuyao(); }, 360);
     }
   });
 }
@@ -1267,22 +1256,23 @@ function renderLiuyaoCastForm(wrap) {
       </div>
     `;
   } else if (castState.lyMode === 'shake') {
-    const lastStones = rolls.length ? rolls[rolls.length - 1].stones : [1, 0, 1];
     modeHtml = `
-      <div class="zen-cast-wrap">
-        <div class="zen-ring" id="zenCastRing" onpointerdown="startHoldCast(event)" onpointerup="endHoldCast(event)" onpointercancel="endHoldCast(event)">
-          <span class="zen-ripple"></span>
-          <div class="zen-stones">${lastStones.map(s => `<span class="zen-stone ${s?'yin':'yang'}">${s?'阴':'阳'}</span>`).join('')}</div>
-          <div style="font-size:14px;font-weight:600;color:var(--text);" id="zenRingHint">${rolls.length >= 6 ? '六爻已定 · 轻点看盘' : `按住起第 ${rolls.length + 1} 爻`}</div>
-          <div style="font-size:11.5px;color:var(--text-3);margin-top:4px;">已成 ${rolls.length} / 6 爻 · 亦可晃动手机</div>
+      <div class="zen-cast-wrap" style="padding-top:8px;">
+        <div class="ink-coin-stage-card" onclick="${rolls.length >= 6 ? 'submitLiuyaoByMode()' : 'triggerCoin3DToss()'}">
+          <canvas id="lyCoin3DCanvas"></canvas>
+          <div style="position:absolute;top:10px;left:12px;font-size:12px;font-weight:600;color:var(--accent);background:var(--surface);padding:3px 9px;border-radius:999px;border:1px solid var(--border);opacity:0.92;">
+            ${rolls.length >= 6 ? '六爻已定 · 轻点盘面排卦' : `轻点铜钱抛第 ${rolls.length + 1} / 6 爻`}
+          </div>
         </div>
-        ${rolls.length ? `<div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:14px;">${rolls.map((r,i) => `<span class="chip ${r.val===6||r.val===9?'seal':''}">${names[i]} ${valMap[r.val]}</span>`).join('')}</div>` : ''}
-        <div style="display:flex;justify-content:center;gap:10px;margin-top:14px;">
+        ${rolls.length ? `<div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:12px;">${rolls.map((r,i) => `<span class="chip ${r.val===6||r.val===9?'seal':''}">${names[i]} ${valMap[r.val]}</span>`).join('')}</div>` : ''}
+        <div style="display:flex;justify-content:center;gap:8px;margin-top:12px;flex-wrap:wrap;">
+          ${rolls.length < 6 ? `<button class="btn-primary" style="padding:8px 18px;font-size:13px;" onclick="triggerCoin3DToss()">抛第 ${rolls.length + 1} 爻古钱</button>` : `<button class="btn-primary" style="padding:8px 18px;font-size:13px;" onclick="submitLiuyaoByMode()">立即排盘</button>`}
           <button class="chip" onclick="tossLiuyaoAll()">一键连起六爻</button>
-          ${rolls.length ? `<button class="chip" onclick="castState.lyYaoRolls=[];renderDivineView()">重新起卦</button>` : ''}
+          ${rolls.length ? `<button class="chip" onclick="castState.lyYaoRolls=[];renderDivineView()">重起</button>` : ''}
         </div>
       </div>
     `;
+    setTimeout(() => { if (typeof initCoinTray3D === 'function') initCoinTray3D(); }, 20);
   } else if (castState.lyMode === 'num') {
     modeHtml = `<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0;"><input type="number" class="form-input" placeholder="上卦数" value="${castState.lyNum1}" oninput="castState.lyNum1=this.value" /><input type="number" class="form-input" placeholder="下卦数" value="${castState.lyNum2}" oninput="castState.lyNum2=this.value" /><input type="number" class="form-input" placeholder="动爻(选)" value="${castState.lyNum3}" oninput="castState.lyNum3=this.value" /></div><button class="btn-primary" style="width:100%;" onclick="submitLiuyaoByMode()">报数排盘</button>`;
   } else if (castState.lyMode === 'word') {
@@ -2007,7 +1997,8 @@ function renderBaziResultCard(rec) {
   const pInfo = d.patternInfo || analyzeBaziPattern(ps, dm, dmWx);
   const tabBar = `<div class="bz-tab-bar">${[['info','基本信息'],['basic','基础命盘'],['pattern','格局喜忌'],['fine','专业细盘']].map(([k,l]) => `<button class="btn-secondary" style="padding:7.5px 2px;font-size:12px;${state.bzResTab===k?'background:var(--primary);color:var(--primary-fg);font-weight:600;':''}" onclick="state.bzResTab='${k}';renderResultOverlay()">${l}</button>`).join('')}</div>`;
   const headHtml = `<div style="font-size:13px;color:var(--text-2);line-height:1.65;margin-bottom:10px;">
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;"><strong class="priv-blur" style="font-size:15.5px;color:var(--text);">${escapeHtml(rec.title)}</strong><span class="pill-mini xs accent">${rec.gender==='男'?'乾造':'坤造'}${d.shengxiao?' · '+escapeHtml(d.shengxiao):''} · ${escapeHtml(pInfo.patternName)}</span></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;"><strong class="priv-blur" style="font-size:15.5px;color:var(--text);">${escapeHtml(rec.title)}</strong><div style="display:flex;gap:5px;align-items:center;flex-shrink:0;"><button class="pill-mini xs accent" onclick="openInk3DModal('bazi')">3D 玉璧</button><button class="pill-mini xs seal" onclick="askSelectedBooksAboutChart()">选书断盘</button></div></div>
+    <div style="font-size:12px;color:var(--accent);font-weight:600;">${rec.gender==='男'?'乾造':'坤造'}${d.shengxiao?' · '+escapeHtml(d.shengxiao):''} · ${escapeHtml(pInfo.patternName)}</div>
     <div>公历/干支：${escapeHtml(rec.castTimeStr || '')} ${rec.trueSolarStr && rec.trueSolarStr !== rec.castTimeStr ? `（真太阳 ${escapeHtml(rec.trueSolarStr)}）` : ''}</div>
     <div>农历：${escapeHtml(rec.lunarFull || rec.lunarStr || '')}</div>
   </div>`;
@@ -2171,8 +2162,12 @@ function renderResultOverlay() {
         <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:9px;">${shensha.map(s => `<span class="chip" style="padding:4px 9px;font-size:12px;">${s.k}-${s.v}</span>`).join('')}</div>
         <div class="gz-banner">${d.isAncient ? `古例干支 · ${d.monthGz[1]}月 ${d.dayGz}日（空${d.xunkong}）` : `${d.yearGz}年 ${d.monthGz}月 ${d.dayGz}日 ${d.hourGz}时（空${d.xunkong}）`}</div>
 
-        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:10px 0 12px;">
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:10px 0 8px;">
           ${[['clean','清净原盘'],['insight','生克透视'],['ruler','应期滑尺']].map(([k,l]) => `<button class="btn-secondary" style="padding:7.5px 2px;font-size:12.5px;${state.resultLayer===k?'background:var(--primary);color:var(--primary-fg);font-weight:600;':''}" onclick="state.resultLayer='${k}';renderResultOverlay()">${l}</button>`).join('')}
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px;">
+          <button class="btn-secondary" style="padding:7.5px 4px;font-size:12.5px;color:var(--accent);font-weight:600;" onclick="openInk3DModal('liuyao')">✦ 3D 立体卦气仪</button>
+          <button class="btn-secondary" style="padding:7.5px 4px;font-size:12.5px;color:var(--seal);font-weight:600;" onclick="askSelectedBooksAboutChart()">📚 结合所选书断这卦</button>
         </div>
 
         <div style="display:flex;justify-content:space-between;font-size:13.5px;font-weight:700;padding:4px 4px 8px;">
@@ -2249,7 +2244,7 @@ function renderResultOverlay() {
     chartHtml = renderBaziResultCard(rec);
   } else if (rec.category === '奇门') {
     const d = rec.data;
-    chartHtml = `<div class="card"><div class="gz-banner">${d.dun} · ${d.type}</div><div style="font-size:13px;color:var(--text-2);line-height:1.7;margin-bottom:8px;"><div><strong>四柱：</strong>${d.gz}（空${d.xunkong}）</div><div><strong>值符：</strong><span style="color:var(--seal);font-weight:700;">${d.zhiFuStar}</span> · <strong>值使：</strong><span style="color:var(--seal);font-weight:700;">${d.zhiShiDoor}</span> · <strong>旬首：</strong>${d.xunShou} · <strong>马星：</strong>${d.yimaBr}${d.nianMingGz ? ` · <strong style="color:var(--seal);">年命 ${d.nianMingGz}</strong>` : ''}</div></div><div class="nine-grid">${d.palaces.map(p => `<div class="qimen-cell ${p.isNianMing?'nianming':''}"><div class="qimen-row"><span style="color:var(--text-3);">${p.god}</span><span style="color:var(--seal);font-weight:700;">${p.isNianMing?'命':''}${p.isKong?'空':''}${p.isMa?'马':''}${(p.warns||[]).join('')}</span></div><div class="qimen-row"><span style="font-weight:700;">${p.star}</span><strong style="font-size:14px;">${p.tian}</strong></div><div class="qimen-row"><span style="color:var(--accent);font-weight:600;">${p.door}</span><span>${p.di}</span></div><div class="qimen-row" style="font-size:10px;color:var(--text-3);"><span>${p.gName}</span><span>暗${p.anGan||'-'}</span></div></div>`).join('')}</div><div style="font-size:11.5px;color:var(--text-3);margin-top:8px;">红标提示：迫=门迫、刑=击刑、墓=入墓、空=空亡、马=马星</div>
+    chartHtml = `<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;"><div class="gz-banner" style="margin:0;flex:1;">${d.dun} · ${d.type}</div><button class="pill-mini xs accent" onclick="openInk3DModal('qimen')">✦ 3D 五层式盘</button></div><div style="font-size:13px;color:var(--text-2);line-height:1.7;margin-bottom:8px;"><div><strong>四柱：</strong>${d.gz}（空${d.xunkong}）</div><div><strong>值符：</strong><span style="color:var(--seal);font-weight:700;">${d.zhiFuStar}</span> · <strong>值使：</strong><span style="color:var(--seal);font-weight:700;">${d.zhiShiDoor}</span> · <strong>旬首：</strong>${d.xunShou} · <strong>马星：</strong>${d.yimaBr}${d.nianMingGz ? ` · <strong style="color:var(--seal);">年命 ${d.nianMingGz}</strong>` : ''}</div></div><div class="nine-grid">${d.palaces.map(p => `<div class="qimen-cell ${p.isNianMing?'nianming':''}"><div class="qimen-row"><span style="color:var(--text-3);">${p.god}</span><span style="color:var(--seal);font-weight:700;">${p.isNianMing?'命':''}${p.isKong?'空':''}${p.isMa?'马':''}${(p.warns||[]).join('')}</span></div><div class="qimen-row"><span style="font-weight:700;">${p.star}</span><strong style="font-size:14px;">${p.tian}</strong></div><div class="qimen-row"><span style="color:var(--accent);font-weight:600;">${p.door}</span><span>${p.di}</span></div><div class="qimen-row" style="font-size:10px;color:var(--text-3);"><span>${p.gName}</span><span>暗${p.anGan||'-'}</span></div></div>`).join('')}</div><div style="font-size:11.5px;color:var(--text-3);margin-top:8px;">红标提示：迫=门迫、刑=击刑、墓=入墓、空=空亡、马=马星</div>
       <div style="margin-top:8px;padding:9px 11px;border-radius:11px;background:var(--bg);font-size:12.5px;line-height:1.65;color:var(--text-2);">
         <strong>看盘抓手：</strong>先找日干（代表自己）与时干（代表所测之事）落宫生克，再核对落宫是否逢「迫、刑、墓、空」四害；吉门（开休生）逢吉星无四害则顺。
       </div></div>`;

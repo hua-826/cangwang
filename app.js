@@ -455,6 +455,25 @@ ${digest}
 }
 
 function followUpFromResult() { const r = state.currentResult; if (!r) return; closeOverlay('resultOverlay'); switchMainTab('canwu'); switchCanwuRoom(r.category); document.getElementById('chatInput').value = `承接刚排的「${r.title}」，我想继续追问：`; }
+function askSelectedBooksAboutChart() {
+  const r = state.currentResult;
+  if (!r) return;
+  const digest = buildChartDigestForAI(r);
+  closeOverlay('resultOverlay');
+  switchMainTab('canwu');
+  switchCanwuRoom(r.category);
+  const ids = getActiveCanwuBookIds();
+  const picked = state.books.filter(b => ids.includes(b.id));
+  const bookNote = picked.length
+    ? `请严格结合我勾选的 ${picked.length} 本书（${picked.slice(0, 3).map(b => '《' + b.title + '》').join('、')}${picked.length > 3 ? '等' : ''}）来直断此盘，标明原书出处，如有各书分歧请一并点明：`
+    : `请直接干脆利落拆解下面这个排盘的核心吉凶、关键生克主线与应期：`;
+  const inp = document.getElementById('chatInput');
+  if (inp) {
+    inp.value = `${bookNote}\n\n${digest}`;
+    autoResizeInput(inp);
+    sendCanwuMessage();
+  }
+}
 async function feedbackResultToBrain() { const r = state.currentResult; if (!r) return; const fix = prompt('写下这次发现的规律或纠偏，存入 AI 备忘：'); if (!fix?.trim()) return; await saveMemoryItem(r.category, 'fix', fix.trim()); showToast('已记入 AI 备忘'); }
 
 // ==================== 3. 参悟问答页（多书知识源任意勾选 + 多书异同对比 + 极简直答 + 深度思考秒切） ====================
@@ -2117,6 +2136,7 @@ function closeTopmostOverlayBySwipe() {
   const top = openOverlays[openOverlays.length - 1];
   if (top.id === 'readerOverlay' && typeof closeReader === 'function') closeReader();
   else if (top.id === 'noteEditorOverlay' && typeof closeNoteEditor === 'function') closeNoteEditor();
+  else if (top.id === 'ink3dOverlay' && typeof closeInk3DModal === 'function') closeInk3DModal();
   else closeOverlay(top.id);
   return true;
 }
@@ -2162,7 +2182,7 @@ function bindGlobalSwipeBack() {
     // 3. 全屏浮层：开启设置且从左边缘起手时右滑返回（避让横向滚动条/滑块/左右翻页阅读器）
     if (state.settings.edgeSwipeBack === false) return;
     if (!document.querySelector('.overlay-page.open, .inreader-drawer-mask.open')) return;
-    if (t.closest('.bz-h-strip, .cat-strip, .prac-toc-strip, input[type="range"], .compass-dial-wrap')) return;
+    if (t.closest('.bz-h-strip, .cat-strip, .prac-toc-strip, input[type="range"], .compass-dial-wrap, #ink3dCanvas')) return;
     const readerOpen = document.getElementById('readerOverlay')?.classList.contains('open') && !document.querySelector('.inreader-drawer-mask.open');
     if (readerOpen) {
       const pm = state.settings.pageMode || 'scroll';

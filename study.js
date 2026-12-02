@@ -197,7 +197,20 @@ function renderLibraryView() {
 
   const reviewBannerHtml = typeof buildReviewBannerHtml === 'function' ? buildReviewBannerHtml() : '';
   const totalAnns = state.books.reduce((acc, b) => acc + Object.keys(b.annotations || {}).length, 0);
+  const nowGz = typeof getGanZhiForDate === 'function' ? getGanZhiForDate(new Date()) : null;
+  const heroSubtitle = nowGz ? `${nowGz.yearGz}年 · ${nowGz.monthGz}月 · ${nowGz.dayGz}日（空${nowGz.xunkong}）` : '静心研经 · 格物参悟';
+  const heroLunar = nowGz?.lunarStr ? `农历 ${nowGz.lunarStr}` : '水墨书房';
+  const inkHeroHtml = `
+    <div class="ink-scroll-hero">
+      <div class="ink-scroll-hero-bg"></div>
+      <div class="ink-scroll-hero-content">
+        <span class="ink-scroll-seal">参悟 · 卷首</span>
+        <div style="font-family:'Songti SC',serif;font-size:17px;font-weight:700;letter-spacing:0.06em;margin-bottom:3px;">${escapeHtml(heroLunar)}</div>
+        <div style="font-size:12px;color:var(--text-2);letter-spacing:0.04em;">${escapeHtml(heroSubtitle)}</div>
+      </div>
+    </div>`;
   wrap.innerHTML = `
+    ${inkHeroHtml}
     ${reviewBannerHtml}
     ${continueCardHtml}
     <div style="display:flex;justify-content:space-between;align-items:center;margin:2px 0 6px;gap:8px;">

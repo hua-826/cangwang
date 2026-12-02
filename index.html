@@ -7,9 +7,9 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default" />
 <meta name="apple-mobile-web-app-title" content="参悟" />
 <meta name="theme-color" id="metaThemeColor" content="#F4F2EC" />
-<link rel="manifest" href="./manifest.json?v=20" />
-<link rel="apple-touch-icon" sizes="512x512" href="./icon.png.JPG?v=20" />
-<link rel="icon" type="image/jpeg" href="./icon.png.JPG?v=20" />
+<link rel="manifest" href="./manifest.json?v=21" />
+<link rel="apple-touch-icon" sizes="512x512" href="./icon.png.JPG?v=21" />
+<link rel="icon" type="image/jpeg" href="./icon.png.JPG?v=21" />
 <title>参悟 · 水墨术数研习终端</title>
 <script src="https://cdn.jsdelivr.net/npm/lunar-javascript@1.6.12/lunar.js" defer></script>
 <style>
@@ -96,7 +96,56 @@ button:active { transform: scale(0.96); }
   border-radius: 50%; background: radial-gradient(circle, var(--wash-aura) 0%, transparent 72%);
   pointer-events: none; z-index: 1; transition: background 0.45s var(--ease);
 }
-.privacy-on .priv-blur { filter: blur(6px); user-select: none; pointer-events: none; }
+/* 宋画留白水墨卷首画卷 + 3D 观象仪容器 */
+.ink-scroll-hero {
+  position: relative;
+  border-radius: 20px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  margin-bottom: 14px;
+  padding: 16px 18px 15px;
+  min-height: 98px;
+  display: flex; flex-direction: column; justify-content: space-between;
+  box-shadow: var(--shadow-sm);
+}
+.ink-scroll-hero-bg {
+  position: absolute; inset: 0;
+  background: url('./assets/ink-banner-light.jpg') right center / cover no-repeat;
+  opacity: 0.92; pointer-events: none; z-index: 0;
+  transition: filter 0.35s var(--ease), opacity 0.35s var(--ease);
+}
+[data-theme="jade"] .ink-scroll-hero-bg { filter: hue-rotate(8deg) saturate(1.12); opacity: 0.86; }
+[data-theme="night"] .ink-scroll-hero-bg { filter: invert(0.91) hue-rotate(180deg) brightness(0.76) contrast(1.06); opacity: 0.78; }
+.ink-scroll-hero-content { position: relative; z-index: 1; max-width: 68%; }
+.ink-scroll-seal {
+  display: inline-flex; align-items: center; justify-content: center;
+  padding: 2px 6px; border: 1px solid var(--seal); border-radius: 4px;
+  color: var(--seal); font-family: "Songti SC", serif; font-size: 10.5px; font-weight: 700;
+  letter-spacing: 0.14em; margin-bottom: 6px; background: rgba(184, 59, 42, 0.05);
+}
+.ink-coin-stage-card {
+  position: relative; width: 100%; border-radius: 18px; overflow: hidden;
+  border: 1px solid var(--border); background: var(--surface);
+  cursor: pointer; touch-action: manipulation;
+  box-shadow: inset 0 0 24px rgba(24,26,24,0.03), var(--shadow-sm);
+}
+#lyCoin3DCanvas { display: block; width: 100%; height: 198px; }
+.ink3d-stage-wrap {
+  flex: 1; position: relative; overflow: hidden; min-height: 0;
+}
+#ink3dCanvas {
+  display: block; width: 100%; height: 100%; touch-action: none; cursor: grab;
+}
+#ink3dCanvas:active { cursor: grabbing; }
+.ink3d-footer {
+  padding: 10px 14px calc(var(--safe-bottom) + 12px);
+  background: var(--surface); border-top: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.ink3d-foot-note {
+  font-size: 12px; color: var(--text-2); line-height: 1.55; margin-top: 8px;
+}
 
 /* 顶部栏 */
 .top-header {
@@ -966,11 +1015,6 @@ button:active { transform: scale(0.96); }
 
     <div class="drawer-section-lbl">外观 · 模型与备份</div>
     <div class="drawer-menu">
-      <button class="drawer-item" onclick="togglePrivacyBlur()">
-        <span class="drawer-ico"><svg viewBox="0 0 24 24"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"></path><circle cx="12" cy="12" r="3"></circle></svg></span>
-        <span class="drawer-txt">一键隐私模糊</span>
-        <span class="drawer-badge" id="drawerPrivState">关</span>
-      </button>
       <button class="drawer-item" onclick="closeSideDrawer();openSettings()">
         <span class="drawer-ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l-.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg></span>
         <span class="drawer-txt">多AI模型 · 书站 · 备份</span>
@@ -2008,11 +2052,34 @@ button:active { transform: scale(0.96); }
   </div>
 </div>
 
+<!-- 全屏古风水墨 3D 观象浮层（六爻卦气仪 / 八字十二地支玉璧 / 奇门五层式盘） -->
+<div class="overlay-page" id="ink3dOverlay">
+  <header class="top-header">
+    <div class="header-row">
+      <button class="btn-ghost" onclick="closeInk3DModal()">‹ 返回</button>
+      <span class="overlay-title" id="ink3dTitle">3D 古风观象</span>
+      <div style="display:flex;gap:5px;align-items:center;">
+        <button class="pill-mini xs" id="ink3dSpinBtn" onclick="toggleInk3DAutoSpin()">缓转中</button>
+        <button class="pill-mini xs" onclick="adjustInk3DZoom(-0.15)">－</button>
+        <button class="pill-mini xs" onclick="adjustInk3DZoom(0.15)">＋</button>
+      </div>
+    </div>
+  </header>
+  <div class="ink3d-stage-wrap">
+    <canvas id="ink3dCanvas"></canvas>
+  </div>
+  <div class="ink3d-footer">
+    <div id="ink3dControls"></div>
+    <div class="ink3d-foot-note" id="ink3dFootNote">单指拖动 360° 自由旋转观象</div>
+  </div>
+</div>
+
 <div class="edge-back-pill" id="edgeBackIndicator">‹ 返回</div>
 <div class="toast" id="toast"></div>
 
-<script src="./engine.js?v=20"></script>
-<script src="./study.js?v=20"></script>
-<script src="./app.js?v=20"></script>
+<script src="./engine.js?v=21"></script>
+<script src="./study.js?v=21"></script>
+<script src="./ink3d.js?v=21"></script>
+<script src="./app.js?v=21"></script>
 </body>
 </html>
