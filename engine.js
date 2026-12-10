@@ -418,6 +418,24 @@ function getAstroDayInfo(dateObj) {
   };
 }
 
+function getGanZhiForDate(dateObj) {
+  const info = getAstroDayInfo(dateObj || new Date());
+  return {
+    yearGz: info.year?.gz || '',
+    monthGz: info.month?.gz || '',
+    dayGz: info.day?.gz || '',
+    hourGz: info.hour?.gz || '',
+    xunkong: info.xunkong || '',
+    lunarStr: info.lunarStr || '',
+    lunarFull: info.lunarFull || '',
+    jieqi: info.jieqi || '',
+    xiu: info.xiu || '',
+    yi: info.yi || [],
+    ji: info.ji || [],
+    chong: info.chong || ''
+  };
+}
+
 // ==================== 六爻硬核体检（升级：补齐爻间冲合生克与动变进退） ====================
 const POS_CN = ['','初爻','二爻','三爻','四爻','五爻','上爻'];
 function runLiuyaoPhysicalExam(mainHex, movingSet, monthBranch, dayBranch, xunkong) {
@@ -1196,25 +1214,12 @@ async function dismissReviewBannerToday() {
 }
 
 function buildInlineHistoryHtml(cat) {
-  const list = (state.history || []).filter(h => h.category === cat).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 6);
-  if (!list.length) return '';
+  const cnt = (state.history || []).filter(h => h.category === cat).length;
   return `
-    <div class="flat-section" style="padding-bottom:6px;">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-        <span style="font-size:14px;font-weight:700;color:var(--text);">历史记录</span>
-        <button style="font-size:12px;color:var(--accent);" onclick="openHistoryOverlay()">查看全部 ›</button>
-      </div>
-      <div style="display:flex;flex-direction:column;gap:7px;">
-        ${list.map(h => `
-          <div onclick="openHistoryRecord('${h.id}')" style="padding:10px 12px;border-radius:12px;background:var(--surface);border:1px solid var(--border);cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px;">
-            <div style="min-width:0;flex:1;">
-              <div class="priv-blur" style="font-size:14px;font-weight:600;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(h.title || (cat + '排盘'))}</div>
-              <div style="font-size:11.5px;color:var(--text-3);margin-top:2px;">${escapeHtml(h.castTimeStr || '')}${h.note ? ' · 有备注' : ''}</div>
-            </div>
-            <span style="font-size:12px;color:var(--text-3);flex-shrink:0;">›</span>
-          </div>
-        `).join('')}
-      </div>
+    <div style="text-align:center;padding:12px 0 6px;">
+      <button onclick="openHistoryOverlay()" style="font-family:'Songti SC',serif;font-size:15.5px;font-weight:600;color:var(--text);padding:8px 24px;letter-spacing:0.06em;">
+        历史记录${cnt ? `<span style="font-size:12px;color:var(--text-3);font-weight:400;margin-left:5px;">(${cnt})</span>` : ''}
+      </button>
     </div>
   `;
 }

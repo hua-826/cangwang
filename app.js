@@ -2129,7 +2129,7 @@ async function initApp() {
       swRefreshed = true;
       location.reload();
     });
-    navigator.serviceWorker.register('./sw.js?v=24', { updateViaCache: 'none' })
+    navigator.serviceWorker.register('./sw.js?v=25', { updateViaCache: 'none' })
       .then(reg => { if (reg && typeof reg.update === 'function') reg.update().catch(() => {}); })
       .catch(() => {});
   }
@@ -2145,7 +2145,7 @@ async function initApp() {
 }
 
 async function forceRefreshAppVersion() {
-  showToast('正在清理旧缓存并拉取最新版 v24...');
+  showToast('正在清理旧缓存并拉取最新版 v25...');
   try {
     if ('caches' in window) {
       const keys = await caches.keys();
@@ -2157,7 +2157,7 @@ async function forceRefreshAppVersion() {
     }
   } catch (e) {}
   const base = location.origin + location.pathname;
-  location.replace(`${base}?v=24&t=${Date.now()}`);
+  location.replace(`${base}?v=25&t=${Date.now()}`);
 }
 
 function askOnlyThisBook(bookId) {
@@ -2512,10 +2512,9 @@ function getJianChuForDate(dt) {
 }
 
 function switchCalTabSub(sub) {
-  CAL_TAB_STATE.sub = ['today', 'zeji', 'kangxi'].includes(sub) ? sub : 'today';
-  const map = { today: 0, zeji: 100, kangxi: 200 };
+  CAL_TAB_STATE.sub = (sub === 'zeji') ? 'zeji' : 'today';
   const sl = document.getElementById('calTabSlider');
-  if (sl) sl.style.transform = `translateX(${map[CAL_TAB_STATE.sub] || 0}%)`;
+  if (sl) sl.style.transform = `translateX(${CAL_TAB_STATE.sub === 'zeji' ? 100 : 0}%)`;
   document.querySelectorAll('#view-calendar .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.csub === CAL_TAB_STATE.sub));
   renderCalendarTabView();
 }
@@ -2530,8 +2529,6 @@ function renderCalendarTabView() {
   if (!wrap) return;
   if (CAL_TAB_STATE.sub === 'zeji') {
     renderCalendarZejiSub(wrap);
-  } else if (CAL_TAB_STATE.sub === 'kangxi') {
-    renderCalendarKangxiSub(wrap);
   } else {
     renderCalendarTodaySub(wrap);
   }
@@ -2581,9 +2578,9 @@ function renderCalendarTodaySub(wrap) {
       </div>
       ${clashMe ? `<div style="padding:9px 12px;border-radius:11px;background:var(--seal-soft);color:var(--seal);font-size:13px;font-weight:600;margin-bottom:10px;">提醒：今日日支（${dayBr}）冲你的本命日支（${myBr}），大事宜缓或换日。</div>` : ''}
       <div class="kp-list">
-        <div class="kp-item"><span class="kp-num">1</span><div class="kp-body"><strong>今日建除：</strong>${escapeHtml(jcDesc)}</div></div>
-        <div class="kp-item"><span class="kp-num">2</span><div class="kp-body"><strong>吉神方位：</strong>财神在 <span class="hl">${dirs.cai}</span> ｜ 喜神在 <strong>${dirs.xi}</strong> ｜ 福神在 <strong>${dirs.fu}</strong>。</div></div>
-        <div class="kp-item"><span class="kp-num">3</span><div class="kp-body"><strong>今日冲煞：</strong>日支 ${dayBr} 冲 <span class="hl">${chongBr}</span>（属相/日支逢 ${chongBr} 者今日大事多留意）。</div></div>
+        <div class="kp-item"><span class="kp-num">1</span><div class="kp-body"><strong>今日宜忌：</strong><span style="color:var(--accent);font-weight:600;">宜</span> ${(gz.yi || []).slice(0, 6).join('、') || '诸事平稳'}<br/><span style="color:var(--seal);font-weight:600;">忌</span> ${(gz.ji || []).slice(0, 6).join('、') || '无大忌'}</div></div>
+        <div class="kp-item"><span class="kp-num">2</span><div class="kp-body"><strong>今日建除：</strong>${escapeHtml(jcDesc)}${gz.xiu ? ` ｜ 星宿：<strong>${escapeHtml(gz.xiu)}</strong>` : ''}</div></div>
+        <div class="kp-item"><span class="kp-num">3</span><div class="kp-body"><strong>吉神方位与冲煞：</strong>财神 <span class="hl">${dirs.cai}</span> · 喜神 <strong>${dirs.xi}</strong> · 福神 <strong>${dirs.fu}</strong> ｜ 日支 ${dayBr} 冲 <span class="hl">${chongBr}</span>。</div></div>
       </div>
       <button class="btn-secondary" style="width:100%;margin-top:12px;color:var(--accent);font-weight:600;" onclick="openFloatCanwuDrawer('请按《钦定协纪辨方书》用 1、2、3 重点给我讲讲 ${selKey}（${gz.yearGz}年 ${gz.monthGz}月 ${gz.dayGz}日，${jc}日）适合做什么、忌讳什么？')">让参悟按《协纪辨方书》详批这一天</button>
     </div>

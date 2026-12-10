@@ -1129,19 +1129,11 @@ button:active { transform: scale(0.96); }
       </button>
     </div>
 
-    <div class="drawer-section-lbl">天时与罗盘工具</div>
+    <div class="drawer-section-lbl">罗盘工具</div>
     <div class="drawer-menu">
-      <button class="drawer-item" onclick="closeSideDrawer();openCalendarOverlay()">
-        <span class="drawer-ico"><svg viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="16" rx="3"></rect><line x1="8" y1="2.5" x2="8" y2="6.5"></line><line x1="16" y1="2.5" x2="16" y2="6.5"></line><line x1="3.5" y1="10" x2="20.5" y2="10"></line></svg></span>
-        <span class="drawer-txt">万年干支历</span>
-      </button>
       <button class="drawer-item" onclick="closeSideDrawer();openCompassOverlay()">
         <span class="drawer-ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon></svg></span>
         <span class="drawer-txt">电子罗盘</span>
-      </button>
-      <button class="drawer-item" onclick="closeSideDrawer();openFestivalsOverlay()">
-        <span class="drawer-ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"></circle><line x1="12" y1="2" x2="12" y2="5"></line><line x1="12" y1="19" x2="12" y2="22"></line><line x1="4.93" y1="4.93" x2="7.05" y2="7.05"></line><line x1="16.95" y1="16.95" x2="19.07" y2="19.07"></line><line x1="2" y1="12" x2="5" y2="12"></line><line x1="19" y1="12" x2="22" y2="12"></line></svg></span>
-        <span class="drawer-txt">节日节气倒计时</span>
       </button>
     </div>
 
@@ -1154,7 +1146,7 @@ button:active { transform: scale(0.96); }
       <button class="drawer-item" onclick="closeSideDrawer();forceRefreshAppVersion()">
         <span class="drawer-ico"><svg viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg></span>
         <span class="drawer-txt">刷新到最新版</span>
-        <span class="drawer-badge" style="color:var(--accent);">v24</span>
+        <span class="drawer-badge" style="color:var(--accent);">v25</span>
       </button>
     </div>
     <div class="drawer-sync-box" id="drawerSyncBox">
@@ -1202,7 +1194,6 @@ button:active { transform: scale(0.96); }
           </div>
           <div class="header-actions">
             <button class="pill-mini xs accent" onclick="openArchivesOverlay()">档案<span id="archFollowBadge" style="display:none;color:var(--seal);"></span></button>
-            <button class="pill-mini xs" onclick="openHistoryOverlay()">历史记录</button>
             <button class="icon-btn" onclick="openGlobalSearch()" aria-label="搜索">
               <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
             </button>
@@ -1306,7 +1297,7 @@ button:active { transform: scale(0.96); }
       </div>
     </section>
 
-    <!-- 4. 万年历（今日天时 + 《协纪辨方书》择吉选日 + 康熙字典拆字） -->
+    <!-- 4. 万年历（今日黄历 + 《协纪辨方书》择吉选日） -->
     <section class="view-page" id="view-calendar">
       <header class="top-header">
         <div class="header-row">
@@ -1315,15 +1306,14 @@ button:active { transform: scale(0.96); }
             <span class="brand-name">万年历</span>
           </div>
           <div class="header-actions">
-            <button class="pill-mini xs" onclick="openFestivalsOverlay()">节气</button>
+            <button class="pill-mini xs" onclick="openFestivalsOverlay()">节气倒计时</button>
             <button class="pill-mini xs accent" onclick="calTabGoToday()">回今日</button>
           </div>
         </div>
-        <div class="seg-wrap seg-3">
+        <div class="seg-wrap">
           <div class="seg-slider" id="calTabSlider"></div>
-          <button class="seg-btn active" data-csub="today" onclick="switchCalTabSub('today')">今日天时</button>
+          <button class="seg-btn active" data-csub="today" onclick="switchCalTabSub('today')">今日黄历</button>
           <button class="seg-btn" data-csub="zeji" onclick="switchCalTabSub('zeji')">择吉选日</button>
-          <button class="seg-btn" data-csub="kangxi" onclick="switchCalTabSub('kangxi')">康熙拆字</button>
         </div>
       </header>
       <div class="scroll-area" id="calendarTabScrollArea"></div>
@@ -2266,9 +2256,9 @@ button:active { transform: scale(0.96); }
 <div class="edge-back-pill" id="edgeBackIndicator">‹ 返回</div>
 <div class="toast" id="toast"></div>
 
-<script src="./engine.js?v=24"></script>
-<script src="./study.js?v=24"></script>
-<script src="./gua64.js?v=24"></script>
-<script src="./app.js?v=24"></script>
+<script src="./engine.js?v=25"></script>
+<script src="./study.js?v=25"></script>
+<script src="./gua64.js?v=25"></script>
+<script src="./app.js?v=25"></script>
 </body>
 </html>
