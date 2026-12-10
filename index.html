@@ -7,9 +7,9 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default" />
 <meta name="apple-mobile-web-app-title" content="参悟" />
 <meta name="theme-color" id="metaThemeColor" content="#F4F2EC" />
-<link rel="manifest" href="./manifest.json?v=21" />
-<link rel="apple-touch-icon" sizes="512x512" href="./icon.png.JPG?v=21" />
-<link rel="icon" type="image/jpeg" href="./icon.png.JPG?v=21" />
+<link rel="manifest" href="./manifest.json?v=22" />
+<link rel="apple-touch-icon" sizes="512x512" href="./icon.png.JPG?v=22" />
+<link rel="icon" type="image/jpeg" href="./icon.png.JPG?v=22" />
 <title>参悟 · 水墨术数研习终端</title>
 <script src="https://cdn.jsdelivr.net/npm/lunar-javascript@1.6.12/lunar.js" defer></script>
 <style>
@@ -91,11 +91,40 @@ button:active { transform: scale(0.96); }
   position: relative; width: 100%; max-width: 560px; height: 100%; margin: 0 auto;
   display: flex; flex-direction: column; background: var(--bg); overflow: hidden;
 }
+/* 全站宋画水墨山水立轴底卷（顶部远山孤松 + 中部宣纸留白 + 底部烟江孤舟） */
 .app-shell::before {
-  content: ""; position: absolute; top: -65px; right: -45px; width: 290px; height: 260px;
-  border-radius: 50%; background: radial-gradient(circle, var(--wash-aura) 0%, transparent 72%);
-  pointer-events: none; z-index: 1; transition: background 0.45s var(--ease);
+  content: ""; position: absolute; inset: 0;
+  background: url('./assets/ink-bg-scroll.jpg') center top / cover no-repeat;
+  opacity: 0.88; pointer-events: none; z-index: 0;
+  transition: filter 0.35s var(--ease), opacity 0.35s var(--ease);
 }
+[data-theme="jade"] .app-shell::before { filter: hue-rotate(8deg) saturate(1.12); opacity: 0.82; }
+[data-theme="night"] .app-shell::before { filter: invert(0.92) hue-rotate(180deg) brightness(0.68) contrast(1.06); opacity: 0.54; }
+.views-wrap { position: relative; z-index: 2; }
+.top-header {
+  position: relative; z-index: 20; flex-shrink: 0;
+  padding: calc(var(--safe-top) + 10px) 18px 8px;
+  background: rgba(244, 242, 236, 0.56);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+}
+[data-theme="jade"] .top-header { background: rgba(235, 240, 236, 0.58); }
+[data-theme="night"] .top-header { background: rgba(18, 20, 20, 0.62); }
+.card {
+  background: rgba(252, 251, 248, 0.84);
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+}
+[data-theme="jade"] .card { background: rgba(247, 250, 248, 0.84); }
+[data-theme="night"] .card { background: rgba(26, 29, 28, 0.84); }
+.gua64-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+.gua64-card {
+  padding: 11px 11px; border-radius: 15px;
+  background: rgba(252, 251, 248, 0.86); border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm); cursor: pointer;
+  transition: transform 0.14s var(--ease), border-color 0.18s;
+}
+[data-theme="jade"] .gua64-card { background: rgba(247, 250, 248, 0.86); }
+[data-theme="night"] .gua64-card { background: rgba(26, 29, 28, 0.86); }
+.gua64-card:active { transform: scale(0.98); border-color: var(--accent); }
 /* 宋画留白水墨卷首画卷 + 3D 观象仪容器 */
 .ink-scroll-hero {
   position: relative;
@@ -310,27 +339,49 @@ button:active { transform: scale(0.96); }
 .case-time-nowrap { white-space: nowrap; }
 .gz-banner { background: var(--primary); color: var(--primary-fg); text-align: center; padding: 10px 12px; border-radius: 14px; font-size: 14px; font-weight: 600; letter-spacing: 0.04em; margin: 10px 0; }
 
+.ly-gz-grid {
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px;
+  margin: 10px 0 12px; text-align: center;
+}
+.ly-gz-cell {
+  padding: 7px 2px; border-radius: 10px;
+  background: var(--bg); border: 1px solid var(--border);
+}
+.ly-gz-cell.key {
+  background: var(--surface); border-color: var(--accent);
+}
+.ly-gz-cell.kong {
+  background: var(--accent-soft); border-color: var(--accent);
+}
+.ly-gz-lbl { font-size: 10.5px; color: var(--text-3); margin-bottom: 2px; }
+.ly-gz-val { font-family: "Songti SC", serif; font-size: 15.5px; font-weight: 700; color: var(--text); letter-spacing: 0.04em; }
+.ly-gz-cell.key .ly-gz-val { color: var(--accent); font-size: 16.5px; }
+.ly-gz-cell.kong .ly-gz-val { color: var(--accent); }
 .ly-square-frame {
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: 14px;
   overflow: hidden;
   background: var(--surface);
-  margin: 4px 0 6px;
+  margin: 4px 0 10px;
 }
 .ly-grid-head {
   display: grid;
-  grid-template-columns: 32px 44px minmax(0, 1.32fr) 18px minmax(0, 1.02fr);
+  grid-template-columns: 30px 38px minmax(0, 1.48fr) 18px minmax(0, 0.92fr);
   align-items: center; gap: 4px;
-  padding: 6px 6px;
+  padding: 7px 8px;
   background: var(--bg);
   border-bottom: 1px solid var(--border);
   font-size: 11px; font-weight: 600; color: var(--text-3);
 }
 .ly-row {
-  display: grid; grid-template-columns: 32px 44px minmax(0, 1.32fr) 18px minmax(0, 1.02fr);
-  align-items: center; gap: 4px; padding: 8.5px 6px; border-bottom: 1px solid var(--border);
-  font-size: 13px; cursor: pointer; animation: yaoReveal 0.3s var(--ease) both;
+  display: grid; grid-template-columns: 30px 38px minmax(0, 1.48fr) 18px minmax(0, 0.92fr);
+  align-items: center; gap: 4px; padding: 10.5px 8px; border-bottom: 1px solid var(--border);
+  font-size: 13.5px; cursor: pointer; animation: yaoReveal 0.3s var(--ease) both;
 }
+.ly-row.mov-row { background: rgba(184, 59, 42, 0.055); }
+.ly-row.mov-row .ly-yao-txt { color: var(--seal); font-weight: 700; }
+.ly-yao-txt { color: var(--text); font-weight: 600; letter-spacing: 0.02em; }
+.ly-bian-txt { color: var(--seal); font-weight: 600; font-size: 13px; }
 @keyframes yaoReveal { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
 .ly-row:last-child { border-bottom: none; }
 .ly-row.yongshen { background: var(--accent-soft); border-radius: 10px; }
@@ -340,10 +391,11 @@ button:active { transform: scale(0.96); }
 .ly-row.focus-rel { background: rgba(156, 114, 58, 0.12); border-radius: 10px; }
 .ly-focus-bar { margin-top: 8px; padding: 9px 11px; border-radius: 12px; background: var(--accent-soft); color: var(--accent); font-size: 12.5px; line-height: 1.62; }
 .term-hl { border-bottom: 1.2px dotted var(--accent); cursor: pointer; padding-bottom: 1px; }
-.ly-main-cell, .ly-bian-cell { display: flex; align-items: center; gap: 3px; white-space: nowrap; overflow: hidden; }
-.yao-svg { width: 30px; height: 8px; display: inline-flex; justify-content: space-between; flex-shrink: 0; }
+.ly-main-cell, .ly-bian-cell { display: flex; align-items: center; gap: 5px; white-space: nowrap; overflow: hidden; }
+.yao-svg { width: 52px; height: 10px; display: inline-flex; justify-content: space-between; flex-shrink: 0; }
+.yao-svg.sm { width: 32px; height: 8px; }
 .yao-svg.yang { background: var(--text); border-radius: 2px; }
-.yao-svg.yin::before, .yao-svg.yin::after { content: ""; width: 43%; height: 100%; background: var(--text); border-radius: 2px; }
+.yao-svg.yin::before, .yao-svg.yin::after { content: ""; width: 42%; height: 100%; background: var(--text); border-radius: 2px; }
 .yao-svg.mov.yang, .yao-svg.mov.yin::before, .yao-svg.mov.yin::after { background: var(--seal); }
 .yao-badge { font-size: 10px; font-weight: 700; padding: 1px 4px; border-radius: 4px; line-height: 1.25; flex-shrink: 0; }
 .yao-badge.shi { color: var(--seal); background: var(--seal-soft); }
@@ -1019,6 +1071,11 @@ button:active { transform: scale(0.96); }
         <span class="drawer-ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l-.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg></span>
         <span class="drawer-txt">多AI模型 · 书站 · 备份</span>
       </button>
+      <button class="drawer-item" onclick="closeSideDrawer();forceRefreshAppVersion()">
+        <span class="drawer-ico"><svg viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg></span>
+        <span class="drawer-txt">刷新到最新版</span>
+        <span class="drawer-badge" style="color:var(--accent);">v22</span>
+      </button>
     </div>
     <div class="drawer-sync-box" id="drawerSyncBox">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:7px;">
@@ -1034,8 +1091,8 @@ button:active { transform: scale(0.96); }
   </aside>
 
   <div class="views-wrap">
-    <!-- 1. 书房（默认首屏：清爽纯书架 + 双通道找书 + 译一段） -->
-    <section class="view-page active" id="view-library">
+    <!-- 4. 书库（AI 私人古籍知识库：上传管理，专供参悟 AI 精准检索与多书对比） -->
+    <section class="view-page" id="view-library">
       <header class="top-header">
         <div class="header-row">
           <div class="header-left">
@@ -1043,18 +1100,18 @@ button:active { transform: scale(0.96); }
               <svg viewBox="0 0 24 24"><line x1="4" y1="7" x2="20" y2="7"></line><line x1="4" y1="12" x2="20" y2="12"></line><line x1="4" y1="17" x2="14" y2="17"></line></svg>
               <span class="backup-dot" id="backupDot"></span>
             </button>
-            <span class="brand-name">书房</span>
+            <span class="brand-name">书库</span>
           </div>
           <div class="header-actions">
-            <button class="pill-mini accent" onclick="openSheet('sheet-import')">+ 导入书籍</button>
+            <button class="pill-mini accent" onclick="openSheet('sheet-import')">+ 上传书籍</button>
           </div>
         </div>
       </header>
       <div class="scroll-area" id="libraryScrollArea"></div>
     </section>
 
-    <!-- 2. 排盘主视图 -->
-    <section class="view-page" id="view-divine">
+    <!-- 1. 排盘主视图（默认首屏） -->
+    <section class="view-page active" id="view-divine">
       <header class="top-header">
         <div class="header-row">
           <div class="header-left">
@@ -1084,7 +1141,7 @@ button:active { transform: scale(0.96); }
       <div class="scroll-area" id="divineScrollArea"></div>
     </section>
 
-    <!-- 3. 研习（专注实战演习与定向特训） -->
+    <!-- 3. 研习（实战演习 + 六十四卦八宫五事图鉴） -->
     <section class="view-page" id="view-study">
       <header class="top-header">
         <div class="header-row">
@@ -1095,6 +1152,11 @@ button:active { transform: scale(0.96); }
           <div class="header-actions">
             <button class="pill-mini xs accent" onclick="openTargetedDrillSheet()">+ 定向特训</button>
           </div>
+        </div>
+        <div class="seg-wrap">
+          <div class="seg-slider" id="studySlider"></div>
+          <button class="seg-btn active" data-ssub="practice" onclick="switchStudySub('practice')">实战演习</button>
+          <button class="seg-btn" data-ssub="gua64" onclick="switchStudySub('gua64')">六十四卦</button>
         </div>
       </header>
       <div class="scroll-area" id="studyScrollArea"></div>
@@ -1166,24 +1228,24 @@ button:active { transform: scale(0.96); }
     </section>
   </div>
 
-  <!-- 悬浮宣纸底栏：固定顺序【书房 → 排盘 → 研习 → 参悟】 -->
+  <!-- 悬浮宣纸底栏：排盘第一位【排盘 → 参悟 → 研习 → 书库】 -->
   <div class="bottom-nav-wrap">
     <nav class="bottom-nav">
-      <button class="nav-item active" data-tab="library" onclick="switchMainTab('library')">
-        <svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
-        <span>书房</span>
-      </button>
-      <button class="nav-item" data-tab="divine" onclick="switchMainTab('divine')">
+      <button class="nav-item active" data-tab="divine" onclick="switchMainTab('divine')">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><path d="M12 3a4.5 4.5 0 0 1 0 9 4.5 4.5 0 0 0 0 9"></path><circle cx="12" cy="7.5" r="0.9" fill="currentColor"></circle><circle cx="12" cy="16.5" r="0.9" fill="currentColor"></circle></svg>
         <span>排盘</span>
+      </button>
+      <button class="nav-item" data-tab="canwu" onclick="switchMainTab('canwu')">
+        <svg viewBox="0 0 24 24"><path d="M12 2.5l2.2 6.3 6.3 2.2-6.3 2.2-2.2 6.3-2.2-6.3-6.3-2.2 6.3-2.2z"></path></svg>
+        <span>参悟</span>
       </button>
       <button class="nav-item" data-tab="study" onclick="switchMainTab('study')">
         <svg viewBox="0 0 24 24"><polygon points="12 2 2 7 12 12 22 7 12 2"></polygon><polyline points="2 17 12 22 22 17"></polyline><polyline points="2 12 12 17 22 12"></polyline></svg>
         <span>研习</span>
       </button>
-      <button class="nav-item" data-tab="canwu" onclick="switchMainTab('canwu')">
-        <svg viewBox="0 0 24 24"><path d="M12 2.5l2.2 6.3 6.3 2.2-6.3 2.2-2.2 6.3-2.2-6.3-6.3-2.2 6.3-2.2z"></path></svg>
-        <span>参悟</span>
+      <button class="nav-item" data-tab="library" onclick="switchMainTab('library')">
+        <svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
+        <span>书库</span>
       </button>
     </nav>
   </div>
@@ -1909,10 +1971,10 @@ button:active { transform: scale(0.96); }
         <div class="form-field">
           <label class="form-label">打开「参悟」默认首屏页面</label>
           <select id="cfgStartTab" class="form-select" onchange="state.settings.startTab=this.value;saveSettingsMeta();showToast('已更新默认首屏页')">
-            <option value="library">书房（优先读书打地基）</option>
-            <option value="divine">排盘（优先起卦排盘）</option>
-            <option value="study">研习（优先实战演习）</option>
-            <option value="canwu">参悟（直接找参悟 AI 教练）</option>
+            <option value="divine">排盘（默认首屏 · 起卦排盘）</option>
+            <option value="canwu">参悟（直接找参悟 AI 问书断卦）</option>
+            <option value="study">研习（实战演习与六十四卦）</option>
+            <option value="library">书库（上传与管理 AI 书源）</option>
           </select>
         </div>
         <button class="btn-primary" style="width:100%;" onclick="saveGeneralSettings()">保存全部设置</button>
@@ -2052,6 +2114,18 @@ button:active { transform: scale(0.96); }
   </div>
 </div>
 
+<!-- 全屏六十四卦详情浮层（八宫属性 + 五事实战断法 + 搜原书 + 3D 预览） -->
+<div class="overlay-page" id="gua64DetailOverlay">
+  <header class="top-header">
+    <div class="header-row">
+      <button class="btn-ghost" onclick="closeOverlay('gua64DetailOverlay')">‹ 返回</button>
+      <span class="overlay-title" id="gua64DetailTitle">六十四卦详释</span>
+      <span style="width:46px;"></span>
+    </div>
+  </header>
+  <div class="scroll-area" id="gua64DetailBody" style="padding-bottom:44px;"></div>
+</div>
+
 <!-- 全屏古风水墨 3D 观象浮层（六爻卦气仪 / 八字十二地支玉璧 / 奇门五层式盘） -->
 <div class="overlay-page" id="ink3dOverlay">
   <header class="top-header">
@@ -2077,9 +2151,10 @@ button:active { transform: scale(0.96); }
 <div class="edge-back-pill" id="edgeBackIndicator">‹ 返回</div>
 <div class="toast" id="toast"></div>
 
-<script src="./engine.js?v=21"></script>
-<script src="./study.js?v=21"></script>
-<script src="./ink3d.js?v=21"></script>
-<script src="./app.js?v=21"></script>
+<script src="./engine.js?v=22"></script>
+<script src="./study.js?v=22"></script>
+<script src="./gua64.js?v=22"></script>
+<script src="./ink3d.js?v=22"></script>
+<script src="./app.js?v=22"></script>
 </body>
 </html>

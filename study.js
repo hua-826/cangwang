@@ -155,103 +155,94 @@ function smartSplitTextToChapters(rawText, fallbackTitle = '正文') {
 // 样式与书内浮层已全部静态内置于 index.html，此处保留空钩子以兼容调用
 function ensureV11ReaderUI() {}
 
-// ==================== 1. 氛围书房书架（继续阅读大卡 + 古籍竖排题签封面） ====================
+// ==================== 1. AI 私人书库（取消内置看书，专供上传管理与参悟 AI 精准查书） ====================
+function toggleBookInAiSources(bookId) {
+  const cur = Array.isArray(state.settings.canwuBookIds) ? [...state.settings.canwuBookIds] : [];
+  const idx = cur.indexOf(bookId);
+  if (idx >= 0) cur.splice(idx, 1);
+  else cur.push(bookId);
+  state.settings.canwuBookIds = cur;
+  saveSettingsMeta();
+  if (typeof refreshCanwuSourceBar === 'function') refreshCanwuSourceBar();
+  renderLibraryView();
+  showToast(idx >= 0 ? '已移出 AI 书源勾选' : '已加入 AI 书源勾选');
+}
+
 function renderLibraryView() {
   const wrap = document.getElementById('libraryScrollArea');
+  if (!wrap) return;
   const filterCats = ['全部', ...getVisibleCategories(), '其他'];
   if (!filterCats.includes(state.libFilter)) state.libFilter = '全部';
-  const allSorted = [...state.books].sort((a, b) => (b.lastReadAt || 0) - (a.lastReadAt || 0) || (b.createdAt || 0) - (a.createdAt || 0));
+  const allSorted = [...state.books].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
   const filteredBooks = allSorted.filter(b => state.libFilter === '全部' || (b.category || '其他') === state.libFilter);
+  const selectedIds = new Set(Array.isArray(state.settings.canwuBookIds) ? state.settings.canwuBookIds : []);
+  const selectedCount = state.books.filter(b => selectedIds.has(b.id)).length;
 
-  // 顶部「继续阅读」接续大卡
-  let continueCardHtml = '';
-  const recentBook = allSorted.find(b => (b.lastReadAt || 0) > 0) || allSorted[0];
-  if (recentBook) {
-    const pal = COVER_PALETTES[(recentBook.coverIdx ?? 0) % COVER_PALETTES.length];
-    const bookChs = state.chapters.filter(c => c.bookId === recentBook.id);
-    const total = Math.max(1, recentBook.totalPages || bookChs.length);
-    const hasRead = (recentBook.lastReadAt || 0) > 0;
-    const cur = Math.min(total, recentBook.lastPageNum || 1);
-    const pct = hasRead ? Math.min(100, Math.round(cur / total * 100)) : 0;
-    const rem = hasRead ? Math.max(0, total - cur) : total;
-    const curCh = bookChs.find(c => c.pageNum === cur || c.idx === cur - 1);
-    continueCardHtml = `
-      <div class="continue-read-card" onclick="openReader('${recentBook.id}')">
-        <div class="continue-mini-cover" style="background:${pal.bg};">
-          <div class="continue-mini-slip">${escapeHtml(recentBook.title.slice(0, 8))}</div>
-        </div>
-        <div style="flex:1;min-width:0;">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-            <span style="font-size:11.5px;color:var(--accent);font-weight:700;">${hasRead ? '继续上次阅读' : '开始阅读新书'}</span>
-            <span style="font-size:11.5px;color:var(--text-3);">${hasRead ? `已读 ${pct}% · 剩 ${rem} 章` : `未读 · 共 ${total} 章`}</span>
-          </div>
-          <div style="font-family:'Songti SC',serif;font-size:16.5px;font-weight:700;margin:3px 0 2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(recentBook.title)}</div>
-          <div style="font-size:12px;color:var(--text-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${hasRead ? '上次停在：' : '第一章：'}${escapeHtml(curCh?.title || ('第 ' + cur + ' 章'))}</div>
-          <div style="height:4px;border-radius:99px;background:rgba(128,128,128,0.18);margin-top:7px;overflow:hidden;">
-            <div style="width:${hasRead ? Math.max(4, pct) : 0}%;height:100%;background:var(--accent);border-radius:99px;"></div>
-          </div>
-        </div>
-      </div>
-    `;
-  }
-
-  const reviewBannerHtml = typeof buildReviewBannerHtml === 'function' ? buildReviewBannerHtml() : '';
-  const totalAnns = state.books.reduce((acc, b) => acc + Object.keys(b.annotations || {}).length, 0);
   const nowGz = typeof getGanZhiForDate === 'function' ? getGanZhiForDate(new Date()) : null;
-  const heroSubtitle = nowGz ? `${nowGz.yearGz}年 · ${nowGz.monthGz}月 · ${nowGz.dayGz}日（空${nowGz.xunkong}）` : '静心研经 · 格物参悟';
-  const heroLunar = nowGz?.lunarStr ? `农历 ${nowGz.lunarStr}` : '水墨书房';
+  const heroSubtitle = nowGz ? `${nowGz.yearGz}年 · ${nowGz.monthGz}月 · ${nowGz.dayGz}日（空${nowGz.xunkong}）` : '上传古籍 · 专供参悟 AI 精准检索';
   const inkHeroHtml = `
     <div class="ink-scroll-hero">
       <div class="ink-scroll-hero-bg"></div>
       <div class="ink-scroll-hero-content">
-        <span class="ink-scroll-seal">参悟 · 卷首</span>
-        <div style="font-family:'Songti SC',serif;font-size:17px;font-weight:700;letter-spacing:0.06em;margin-bottom:3px;">${escapeHtml(heroLunar)}</div>
-        <div style="font-size:12px;color:var(--text-2);letter-spacing:0.04em;">${escapeHtml(heroSubtitle)}</div>
+        <span class="ink-scroll-seal">AI 私人书库</span>
+        <div style="font-family:'Songti SC',serif;font-size:17px;font-weight:700;letter-spacing:0.06em;margin-bottom:3px;">上传古籍 · 问啥查啥</div>
+        <div style="font-size:12px;color:var(--text-2);letter-spacing:0.03em;">${escapeHtml(heroSubtitle)}</div>
       </div>
     </div>`;
+
   wrap.innerHTML = `
     ${inkHeroHtml}
-    ${reviewBannerHtml}
-    ${continueCardHtml}
+    <div class="card" style="padding:13px 15px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+        <div>
+          <div style="font-size:13.5px;font-weight:700;color:var(--text);">当前 AI 参考书源：${selectedCount ? `已勾选 ${selectedCount} 本` : (state.books.length ? '全部已上传书籍' : '尚未上传')}</div>
+          <div style="font-size:12px;color:var(--text-3);margin-top:2px;">把书传进这里后，去「参悟」提问即可精准只从你选的书里找原话、做多书对比。</div>
+        </div>
+        <div style="display:flex;gap:6px;">
+          <button class="pill-mini xs accent" onclick="switchMainTab('canwu')">去参悟提问 ›</button>
+          <button class="pill-mini xs" onclick="openSheet('sheet-import')">+ 上传</button>
+        </div>
+      </div>
+    </div>
     <div style="display:flex;justify-content:space-between;align-items:center;margin:2px 0 6px;gap:8px;">
-      <span style="font-family:'Songti SC',serif;font-size:16.5px;font-weight:700;">藏书阁（${state.books.length}）</span>
-      <button class="pill-mini xs ${totalAnns?'accent':''}" onclick="openAnnotationsVault()">读经眉批${totalAnns ? ' · ' + totalAnns : ''}</button>
+      <span style="font-family:'Songti SC',serif;font-size:16px;font-weight:700;">已入库典籍（${state.books.length}）</span>
+      <span style="font-size:11.5px;color:var(--text-3);">轻点左侧勾选即可增减 AI 书源</span>
     </div>
     <div class="cat-strip" style="padding:0 0 12px;">
       ${filterCats.map(c => `<button class="cat-pill ${state.libFilter===c?'active':''}" onclick="state.libFilter='${c}';renderLibraryView()">${c}</button>`).join('')}
     </div>
     ${!filteredBooks.length ? `
       <div class="card empty-box">
-        <p>书架目前空空如也<br/>直接上传你手机里的 EPUB / TXT / PDF 书籍即可原样安静阅读、随时复制原文发给 AI。</p>
+        <p>书库目前还是空的<br/>上传你的 TXT / EPUB / 文字版 PDF 古籍后，参悟 AI 就能只按你的书来断卦、讲理、对比异同。</p>
         <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;">
-          <button class="btn-primary" style="padding:11px 22px;" onclick="openSheet('sheet-import')">+ 上传导入我的书籍</button>
+          <button class="btn-primary" style="padding:11px 22px;" onclick="openSheet('sheet-import')">+ 上传我的第一本书</button>
         </div>
       </div>
-    ` : `<div class="books-grid">${filteredBooks.map((b, i) => {
-      const pal = COVER_PALETTES[(b.coverIdx ?? i) % COVER_PALETTES.length];
+    ` : filteredBooks.map(b => {
       const bookChs = state.chapters.filter(c => c.bookId === b.id);
-      const total = Math.max(1, b.totalPages || bookChs.length);
-      const hasRead = (b.lastReadAt || 0) > 0;
-      const cur = Math.min(total, b.lastPageNum || 1);
-      const pct = hasRead ? Math.min(100, Math.round(cur / total * 100)) : 0;
-      const transCount = bookChs.filter(c => c.modernText && c.modernText.trim()).length;
-      const shortTitle = (b.title || '').replace(/\s+/g, ' ').slice(0, 8);
-      return `<div class="book-item" onclick="openReader('${b.id}')">
-        <div class="book-cover" style="background:${pal.bg};">
-          ${b.coverDataUrl ? `<img class="book-cover-pdf-bg" src="${b.coverDataUrl}" alt="" />` : ''}
-          <span class="book-cover-stitch"></span>
-          <div class="book-cover-slip">${escapeHtml(shortTitle)}</div>
-          <div class="book-cover-foot"><span>${escapeHtml(b.category || '其他')}</span><span>${total}章</span></div>
-        </div>
-        <div class="book-meta">
-          <div style="min-width:0;flex:1;">
-            <div class="book-name">${escapeHtml(b.title)}</div>
-            <div style="font-size:11px;color:var(--text-3);margin-top:2px;">${hasRead ? `读 ${pct}%` : '未读'}${transCount ? ` · 译${transCount}` : ''}${b.hasPdf ? ' · PDF' : ''}</div>
+      const totalCh = Math.max(1, bookChs.length || b.totalPages || 0);
+      const textChars = bookChs.reduce((acc, c) => acc + ((c.content || '').length), 0);
+      const charLabel = textChars >= 10000 ? `${(textChars / 10000).toFixed(1)} 万字` : `${textChars} 字`;
+      const isChecked = selectedIds.has(b.id);
+      return `<div class="card" style="padding:13px 14px;margin-bottom:10px;border-color:${isChecked ? 'var(--accent)' : 'var(--border)'};">
+        <div style="display:flex;align-items:flex-start;gap:10px;">
+          <button onclick="toggleBookInAiSources('${b.id}')" style="width:24px;height:24px;margin-top:2px;border-radius:7px;flex-shrink:0;border:1.5px solid ${isChecked ? 'var(--accent)' : 'var(--border)'};background:${isChecked ? 'var(--accent)' : 'transparent'};color:#fff;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;" title="勾选/取消 AI 书源">${isChecked ? '✓' : ''}</button>
+          <div style="flex:1;min-width:0;">
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <strong style="font-family:'Songti SC',serif;font-size:15.5px;color:var(--text);">${escapeHtml(b.title)}</strong>
+              <span class="pill-mini xs">${escapeHtml(b.category || '其他')}</span>
+              ${isChecked ? '<span class="pill-mini xs accent">AI 已选</span>' : ''}
+            </div>
+            <div style="font-size:12px;color:var(--text-3);margin-top:4px;">已索引 ${totalCh} 节 · ${charLabel}${b.hasPdf ? ' · 含原PDF' : ''}</div>
+            <div style="display:flex;gap:6px;margin-top:9px;flex-wrap:wrap;">
+              <button class="pill-mini xs accent" onclick="askOnlyThisBook('${b.id}')">只问此书 ›</button>
+              <button class="pill-mini xs" onclick="toggleBookInAiSources('${b.id}')">${isChecked ? '取消勾选' : '加入多书对比'}</button>
+              <button class="pill-mini xs" onclick="openBookEditSheet('${b.id}')">重整 / 管理</button>
+            </div>
           </div>
-          <button style="padding:2px 6px;color:var(--text-3);font-size:16px;" onclick="event.stopPropagation();openBookEditSheet('${b.id}')">⋮</button>
         </div>
       </div>`;
-    }).join('')}</div>`}
+    }).join('')}
   `;
 }
 
@@ -1352,6 +1343,12 @@ async function retryLoadCurrentPdfBook() {
 }
 
 async function openReader(bookId, pageNum) {
+  if (typeof askOnlyThisBook === 'function') {
+    askOnlyThisBook(bookId);
+    return;
+  }
+  showToast('已转为 AI 私人书库模式，请到「参悟」按书提问');
+  return;
   bindReaderGestures();
   const book = state.books.find(b => b.id === bookId); if (!book) return;
   const explicitJump = typeof pageNum === 'number';
@@ -2345,10 +2342,12 @@ async function updateTypo(k, v) {
   if (k === 'pageMode') renderReaderPage(0, 0);
 }
 
-// ==================== 5. 研习：专注实战演习与定向特训 ====================
+// ==================== 5. 研习：实战演习 + 六十四卦八宫五事图鉴 ====================
 function ensureStudyHeaderPracticeFirst() {
   state.studySubInited = true;
-  state.studySub = 'practice';
+  if (state.studySub !== 'practice' && state.studySub !== 'gua64') {
+    state.studySub = 'practice';
+  }
 }
 
 const SIXTY_JIAZI = [
@@ -2520,10 +2519,10 @@ function switchStudySub(sub) {
 function renderStudyView() {
   ensureStudyHeaderPracticeFirst();
   const wrap = document.getElementById('studyScrollArea');
-  if (state.studySub === 'practice') {
-    renderPracticeHub(wrap);
+  if (state.studySub === 'gua64' && typeof renderGua64StudyView === 'function') {
+    renderGua64StudyView(wrap);
   } else {
-    renderDuanfaLibrary(wrap);
+    renderPracticeHub(wrap);
   }
 }
 

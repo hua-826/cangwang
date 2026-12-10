@@ -1,14 +1,16 @@
 // 参悟 PWA 轻量离线外壳：网络优先（永不卡旧缓存），断网自动回退本地壳
-const CACHE_NAME = 'canwu-shell-v21';
+const CACHE_NAME = 'canwu-shell-v22';
 const SHELL_ASSETS = [
   './',
   './index.html',
-  './engine.js?v=21',
-  './study.js?v=21',
-  './ink3d.js?v=21',
-  './app.js?v=21',
+  './engine.js?v=22',
+  './study.js?v=22',
+  './gua64.js?v=22',
+  './ink3d.js?v=22',
+  './app.js?v=22',
   './assets/ink-banner-light.jpg',
-  './manifest.json?v=21',
+  './assets/ink-bg-scroll.jpg',
+  './manifest.json?v=22',
   './icon.png.JPG'
 ];
 

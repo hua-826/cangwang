@@ -2028,6 +2028,11 @@ async function loadAllFromDB() {
       state.settings.aiProfiles[0].apiKey = state.settings.apiKey;
     }
     if (!state.settings.v10Migrated) { state.settings.theme = state.settings.theme || 'shuimo'; state.settings.v10Migrated = true; await saveSettingsMeta(); }
+    if (!state.settings.v22NavMigrated) {
+      if (!state.settings.startTab || state.settings.startTab === 'library') state.settings.startTab = 'divine';
+      state.settings.v22NavMigrated = true;
+      await saveSettingsMeta();
+    }
   }
   const cd = await dbGet('meta', 'customDict'); if (Array.isArray(cd?.data)) state.customDict = cd.data;
   const pb = await dbGet('meta', 'practiceBank');
@@ -2068,15 +2073,23 @@ async function initApp() {
   renderCatStrip(); renderCanwuRoomStrip(); startLiveClockSync(); bindPhoneShakeForCast();
   bindMainSwipeNavigation();
   bindGlobalSwipeBack();
-  const startTab = state.settings.startTab || 'library';
+  const startTab = state.settings.startTab || 'divine';
   switchMainTab(startTab);
   openPrivacyLockIfEnabled();
-  // 主动向 iOS Safari / 浏览器申请持久化本地存储保护，并注册轻量离线壳
+  // 主动向 iOS Safari / 浏览器申请持久化本地存储保护，并注册最新离线壳
   if (navigator.storage && typeof navigator.storage.persist === 'function') {
     navigator.storage.persist().catch(() => {});
   }
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === '127.0.0.1' || location.hostname === 'localhost')) {
-    navigator.serviceWorker.register('./sw.js?v=17').catch(() => {});
+    let swRefreshed = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (swRefreshed) return;
+      swRefreshed = true;
+      location.reload();
+    });
+    navigator.serviceWorker.register('./sw.js?v=22', { updateViaCache: 'none' })
+      .then(reg => { if (reg && typeof reg.update === 'function') reg.update().catch(() => {}); })
+      .catch(() => {});
   }
   // 包装 markDirty：只要配好了云同步地址和口令，每次新增档案/笔记/备忘自动在后台静默同步
   if (typeof markDirty === 'function' && !markDirty._cloudWrapped) {
@@ -2089,11 +2102,45 @@ async function initApp() {
   }
 }
 
+async function forceRefreshAppVersion() {
+  showToast('正在清理旧缓存并拉取最新版 v22...');
+  try {
+    if ('caches' in window) {
+      const keys = await caches.keys();
+      await Promise.all(keys.map(k => caches.delete(k)));
+    }
+    if ('serviceWorker' in navigator) {
+      const regs = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(regs.map(r => r.unregister()));
+    }
+  } catch (e) {}
+  const base = location.origin + location.pathname;
+  location.replace(`${base}?v=22&t=${Date.now()}`);
+}
+
+function askOnlyThisBook(bookId) {
+  const b = state.books.find(x => x.id === bookId);
+  if (!b) return showToast('未找到该典籍');
+  state.settings.canwuBookIds = [bookId];
+  state.settings.canwuStrictBooks = true;
+  saveSettingsMeta();
+  if (b.category && b.category !== '其他' && typeof getVisibleCategories === 'function' && getVisibleCategories().includes(b.category)) {
+    state.canwuRoom = b.category;
+  }
+  switchMainTab('canwu');
+  if (typeof refreshCanwuSourceBar === 'function') refreshCanwuSourceBar();
+  showToast(`已锁定只查《${b.title.slice(0, 14)}》，直接输入问题即可`);
+  setTimeout(() => {
+    const inp = document.getElementById('chatInput');
+    if (inp) inp.focus();
+  }, 160);
+}
+
 function bindMainSwipeNavigation() {
   const shell = document.getElementById('appShell');
   if (!shell || shell._mainSwipeBound) return;
   shell._mainSwipeBound = true;
-  const tabOrder = ['library', 'divine', 'study', 'canwu'];
+  const tabOrder = ['divine', 'canwu', 'study', 'library'];
   let sx = 0, sy = 0, ignore = false;
   shell.addEventListener('touchstart', e => {
     const t = e.target;
@@ -2112,8 +2159,8 @@ function bindMainSwipeNavigation() {
     const dy = e.changedTouches[0].clientY - sy;
     if (Math.abs(dx) < 76 || Math.abs(dx) < Math.abs(dy) * 1.7) return;
     if (state.mainTab === 'study') {
-      if (dx < 0 && state.studySub === 'practice') { switchStudySub('kb'); return; }
-      if (dx > 0 && state.studySub === 'kb') { switchStudySub('practice'); return; }
+      if (dx < 0 && state.studySub === 'practice') { switchStudySub('gua64'); return; }
+      if (dx > 0 && state.studySub === 'gua64') { switchStudySub('practice'); return; }
     }
     const idx = tabOrder.indexOf(state.mainTab);
     if (idx < 0) return;
