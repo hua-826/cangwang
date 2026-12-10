@@ -733,7 +733,49 @@ function autoResizeInput(el) {
   el.style.height = nextH + 'px';
   el.style.overflowY = el.scrollHeight > 112 ? 'auto' : 'hidden';
 }
-function scrollChatToBottom(force = false) { const box = document.getElementById('chatMessages'); if (force) { state.userScrolledUp = false; document.getElementById('scrollLatestBtn').classList.remove('show'); } if (!state.userScrolledUp || force) box.scrollTop = box.scrollHeight; }
+function scrollChatToBottom(force = false) {
+  const box = document.getElementById('chatMessages');
+  if (force) {
+    state.userScrolledUp = false;
+    document.getElementById('scrollLatestBtn')?.classList.remove('show');
+  }
+  if (box && (!state.userScrolledUp || force)) box.scrollTop = box.scrollHeight;
+  const fbox = document.getElementById('floatCanwuMsgs');
+  if (fbox && (!state.floatUserScrolledUp || force)) fbox.scrollTop = fbox.scrollHeight;
+}
+function bindSmartScrollLock(el, flagKey, btnId) {
+  if (!el || el._smartScrollBound) return;
+  el._smartScrollBound = true;
+  let startY = 0;
+  el.addEventListener('touchstart', e => {
+    if (e.touches && e.touches.length) startY = e.touches[0].clientY;
+  }, { passive: true });
+  el.addEventListener('touchmove', e => {
+    if (!e.touches || !e.touches.length) return;
+    const dy = e.touches[0].clientY - startY;
+    // 手指轻轻往下一拉（即看上面内容），哪怕只动 8px 立刻锁住不许再自动往下跳！
+    if (dy > 8) {
+      state[flagKey] = true;
+      if (btnId) document.getElementById(btnId)?.classList.add('show');
+    }
+  }, { passive: true });
+  el.addEventListener('wheel', e => {
+    if (e.deltaY < 0) {
+      state[flagKey] = true;
+      if (btnId) document.getElementById(btnId)?.classList.add('show');
+    }
+  }, { passive: true });
+  el.addEventListener('scroll', () => {
+    const d = el.scrollHeight - el.scrollTop - el.clientHeight;
+    if (d > 18) {
+      state[flagKey] = true;
+      if (btnId) document.getElementById(btnId)?.classList.add('show');
+    } else if (d <= 6) {
+      state[flagKey] = false;
+      if (btnId) document.getElementById(btnId)?.classList.remove('show');
+    }
+  }, { passive: true });
+}
 
 function parseAiReplyAndSuggestions(rawText) {
   const clean = String(rawText || '').replace(/\*/g, '').trim();
@@ -1060,19 +1102,20 @@ async function sendCanwuMessage() {
 ${selectedBooks.length >= 2 ? '- 因用户同时勾选了多本书，回答请直接按清晰板块组织：【核心结论】→【各书原意与出处】→【相同点】→【不同点与实战取舍】，一眼看懂差异。' : ''}`
     : (selectedBooks.length >= 2 ? `\n【多书互参提示（已选 ${selectedBooks.length} 本书）】：优先引用下方书房原书并标明《书名》第X页；涉及多书观点时主动点出相同点与不同点。` : '');
   const conciseRule = conciseMode
-    ? `\n【极简直答铁律（最高优先级）】：
-- 严禁任何客套开场白、总结套话、感叹和废话（绝不说“这是一个很好的问题”“综上所述”“值得注意的是”“希望能帮到你”）。
-- 第一句直接抛结论！多用短句和清晰小标题【】，每段不超过 3 行，默认精炼在 260 到 480 字直击要害，让人一眼看完不累眼。`
-    : `\n【展开细讲模式】：依然不讲空泛客套话，但把逻辑推导、原书证据与实战反例展开讲透。`;
+    ? `\n【直观零废话铁律（最高优先级）】：
+- 严禁任何客套开场白、复述问题、感叹和凑字数（绝不说“这是一个很好的问题”“综上所述”“值得注意的是”“希望能帮到你”）。
+- 问什么直接答什么！第一句直接抛结论，正文统一用「1. 2. 3.」清晰编号抓重点，每条不超过 2–3 句，让人一眼看透、毫不费力。`
+    : `\n【展开细讲模式】：依然严禁客套废话，直接用「1. 2. 3.」清晰展开推导逻辑、原书证据与实战要点。`;
   const mentorRule = state.canwuMentorMode
     ? `\n【带徒模式】：不要一口气喂完答案，先点破最关键切入点，抛出 1 个直击核心的问题让用户自己判断。`
     : '';
+  const classicRefRule = `\n【权威古籍优先准则】：若未开启严格锁书，分析与引经据典时优先参考权威典籍与郑同老师点校本体系（六爻：《增删卜易》《卜筮正宗》《易冒》《古筮真诠》；周易象义：《周易·大象传》《焦氏易林》《梅花易数》；八字：郑同点校《子平精粹》之《渊海子平》《穷通宝鉴》《神峰通考》《子平真诠》及《三命通会》《滴天髓阐微》；择吉：《钦定协纪辨方书》《玉匣记》），做到有理有据。`;
 
   const sys = `你是用户的私人术数名师与私人书库研究员「参悟」，当前门类：【${state.canwuRoom}】，今日公历 ${formatDateKey(new Date())}。
 核心准则：
 1. 你拥有跨轮次持久记忆系统，只要用户不删对话你始终记得前文，绝不能说「我没有记忆」。
 2. 说话聪明、通透、直击本质；用户理解错时直接指出错在哪、为什么错。
-3. 严禁在正文中出现任何星号符号（*）。${sourceRule}${conciseRule}${liuyaoDiscipline}${mentorRule}
+3. 严禁在正文中出现任何星号符号（*）。${sourceRule}${conciseRule}${classicRefRule}${liuyaoDiscipline}${mentorRule}
 4. 在回答全部结束后的最后一行，单独加上标记 ###追问建议### ，并在其后换行写出 3 个最值得追问的短句（每句 8 到 20 字，一行一句，不要加序号）。${threadSummaryBlock}${learnerProfile}${mems ? '\n【用户长期记忆与备忘】\n' + mems : ''}${recentArchives}${getWeakSpotsPrompt()}${bookCtx ? '\n【书房原书摘录（唯一权威原书证据）】\n' + bookCtx : ''}`;
 
   try {
@@ -1099,6 +1142,8 @@ ${selectedBooks.length >= 2 ? '- 因用户同时勾选了多本书，回答请�
           aiMsg.content = previewBody;
           const bs = document.querySelectorAll('#chatMessages .msg-row.ai .msg-bubble');
           if (bs.length) bs[bs.length - 1].innerHTML = formatRichText(previewBody);
+          const fbs = document.querySelectorAll('#floatCanwuMsgs .msg-row.ai .msg-bubble');
+          if (fbs.length) fbs[fbs.length - 1].innerHTML = formatRichText(previewBody);
           scrollChatToBottom(false);
         }
       });
@@ -1109,7 +1154,13 @@ ${selectedBooks.length >= 2 ? '- 因用户同时勾选了多本书，回答请�
     silentExtractAutoMemory(state.canwuRoom, q, aiMsg.content);
     silentUpdateThreadSummary(th);
   } catch (e) { aiMsg.content = '请求中断：' + e.message; }
-  finally { aiMsg.streaming = false; state.isStreaming = false; th.updatedAt = Date.now(); await dbPut('chats', th); await markDirty(); renderCanwuView(); scrollChatToBottom(false); }
+  finally {
+    aiMsg.streaming = false; state.isStreaming = false; th.updatedAt = Date.now();
+    await dbPut('chats', th); await markDirty();
+    renderCanwuView();
+    if (document.getElementById('floatCanwuBackdrop')?.classList.contains('open')) renderFloatCanwuMsgs();
+    scrollChatToBottom(false);
+  }
 }
 
 async function starCurrentThread() { const th = getActiveThread(); if (!th) return; th.starred = !th.starred; await dbPut('chats', th); renderCanwuView(); }
@@ -1982,6 +2033,7 @@ function switchMainTab(tab) {
   document.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
   applyVisualTheme();
   renderAllCurrentViews();
+  updateFloatCanwuFabVisibility();
 }
 function renderCatStrip() {
   const el = document.getElementById('catStrip'); if (!el) return;
@@ -2003,9 +2055,9 @@ function renderDivineView() {
 }
 function renderAllCurrentViews() {
   if (state.mainTab === 'divine') renderDivineView();
-  if (state.mainTab === 'library') renderLibraryView();
   if (state.mainTab === 'study') renderStudyView();
   if (state.mainTab === 'canwu') renderCanwuView();
+  if (state.mainTab === 'calendar') renderCalendarTabView();
 }
 
 async function loadAllFromDB() {
@@ -2056,12 +2108,10 @@ async function initApp() {
   updateCanwuModelBadge();
   if (state.settings.dirtySinceBackup) document.getElementById('backupDot')?.classList.add('show');
   const chatBox = document.getElementById('chatMessages');
-  chatBox.addEventListener('scroll', () => {
-    const d = chatBox.scrollHeight - chatBox.scrollTop - chatBox.clientHeight;
-    if (d > 64) { state.userScrolledUp = true; document.getElementById('scrollLatestBtn').classList.add('show'); }
-    else { state.userScrolledUp = false; document.getElementById('scrollLatestBtn').classList.remove('show'); }
-  });
+  bindSmartScrollLock(chatBox, 'userScrolledUp', 'scrollLatestBtn');
+  bindSmartScrollLock(document.getElementById('floatCanwuMsgs'), 'floatUserScrolledUp', '');
   document.getElementById('chatInput').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendCanwuMessage(); } });
+  document.getElementById('floatCanwuInput')?.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendFloatCanwuMessage(); } });
   renderCatStrip(); renderCanwuRoomStrip(); startLiveClockSync(); bindPhoneShakeForCast();
   bindMainSwipeNavigation();
   bindGlobalSwipeBack();
@@ -2079,7 +2129,7 @@ async function initApp() {
       swRefreshed = true;
       location.reload();
     });
-    navigator.serviceWorker.register('./sw.js?v=23', { updateViaCache: 'none' })
+    navigator.serviceWorker.register('./sw.js?v=24', { updateViaCache: 'none' })
       .then(reg => { if (reg && typeof reg.update === 'function') reg.update().catch(() => {}); })
       .catch(() => {});
   }
@@ -2095,7 +2145,7 @@ async function initApp() {
 }
 
 async function forceRefreshAppVersion() {
-  showToast('正在清理旧缓存并拉取最新版 v23...');
+  showToast('正在清理旧缓存并拉取最新版 v24...');
   try {
     if ('caches' in window) {
       const keys = await caches.keys();
@@ -2107,7 +2157,7 @@ async function forceRefreshAppVersion() {
     }
   } catch (e) {}
   const base = location.origin + location.pathname;
-  location.replace(`${base}?v=23&t=${Date.now()}`);
+  location.replace(`${base}?v=24&t=${Date.now()}`);
 }
 
 function askOnlyThisBook(bookId) {
@@ -2132,7 +2182,7 @@ function bindMainSwipeNavigation() {
   const shell = document.getElementById('appShell');
   if (!shell || shell._mainSwipeBound) return;
   shell._mainSwipeBound = true;
-  const tabOrder = ['divine', 'study', 'canwu'];
+  const tabOrder = ['divine', 'study', 'canwu', 'calendar'];
   let sx = 0, sy = 0, ignore = false;
   shell.addEventListener('touchstart', e => {
     const t = e.target;
@@ -2265,4 +2315,365 @@ function bindGlobalSwipeBack() {
   }, { passive: true });
   document.addEventListener('touchcancel', resetPill, { passive: true });
 }
+// ==================== 8. 全站内置可缩放「悟」悬浮小圆球与半屏/全屏抽屉 ====================
+function updateFloatCanwuFabVisibility() {
+  const fab = document.getElementById('floatCanwuFab');
+  if (!fab) return;
+  const hasOverlay = Boolean(document.querySelector('.overlay-page.open'));
+  const hide = !hasOverlay && state.mainTab === 'canwu';
+  fab.classList.toggle('hidden', hide);
+  fab.classList.toggle('in-overlay', hasOverlay);
+}
+if (typeof openOverlay === 'function' && !openOverlay._fabWrapped) {
+  const _origOpenOv = openOverlay;
+  window.openOverlay = function(id) { _origOpenOv(id); setTimeout(updateFloatCanwuFabVisibility, 20); };
+  window.openOverlay._fabWrapped = true;
+}
+if (typeof closeOverlay === 'function' && !closeOverlay._fabWrapped) {
+  const _origCloseOv = closeOverlay;
+  window.closeOverlay = function(id) { _origCloseOv(id); setTimeout(updateFloatCanwuFabVisibility, 20); };
+  window.closeOverlay._fabWrapped = true;
+}
+
+function getCurrentPageAiContext() {
+  if (document.getElementById('resultOverlay')?.classList.contains('open') && state.currentResult) {
+    const r = state.currentResult;
+    const digest = typeof buildChartDigestForAI === 'function' ? buildChartDigestForAI(r) : (r.title || '');
+    return { room: r.category || '六爻', label: `当前卦盘：${r.title || r.category}`, payload: `【当前正在看的排盘】\n${digest}` };
+  }
+  if (document.getElementById('gua64DetailOverlay')?.classList.contains('open') && typeof activeGua64Key !== 'undefined' && activeGua64Key && HEX_DATA?.byKey?.[activeGua64Key]) {
+    const h = HEX_DATA.byKey[activeGua64Key];
+    return { room: '六爻', label: `当前卦象：第${h.seq}卦 ${h.name}（${h.palaceName}）`, payload: `【当前正在研习的卦象】：${h.name}（${h.palaceName}·${h.genName}）` };
+  }
+  if (state.mainTab === 'calendar') {
+    const dt = new Date((state.calSelectedDate || formatDateKey(new Date())) + 'T12:00:00');
+    const gz = getGanZhiForDate(dt);
+    return { room: '六爻', label: `当前日期：${state.calSelectedDate}（${gz.yearGz}年 ${gz.monthGz}月 ${gz.dayGz}日）`, payload: `【当前万年历所选日期】：公历${state.calSelectedDate}，干支 ${gz.yearGz}年 ${gz.monthGz}月 ${gz.dayGz}日（空${gz.xunkong}）` };
+  }
+  return { room: state.category || '六爻', label: '', payload: '' };
+}
+
+function renderFloatCanwuMsgs() {
+  const box = document.getElementById('floatCanwuMsgs');
+  if (!box) return;
+  const th = getActiveThread();
+  if (!th || !th.messages?.length) {
+    box.innerHTML = `<div style="text-align:center;color:var(--text-3);font-size:13px;padding:28px 12px;line-height:1.7;">直接在这里问「参悟」，不用跳出当前页面。<br/>聊天记录与外部参悟完全同步保留。</div>`;
+    return;
+  }
+  box.innerHTML = th.messages.slice(-24).map(m => {
+    if (m.role === 'user') {
+      return `<div class="msg-row user"><div class="msg-bubble">${escapeHtml(m.content)}</div></div>`;
+    }
+    return `<div class="msg-row ai"><div class="msg-bubble">${formatRichText(m.content || '')}</div></div>`;
+  }).join('');
+}
+
+function openFloatCanwuDrawer(prefillPrompt) {
+  const ctx = getCurrentPageAiContext();
+  if (ctx.room && typeof getVisibleCategories === 'function' && getVisibleCategories().includes(ctx.room)) {
+    state.canwuRoom = ctx.room;
+  }
+  const ctxBar = document.getElementById('floatCanwuCtxBar');
+  if (ctxBar) {
+    if (ctx.label) { ctxBar.style.display = 'block'; ctxBar.textContent = `已自动关联 · ${ctx.label}`; }
+    else { ctxBar.style.display = 'none'; }
+  }
+  renderFloatCanwuMsgs();
+  document.getElementById('floatCanwuBackdrop')?.classList.add('open');
+  state.floatUserScrolledUp = false;
+  scrollChatToBottom(true);
+  const inp = document.getElementById('floatCanwuInput');
+  if (inp) {
+    if (prefillPrompt) {
+      inp.value = prefillPrompt;
+      autoResizeInput(inp);
+      sendFloatCanwuMessage();
+    } else {
+      setTimeout(() => inp.focus(), 120);
+    }
+  }
+}
+
+function closeFloatCanwuDrawer() {
+  document.getElementById('floatCanwuBackdrop')?.classList.remove('open');
+}
+
+function toggleFloatCanwuSize() {
+  const dr = document.getElementById('floatCanwuDrawer');
+  const btn = document.getElementById('floatCanwuSizeBtn');
+  if (!dr) return;
+  const isFull = dr.classList.toggle('full');
+  if (btn) btn.textContent = isFull ? '缩小半屏' : '放大全屏';
+}
+
+async function sendFloatCanwuMessage() {
+  if (state.isStreaming) return;
+  const fInp = document.getElementById('floatCanwuInput');
+  const raw = (fInp?.value || '').trim();
+  if (!raw) return;
+  const ctx = getCurrentPageAiContext();
+  const mainInp = document.getElementById('chatInput');
+  if (!mainInp) return;
+  // 如果当前在排盘结果页且用户还没在对话里提过这卦，自动附带盘面摘要给 AI
+  const th = getActiveThread();
+  const alreadyHasCtx = ctx.payload && th?.messages?.slice(-4).some(m => (m.content || '').includes(ctx.label.slice(5, 16)));
+  mainInp.value = (ctx.payload && !alreadyHasCtx) ? `${raw}\n\n${ctx.payload}` : raw;
+  fInp.value = ''; fInp.style.height = '40px';
+  state.floatUserScrolledUp = false;
+  await sendCanwuMessage();
+  renderFloatCanwuMsgs();
+  scrollChatToBottom(false);
+}
+
+// ==================== 9. 第 4 栏【万年历】：今日天时 + 《协纪辨方书》择吉选日 + 康熙字典拆字 ====================
+const CAL_TAB_STATE = { sub: 'today', zejiEvent: '签约合作', kangxiInput: '' };
+
+const JIAN_CHU_12 = ['建','除','满','平','定','执','破','危','成','收','开','闭'];
+const JIAN_CHU_DESC = {
+  '建': '建日（宜上任、出行、立计划；忌动土开仓）',
+  '除': '除日（除旧布新：大宜求医、扫除、谈判解约）',
+  '满': '满日（丰收圆满：宜开业、祈福、签约纳财）',
+  '平': '平日（平稳过渡：宜日常修整、谋划）',
+  '定': '定日（稳固落定：大宜领证、签约、定盟、交易）',
+  '执': '执日（执守执行：宜建房、立契、抓落实）',
+  '破': '破日（月破大凶：诸事不宜，只宜拆旧、求医破瘀）',
+  '危': '危日（高危谨慎：宜安床祭祀，忌登高涉险签约）',
+  '成': '成日（天帝纪万物成就：大吉！宜开业、签约、搬家、嫁娶）',
+  '收': '收日（收获入库：宜收账、纳财、进货签约）',
+  '开': '开日（生机开通：大吉！宜开业、动土、搬家、出行、嫁娶）',
+  '闭': '闭日（闭藏收口：宜修补、蓄财，忌开业出行）'
+};
+const ZEJI_EVENTS = {
+  '签约合作': { good: ['成','定','开','满','收'], bad: ['破','闭','危'], ref: '《协纪辨方书》：立券交易喜成、定、开、满日，最忌月破与日冲本命。' },
+  '开业求财': { good: ['开','成','满','收'], bad: ['破','闭','建'], ref: '《协纪辨方书》：开市纳财首推开、成、满日，忌破日与闭日。' },
+  '搬家入宅': { good: ['开','成','定','满','除'], bad: ['破','危','闭'], ref: '《协纪辨方书》：移徙入宅宜开、成、定、除，最忌月破及冲宅主日支。' },
+  '领证嫁娶': { good: ['成','定','开','满'], bad: ['破','危','闭','建'], ref: '《协纪辨方书》：嫁娶纳采首重成、定、开日，忌月破、危日与冲本命。' },
+  '出行远游': { good: ['开','成','除','建'], bad: ['破','闭','危'], ref: '《协纪辨方书》：出行远游宜开、成、除、建，避开破日与危日。' },
+  '动土修造': { good: ['开','成','定','执','除'], bad: ['破','建','危'], ref: '《协纪辨方书》：修造动土宜开、成、定、执，最忌建日与破日。' },
+  '求医问药': { good: ['除','成','开','平'], bad: ['破','危','闭'], ref: '《协纪辨方书》：求医疗病首推「除日」（除旧去病），次选成、开日。' }
+};
+const STEM_GOD_DIRS = {
+  '甲': { cai: '东北', xi: '东北', fu: '正北' }, '乙': { cai: '东北', xi: '西北', fu: '西南' },
+  '丙': { cai: '正西', xi: '西南', fu: '西北' }, '丁': { cai: '正西', xi: '正南', fu: '东南' },
+  '戊': { cai: '正北', xi: '东南', fu: '东北' }, '己': { cai: '正北', xi: '东北', fu: '正北' },
+  '庚': { cai: '正东', xi: '西北', fu: '西南' }, '辛': { cai: '正东', xi: '西南', fu: '西北' },
+  '壬': { cai: '正南', xi: '正南', fu: '东南' }, '癸': { cai: '正南', xi: '东南', fu: '东北' }
+};
+// 高频汉字康熙笔画与五行速查表（常用取名/起卦核心字，未收录字自动用康熙字典 AI 精讲）
+const KANGXI_CORE_DICT = {
+  '华': [14, '水', '繁作「華」，草木花盛之象；主文采、显耀、才华外露，利名声与表达。'],
+  '荣': [14, '木', '繁作「榮」，桐木开花欣欣向荣；主升发、兴旺、贵人扶持，性格积极。'],
+  '胡': [11, '土', '古指牛颔垂肉，引申长寿厚重（胡考）；主沉稳敦厚、守信用、耐力强。'],
+  '明': [8, '水', '日月同辉；主聪慧通透、光明磊落、辨别力强，利学业与管理。'],
+  '清': [12, '水', '水至清则明；主心思纯净、条理清晰、守原则，不易随波逐流。'],
+  '安': [6, '土', '女在屋下，平安安定之象；主沉稳知足、家宅和顺、逢凶化吉。'],
+  '康': [11, '木', '五达之道，安乐健康；主气度宽广、身健运稳、做事有余地。'],
+  '宁': [14, '火', '繁作「寧」，屋下心皿安宁；主内心笃定、以静制动、大器晚成。'],
+  '泽': [17, '水', '繁作「澤」，水润万物；主恩泽人缘、财源润泽、善于聚人成事。'],
+  '瑞': [14, '金', '玉制信物，吉祥之兆；主贵气、信誉、得长辈或官方认可。'],
+  '德': [15, '火', '行正道而心有所得；主厚道担当、人望极高、后福深厚。'],
+  '信': [9, '金', '人言为信；主言出必行、重契约精神，最利合作求财。'],
+  '成': [7, '金', '就也，万物收成；主执行力强、有始有终、善于收尾落地。'],
+  '文': [4, '水', '错画纹理，文章礼乐；主才思敏捷、书卷气重、利考试与文职。'],
+  '武': [8, '水', '止戈为武；主果敢魄力、行动力强、能扛压力定大局。'],
+  '天': [4, '火', '至高无上，乾健之象；主志向高远、格局大气、不甘平庸。'],
+  '地': [6, '土', '厚德载物，坤顺之象；主包容踏实、根基稳固、聚财守业。'],
+  '山': [3, '土', '稳重止定，艮象；主有主见、靠山稳、不易被外界动摇。'],
+  '水': [4, '水', '润下灵动，坎象；主智慧变通、财流通畅、适应力极强。'],
+  '火': [4, '火', '炎上光明，离象；主热情直率、爆发力强、礼仪文明。'],
+  '木': [4, '木', '曲直生长，震巽象；主仁厚正直、向上生长、重情义。'],
+  '金': [8, '金', '从革刚断，乾兑象；主果断讲义气、原则性强、利财富金融。'],
+  '土': [3, '土', '稼穑承载；主诚信稳重、包容力强、务实落地。'],
+  '福': [14, '水', '示部从畐，佑也、富足；主衣食丰足、贵人护佑、晚运安泰。'],
+  '禄': [13, '火', '福也、俸禄；主正财稳定、事业有成、受人敬重。'],
+  '寿': [14, '金', '繁作「壽」，久也；主长久安康、耐力惊人、积累深厚。'],
+  '喜': [12, '水', '乐也，吉庆临门；主性格开朗、人缘极佳、多遇喜事。'],
+  '财': [10, '金', '繁作「財」，人所宝也；主务实精明、善于经营与聚财。'],
+  '顺': [12, '金', '繁作「順」，理也、从也；主通达无阻、懂得借势、少走弯路。'],
+  '和': [8, '水', '相应和谐；主处事圆融、家和人和、以柔克刚。'],
+  '平': [5, '水', '语平舒也，平稳公正；主心态稳、不走极端、细水长流。'],
+  '泰': [9, '火', '天地交而万物通；主通达大吉、上下一心、否极泰来。'],
+  '宇': [6, '土', '屋边宇宙，器宇轩昂；主心胸开阔、有担当、庇护家人。'],
+  '轩': [10, '土', '繁作「軒」，高敞之车屋；主气度不凡、志向高雅。'],
+  '嘉': [14, '木', '美也善也；主口碑极佳、才德兼备、易获赏识。'],
+  '浩': [11, '水', '大水浩瀚；主气势宏大、心怀坦荡、行动力足。'],
+  '静': [16, '金', '繁作「靜」，审也、安也；主沉静敏锐、洞察力强、遇事不慌。'],
+  '慧': [15, '水', '儇也、大智；主悟性极高、灵气逼人、善解人意。'],
+  '雅': [12, '木', '正也、高雅；主举止得体、审美在线、注重品质。']
+};
+
+function getJianChuForDate(dt) {
+  const gz = getGanZhiForDate(dt);
+  const mIdx = BRANCHES.indexOf((gz.monthGz || '寅')[1]);
+  const dIdx = BRANCHES.indexOf((gz.dayGz || '寅')[1]);
+  const jc = JIAN_CHU_12[((dIdx - mIdx) % 12 + 12) % 12];
+  return { gz, jc, jcDesc: JIAN_CHU_DESC[jc] || '' };
+}
+
+function switchCalTabSub(sub) {
+  CAL_TAB_STATE.sub = ['today', 'zeji', 'kangxi'].includes(sub) ? sub : 'today';
+  const map = { today: 0, zeji: 100, kangxi: 200 };
+  const sl = document.getElementById('calTabSlider');
+  if (sl) sl.style.transform = `translateX(${map[CAL_TAB_STATE.sub] || 0}%)`;
+  document.querySelectorAll('#view-calendar .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.csub === CAL_TAB_STATE.sub));
+  renderCalendarTabView();
+}
+
+function calTabGoToday() {
+  state.calSelectedDate = formatDateKey(new Date());
+  renderCalendarTabView();
+}
+
+function renderCalendarTabView() {
+  const wrap = document.getElementById('calendarTabScrollArea');
+  if (!wrap) return;
+  if (CAL_TAB_STATE.sub === 'zeji') {
+    renderCalendarZejiSub(wrap);
+  } else if (CAL_TAB_STATE.sub === 'kangxi') {
+    renderCalendarKangxiSub(wrap);
+  } else {
+    renderCalendarTodaySub(wrap);
+  }
+}
+
+function renderCalendarTodaySub(wrap) {
+  const selKey = state.calSelectedDate || formatDateKey(new Date());
+  const dt = new Date(selKey + 'T12:00:00');
+  const { gz, jc, jcDesc } = getJianChuForDate(dt);
+  const dayStem = (gz.dayGz || '甲')[0];
+  const dayBr = (gz.dayGz || '子')[1];
+  const dirs = STEM_GOD_DIRS[dayStem] || { cai: '东北', xi: '正南', fu: '正北' };
+  const chongBr = LIU_CHONG[dayBr] || '';
+  const myDay = (state.settings.myDayPillar || '').trim();
+  const myBr = myDay.length >= 2 ? myDay[1] : '';
+  const clashMe = myBr && chongBr === myBr;
+
+  // 生成未来 7 天快选条
+  const baseToday = new Date();
+  const quickDays = Array.from({ length: 14 }, (_, i) => {
+    const d = new Date(baseToday.getFullYear(), baseToday.getMonth(), baseToday.getDate() + i);
+    const k = formatDateKey(d);
+    const info = getJianChuForDate(d);
+    const wk = ['日','一','二','三','四','五','六'][d.getDay()];
+    return { k, dayNum: d.getDate(), mon: d.getMonth() + 1, wk, jc: info.jc, dayGz: info.gz.dayGz };
+  });
+
+  wrap.innerHTML = `
+    <div class="flat-section" style="padding-top:4px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <strong style="font-family:'Songti SC',serif;font-size:18px;">${selKey}（农历 ${escapeHtml(gz.lunarStr || '')}）</strong>
+        <input type="date" class="pill-mini xs" value="${selKey}" onchange="if(this.value){state.calSelectedDate=this.value;renderCalendarTabView();}" />
+      </div>
+      <div class="bz-h-strip" style="margin-bottom:8px;">
+        ${quickDays.map(x => `<button class="bz-step-btn ${x.k===selKey?'active':''}" onclick="state.calSelectedDate='${x.k}';renderCalendarTabView()">
+          <div style="font-size:10.5px;opacity:0.75;">${x.mon}/${x.dayNum} 周${x.wk}</div>
+          <div style="font-weight:700;font-size:13px;margin:2px 0;">${x.dayGz}</div>
+          <div style="font-size:10.5px;color:${x.k===selKey?'inherit':(x.jc==='破'?'var(--seal)':'var(--accent)')};">${x.jc}日</div>
+        </button>`).join('')}
+      </div>
+      <div class="ly-gz-grid">
+        <div class="ly-gz-cell"><span class="ly-gz-lbl">年柱</span><span class="ly-gz-val">${gz.yearGz}</span></div>
+        <div class="ly-gz-cell hi"><span class="ly-gz-lbl">月建</span><span class="ly-gz-val">${gz.monthGz}</span></div>
+        <div class="ly-gz-cell hi"><span class="ly-gz-lbl">日辰</span><span class="ly-gz-val">${gz.dayGz}</span></div>
+        <div class="ly-gz-cell"><span class="ly-gz-lbl">建除</span><span class="ly-gz-val" style="color:${jc==='破'?'var(--seal)':'var(--accent)'};">${jc}日</span></div>
+        <div class="ly-gz-cell xk"><span class="ly-gz-lbl">旬空</span><span class="ly-gz-val">${gz.xunkong}</span></div>
+      </div>
+      ${clashMe ? `<div style="padding:9px 12px;border-radius:11px;background:var(--seal-soft);color:var(--seal);font-size:13px;font-weight:600;margin-bottom:10px;">提醒：今日日支（${dayBr}）冲你的本命日支（${myBr}），大事宜缓或换日。</div>` : ''}
+      <div class="kp-list">
+        <div class="kp-item"><span class="kp-num">1</span><div class="kp-body"><strong>今日建除：</strong>${escapeHtml(jcDesc)}</div></div>
+        <div class="kp-item"><span class="kp-num">2</span><div class="kp-body"><strong>吉神方位：</strong>财神在 <span class="hl">${dirs.cai}</span> ｜ 喜神在 <strong>${dirs.xi}</strong> ｜ 福神在 <strong>${dirs.fu}</strong>。</div></div>
+        <div class="kp-item"><span class="kp-num">3</span><div class="kp-body"><strong>今日冲煞：</strong>日支 ${dayBr} 冲 <span class="hl">${chongBr}</span>（属相/日支逢 ${chongBr} 者今日大事多留意）。</div></div>
+      </div>
+      <button class="btn-secondary" style="width:100%;margin-top:12px;color:var(--accent);font-weight:600;" onclick="openFloatCanwuDrawer('请按《钦定协纪辨方书》用 1、2、3 重点给我讲讲 ${selKey}（${gz.yearGz}年 ${gz.monthGz}月 ${gz.dayGz}日，${jc}日）适合做什么、忌讳什么？')">让参悟按《协纪辨方书》详批这一天</button>
+    </div>
+  `;
+}
+
+function renderCalendarZejiSub(wrap) {
+  const ev = CAL_TAB_STATE.zejiEvent || '签约合作';
+  const cfg = ZEJI_EVENTS[ev] || ZEJI_EVENTS['签约合作'];
+  const myDay = (state.settings.myDayPillar || '').trim();
+  const myBr = myDay.length >= 2 ? myDay[1] : '';
+  const today = new Date();
+  const hits = [];
+  for (let i = 0; i < 30; i++) {
+    const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() + i);
+    const { gz, jc } = getJianChuForDate(d);
+    const dBr = (gz.dayGz || '子')[1];
+    const mBr = (gz.monthGz || '寅')[1];
+    const isMonthPo = LIU_CHONG[mBr] === dBr || jc === '破';
+    const isClashMe = myBr && LIU_CHONG[dBr] === myBr;
+    if (cfg.good.includes(jc) && !isMonthPo && !isClashMe) {
+      hits.push({
+        dateStr: formatDateKey(d),
+        wk: '周' + ['日','一','二','三','四','五','六'][d.getDay()],
+        lunar: gz.lunarStr || '',
+        dayGz: gz.dayGz,
+        jc,
+        score: cfg.good.indexOf(jc) === 0 ? '上吉' : '吉'
+      });
+    }
+  }
+  wrap.innerHTML = `
+    <div class="flat-section" style="padding-top:4px;">
+      <div style="font-size:15px;font-weight:700;margin-bottom:8px;">选择要办的事（自动扫未来 30 天）</div>
+      <div class="xiang-chip-wrap" style="margin-bottom:10px;">
+        ${Object.keys(ZEJI_EVENTS).map(k => `<button class="xiang-chip ${ev===k?'active':''}" onclick="CAL_TAB_STATE.zejiEvent='${k}';renderCalendarTabView()">${k}</button>`).join('')}
+      </div>
+      <div style="padding:9px 11px;border-radius:11px;background:var(--accent-soft);color:var(--accent);font-size:12.5px;line-height:1.6;margin-bottom:12px;">
+        ${escapeHtml(cfg.ref)}${myDay ? `（已自动避开冲你本命「${escapeHtml(myDay)}」的日子）` : '（在设置里填「本命日柱」可自动避开冲你的日子）'}
+      </div>
+      <div class="kp-list">
+        ${hits.slice(0, 12).map((h, idx) => `
+          <div class="kp-item" style="align-items:center;cursor:pointer;" onclick="state.calSelectedDate='${h.dateStr}';switchCalTabSub('today')">
+            <span class="kp-num ${h.score==='上吉'?'hot':''}">${idx + 1}</span>
+            <div class="kp-body">
+              <div><strong>${h.dateStr} ${h.wk}</strong> · ${h.dayGz}日（<span class="hl">${h.jc}日 · ${h.score}</span>）</div>
+              <div style="font-size:12px;color:var(--text-3);">农历 ${escapeHtml(h.lunar)} · 点此看方位与详情</div>
+            </div>
+            <button class="pill-mini xs accent" onclick="event.stopPropagation();openFloatCanwuDrawer('我想在 ${h.dateStr}（${h.dayGz}日，${h.jc}日）办「${ev}」，请按《协纪辨方书》帮我把关这个日子行不行、哪个时辰最好？')">问参悟</button>
+          </div>
+        `).join('') || '<div class="empty-box"><p>未来 30 天暂无完全避冲的吉日</p></div>'}
+      </div>
+    </div>
+  `;
+}
+
+function renderCalendarKangxiSub(wrap) {
+  const raw = (CAL_TAB_STATE.kangxiInput || '').trim();
+  const chars = Array.from(raw).filter(ch => /[\u4e00-\u9fff]/.test(ch)).slice(0, 8);
+  const resultsHtml = chars.length ? chars.map((ch, idx) => {
+    const info = KANGXI_CORE_DICT[ch];
+    if (info) {
+      return `<div class="kp-item">
+        <span class="kp-num">${idx + 1}</span>
+        <div class="kp-body">
+          <div style="margin-bottom:3px;"><strong style="font-size:17px;font-family:'Songti SC',serif;">${ch}</strong> · 康熙笔画 <span class="hl">${info[0]} 画</span> · 五行属 <strong>${info[1]}</strong></div>
+          <div>${escapeHtml(info[2])}</div>
+        </div>
+      </div>`;
+    }
+    return `<div class="kp-item">
+      <span class="kp-num">${idx + 1}</span>
+      <div class="kp-body">
+        <div style="margin-bottom:3px;"><strong style="font-size:17px;font-family:'Songti SC',serif;">${ch}</strong> · 需查《康熙字典》全本</div>
+        <div>本地精简库未收录该字，点下方按钮立刻让「参悟」按《康熙字典》与《说文解字》查出准确繁体笔画、五行与取象。</div>
+      </div>
+    </div>`;
+  }).join('') : `<div style="font-size:13px;color:var(--text-3);padding:14px 4px;line-height:1.7;">输入单个汉字或姓名（如：华、荣、清、泰），立刻查出康熙笔画、五行与本义取象；也可一键让「参悟」按《康熙字典》《说文解字》深度拆解。</div>`;
+
+  wrap.innerHTML = `
+    <div class="flat-section" style="padding-top:4px;">
+      <div style="font-size:15px;font-weight:700;margin-bottom:8px;">康熙字典 · 姓名与汉字取象速查</div>
+      <div style="display:flex;gap:8px;margin-bottom:12px;">
+        <input type="text" class="form-input" style="flex:1;" placeholder="输入汉字或姓名（最多 8 字）..." value="${escapeHtml(raw)}" oninput="CAL_TAB_STATE.kangxiInput=this.value" onkeydown="if(event.key==='Enter')renderCalendarTabView()" />
+        <button class="btn-primary" style="padding:10px 16px;" onclick="renderCalendarTabView()">查询</button>
+      </div>
+      <div class="kp-list">${resultsHtml}</div>
+      ${chars.length ? `<button class="btn-secondary" style="width:100%;margin-top:12px;color:var(--accent);font-weight:600;" onclick="openFloatCanwuDrawer('请按《康熙字典》和《说文解字》，用 1、2、3 直观重点逐字解析「${chars.join('')}」的康熙繁体笔画、五行属性、本义字源与姓名/起卦取象：')">让参悟按《康熙字典》深度解析「${chars.join('')}」</button>` : ''}
+    </div>
+  `;
+}
+
 window.addEventListener('DOMContentLoaded', initApp);

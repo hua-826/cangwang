@@ -1195,6 +1195,30 @@ async function dismissReviewBannerToday() {
   showToast('今日已隐藏复盘提醒，随时可在档案库「待回访」查看');
 }
 
+function buildInlineHistoryHtml(cat) {
+  const list = (state.history || []).filter(h => h.category === cat).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 6);
+  if (!list.length) return '';
+  return `
+    <div class="flat-section" style="padding-bottom:6px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <span style="font-size:14px;font-weight:700;color:var(--text);">历史记录</span>
+        <button style="font-size:12px;color:var(--accent);" onclick="openHistoryOverlay()">查看全部 ›</button>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:7px;">
+        ${list.map(h => `
+          <div onclick="openHistoryRecord('${h.id}')" style="padding:10px 12px;border-radius:12px;background:var(--surface);border:1px solid var(--border);cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <div style="min-width:0;flex:1;">
+              <div class="priv-blur" style="font-size:14px;font-weight:600;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(h.title || (cat + '排盘'))}</div>
+              <div style="font-size:11.5px;color:var(--text-3);margin-top:2px;">${escapeHtml(h.castTimeStr || '')}${h.note ? ' · 有备注' : ''}</div>
+            </div>
+            <span style="font-size:12px;color:var(--text-3);flex-shrink:0;">›</span>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  `;
+}
+
 function renderCastPanel(wrap) {
   const cat = state.category;
   if (cat === '六爻') renderLiuyaoCastForm(wrap);
@@ -1204,6 +1228,8 @@ function renderCastPanel(wrap) {
   else if (cat === '六壬') renderLiurenCastForm(wrap);
   else if (cat === '紫微') renderZiweiCastForm(wrap);
   else renderFengshuiCastForm(wrap);
+  const inlineHist = buildInlineHistoryHtml(cat);
+  if (inlineHist) wrap.insertAdjacentHTML('beforeend', inlineHist);
 }
 
 function renderLiuyaoCastForm(wrap) {
@@ -2213,6 +2239,30 @@ function buildLiuyaoSimpleSummary(exam, d, mainHex) {
   `;
 }
 
+function openFushenPop(fuLabel, feiLabel, posLabel, fuWx, feiWx) {
+  const rel = getWxRelation(feiWx, fuWx);
+  let relDesc = '飞伏比和（相扶有力，逢值临即出）';
+  if (rel === '生') relDesc = '飞来生伏（得长生庇护，最易引出）';
+  else if (rel === '克') relDesc = '飞来克伏（被压制，须等冲克飞神或伏神旺相值临方出）';
+  else if (rel === '泄') relDesc = '伏去生飞（泄气，须得月日生扶伏神）';
+  else if (rel === '耗') relDesc = '伏去克飞（克飞而出，只要伏神有气即可冲出）';
+  const body = document.getElementById('fushenPopBody');
+  if (body) {
+    body.innerHTML = `
+      <div style="font-size:18px;font-weight:700;color:var(--seal);margin-bottom:8px;font-family:'Songti SC',serif;">${escapeHtml(fuLabel)}</div>
+      <div class="kp-list">
+        <div class="kp-item"><span class="kp-num">1</span><div class="kp-body"><strong>伏藏位置：</strong>伏于 <strong>${escapeHtml(posLabel)} ${escapeHtml(feiLabel)}</strong>（飞神）之下。</div></div>
+        <div class="kp-item"><span class="kp-num hot">2</span><div class="kp-body"><strong>飞伏关系：</strong>${escapeHtml(relDesc)}。</div></div>
+        <div class="kp-item"><span class="kp-num">3</span><div class="kp-body"><strong>出伏铁律（《增删卜易》）：</strong>伏神旺相值临、飞神逢冲克、或飞神逢空破墓绝时即可引出。</div></div>
+      </div>
+    `;
+  }
+  document.getElementById('fushenPopBackdrop')?.classList.add('open');
+}
+function closeFushenPop() {
+  document.getElementById('fushenPopBackdrop')?.classList.remove('open');
+}
+
 function renderResultOverlay() {
   const rec = state.currentResult; if (!rec) return;
   document.getElementById('resOverlayTitle').textContent = rec.category + '断事卷宗';
@@ -2225,7 +2275,6 @@ function renderResultOverlay() {
     const exam = runLiuyaoPhysicalExam(mainHex, new Set(d.moving || []), simM, simD, d.xunkong);
     d.bianKey = exam.bianHex ? exam.bianHex.key : '';
     const lsStart = LIU_SHEN_START[d.dayGz[0]] || 0, shensha = getShenSha(d.dayGz[0], d.dayGz[1]);
-    const showInsight = state.resultLayer === 'insight';
     chartHtml = `
       <div class="flat-section" style="padding-top:2px;">
         <div class="case-header-grid">
@@ -2265,9 +2314,12 @@ function renderResultOverlay() {
           <div class="ly-grid-head"><span>六神</span><span>伏神</span><span>本卦六爻</span><span style="text-align:center;">动</span><span>变卦六爻</span></div>
           ${[5,4,3,2,1,0].map((i, ord) => {
             const r = exam.examRows[i], ls = LIU_SHEN[(lsStart + i) % 6], b = r.bian;
-            return `<div class="ly-row ${r.isMov?'mov-row':''}" style="animation-delay:${ord*0.03}s;">
+            const fuHtml = r.fushen
+              ? `<span class="fushen-tap" onclick="event.stopPropagation();openFushenPop('${escapeHtml(r.fushen.label)}','${escapeHtml(r.liuqin+r.branch+r.wx)}','${POS_CN[r.pos]}','${escapeHtml(r.fushen.wx || r.fushen.label.slice(-1))}','${r.wx}')">${escapeHtml(r.fushen.label)}</span>`
+              : '';
+            return `<div class="ly-row ${r.isMov?'mov-row':''}" style="animation-delay:${ord*0.03}s;cursor:default;">
               <span style="color:var(--text-3);font-size:12px;">${ls}</span>
-              <span style="font-size:10.5px;color:var(--text-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${r.fushen ? r.fushen.label : ''}</span>
+              <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${fuHtml}</span>
               <div class="ly-main-cell">
                 <span class="yao-svg ${r.bit?'yang':'yin'} ${r.isMov?'mov':''}"></span>
                 <span class="ly-yao-txt">${r.liuqin}${r.branch}${r.wx}</span>
@@ -2279,13 +2331,6 @@ function renderResultOverlay() {
             </div>`;
           }).join('')}
         </div>
-
-        <div style="display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;">
-          <button class="btn-secondary ${showInsight?'active':''}" style="width:100%;font-size:13.5px;" onclick="state.resultLayer=state.resultLayer==='insight'?'clean':'insight';renderResultOverlay()">${showInsight ? '收起生克要点与应期' : '查看生克要点与应期（1·2·3）'}</button>
-          <button class="btn-secondary" style="padding:9.5px 12px;font-size:13px;" onclick="state.showGuaci=!state.showGuaci;renderResultOverlay()">${state.showGuaci ? '收起卦辞' : '卦辞'}</button>
-        </div>
-        ${showInsight ? buildLiuyaoSimpleSummary(exam, d, mainHex) : ''}
-        ${state.showGuaci ? `<div style="margin-top:10px;padding:11px 13px;border-radius:13px;background:var(--surface);border:1px solid var(--border);font-size:13.5px;line-height:1.72;"><strong>${mainHex.name}：</strong>${escapeHtml(mainHex.guaci)}${exam.bianHex ? `<br/><strong>变卦 ${exam.bianHex.name}：</strong>${escapeHtml(exam.bianHex.guaci)}` : ''}</div>` : ''}
       </div>
     `;
   } else if (rec.category === '八字') {
@@ -2311,37 +2356,50 @@ function renderResultOverlay() {
   const isArchived = state.archives.some(a => a.id === rec.id);
   wrap.innerHTML = `${redivBanner}${chartHtml}
     <div class="flat-section">
-      <div style="display:grid;grid-template-columns:1fr auto;gap:8px;">
-        <button class="btn-primary" style="width:100%;" onclick="askCanwuFromResult()">问参悟（带卦对话 · 保留记录）</button>
-        <button class="btn-secondary" style="padding:12px 14px;" onclick="openSaveArchiveSheet()">${isArchived ? '改分组' : '存档案'}</button>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:7px;gap:8px;">
+        <span style="font-size:14.5px;font-weight:700;color:var(--text);">我的备注</span>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span id="noteSaveStatus" style="font-size:11.5px;color:var(--accent);">${rec.note ? '已自动保存 ✓' : '输入即自动保存'}</span>
+          <button class="pill-mini xs" onclick="saveResultNoteNow(true)">保存</button>
+          <button class="pill-mini xs accent" onclick="openSaveArchiveSheet()">${isArchived ? '改分组' : '存档案'}</button>
+        </div>
       </div>
-    </div>
-    <div class="flat-section">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:7px;">
-        <span style="font-size:14px;font-weight:700;color:var(--text);">我的备注</span>
-        <span style="font-size:11.5px;color:var(--text-3);">自动保存 · 可记断卦思路与事后反馈</span>
-      </div>
-      <textarea class="form-textarea priv-blur" style="min-height:110px;background:var(--surface);" placeholder="写下你的断卦思路、取象记录，或日后应验情况..." oninput="state.currentResult.note=this.value;scheduleAutoSaveResultNote()">${escapeHtml(rec.note || '')}</textarea>
+      <textarea class="form-textarea priv-blur" style="min-height:130px;background:var(--surface);" placeholder="写下你的断卦思路、取象记录或日后应验情况，写完自动保存在档案和历史记录里..." oninput="state.currentResult.note=this.value;scheduleAutoSaveResultNote()">${escapeHtml(rec.note || '')}</textarea>
+      <div style="font-size:11.5px;color:var(--text-3);margin-top:6px;">提示：点右下角「悟」圆球，可在本页直接问参悟（不跳转、可放大缩小）。</div>
     </div>
   `;
 }
 
 let resultNoteSaveTimer = null;
 function scheduleAutoSaveResultNote() {
-  const rec = state.currentResult; if (!rec) return;
+  const st = document.getElementById('noteSaveStatus');
+  if (st) st.textContent = '保存中...';
   clearTimeout(resultNoteSaveTimer);
-  resultNoteSaveTimer = setTimeout(async () => {
-    rec.updatedAt = Date.now();
-    if (state.archives.some(a => a.id === rec.id)) {
-      await dbPut('archives', rec);
-      state.archives = state.archives.map(a => a.id === rec.id ? rec : a);
-    }
-    if (state.history.some(h => h.id === rec.id)) {
-      await dbPut('history', rec);
-      state.history = state.history.map(h => h.id === rec.id ? rec : h);
-    }
-    await markDirty();
-  }, 450);
+  resultNoteSaveTimer = setTimeout(() => saveResultNoteNow(false), 320);
+}
+async function saveResultNoteNow(showTip = false) {
+  clearTimeout(resultNoteSaveTimer);
+  const rec = state.currentResult; if (!rec) return;
+  rec.updatedAt = Date.now();
+  let savedAny = false;
+  if (state.archives.some(a => a.id === rec.id)) {
+    await dbPut('archives', rec);
+    state.archives = state.archives.map(a => a.id === rec.id ? rec : a);
+    savedAny = true;
+  }
+  if (state.history.some(h => h.id === rec.id)) {
+    await dbPut('history', rec);
+    state.history = state.history.map(h => h.id === rec.id ? rec : h);
+    savedAny = true;
+  }
+  if (!savedAny) {
+    await dbPut('history', rec);
+    state.history.unshift(rec);
+  }
+  await markDirty();
+  const st = document.getElementById('noteSaveStatus');
+  if (st) st.textContent = '已自动保存 ✓';
+  if (showTip) showToast('备注已保存');
 }
 
 let resultAutoSaveTimer = null;

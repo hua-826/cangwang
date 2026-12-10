@@ -191,6 +191,66 @@ button:active { transform: scale(0.96); }
 }
 .seg-wrap.seg-3 { grid-template-columns: repeat(3, 1fr); }
 .seg-wrap.seg-3 .seg-slider { width: calc((100% - 7px) / 3); }
+/* 全站内置可缩放「悟」悬浮小圆球与半屏/全屏对话抽屉 */
+.float-canwu-fab {
+  position: fixed; right: 16px; bottom: calc(var(--dock-space) + var(--safe-bottom) + 18px);
+  z-index: 620; width: 46px; height: 46px; border-radius: 50%;
+  background: var(--primary); color: var(--primary-fg);
+  border: 1.5px solid rgba(255,255,255,0.16);
+  box-shadow: 0 8px 22px rgba(20, 22, 20, 0.24);
+  font-family: "Songti SC", serif; font-size: 17px; font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+  transition: transform 0.16s var(--ease), opacity 0.2s;
+}
+.float-canwu-fab.hidden { opacity: 0; pointer-events: none; transform: scale(0.8); }
+.float-canwu-fab.in-overlay { bottom: calc(var(--safe-bottom) + 22px); }
+.float-canwu-backdrop {
+  position: fixed; inset: 0; z-index: 640; background: rgba(15, 17, 16, 0.36);
+  display: none; align-items: flex-end; justify-content: center;
+}
+.float-canwu-backdrop.open { display: flex; }
+.float-canwu-drawer {
+  width: 100%; max-width: 560px; height: 58vh; max-height: 92vh;
+  background: var(--bg); border-radius: 22px 22px 0 0;
+  border-top: 1px solid var(--border);
+  box-shadow: 0 -10px 36px rgba(0, 0, 0, 0.22);
+  display: flex; flex-direction: column; overflow: hidden;
+  transition: height 0.25s var(--ease), border-radius 0.25s var(--ease);
+}
+.float-canwu-drawer.full { height: 92vh; }
+.float-canwu-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 11px 14px; background: var(--surface); border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.float-canwu-ctx {
+  padding: 6px 14px; font-size: 11.5px; color: var(--accent);
+  background: var(--accent-soft); border-bottom: 1px solid var(--border);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex-shrink: 0;
+}
+.float-canwu-msgs {
+  flex: 1; overflow-y: auto; padding: 12px 14px; -webkit-overflow-scrolling: touch;
+}
+.float-canwu-input-row {
+  display: flex; align-items: flex-end; gap: 8px;
+  padding: 8px 12px calc(var(--safe-bottom) + 10px);
+  background: var(--surface); border-top: 1px solid var(--border); flex-shrink: 0;
+}
+.fushen-tap {
+  display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap; font-size: 10.5px; color: var(--accent);
+  border-bottom: 1px dotted var(--accent); cursor: pointer;
+}
+.fushen-pop-backdrop {
+  position: fixed; inset: 0; z-index: 660; background: rgba(15,17,16,0.42);
+  display: none; align-items: center; justify-content: center; padding: 20px;
+}
+.fushen-pop-backdrop.open { display: flex; }
+.fushen-pop-card {
+  width: 100%; max-width: 340px; border-radius: 18px; background: var(--surface);
+  border: 1px solid var(--border); padding: 18px 16px;
+  box-shadow: 0 18px 44px rgba(0,0,0,0.25);
+}
 .ink3d-foot-note {
   font-size: 12px; color: var(--text-2); line-height: 1.55; margin-top: 8px;
 }
@@ -1094,7 +1154,7 @@ button:active { transform: scale(0.96); }
       <button class="drawer-item" onclick="closeSideDrawer();forceRefreshAppVersion()">
         <span class="drawer-ico"><svg viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg></span>
         <span class="drawer-txt">刷新到最新版</span>
-        <span class="drawer-badge" style="color:var(--accent);">v23</span>
+        <span class="drawer-badge" style="color:var(--accent);">v24</span>
       </button>
     </div>
     <div class="drawer-sync-box" id="drawerSyncBox">
@@ -1141,11 +1201,8 @@ button:active { transform: scale(0.96); }
             <div class="brand-wrap"><span class="brand-name">参悟</span><span class="brand-seal"></span></div>
           </div>
           <div class="header-actions">
-            <button class="pill-mini xs" onclick="openHistoryOverlay()">历史</button>
-            <button class="pill-mini xs" onclick="openArchivesOverlay()">档案<span id="archFollowBadge" style="display:none;color:var(--seal);"></span></button>
-            <button class="icon-btn" onclick="openCalendarOverlay()" title="万年干支历">
-              <svg viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="16" rx="3"></rect><line x1="8" y1="2.5" x2="8" y2="6.5"></line><line x1="16" y1="2.5" x2="16" y2="6.5"></line><line x1="3.5" y1="10" x2="20.5" y2="10"></line></svg>
-            </button>
+            <button class="pill-mini xs accent" onclick="openArchivesOverlay()">档案<span id="archFollowBadge" style="display:none;color:var(--seal);"></span></button>
+            <button class="pill-mini xs" onclick="openHistoryOverlay()">历史记录</button>
             <button class="icon-btn" onclick="openGlobalSearch()" aria-label="搜索">
               <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
             </button>
@@ -1248,9 +1305,32 @@ button:active { transform: scale(0.96); }
         </div>
       </div>
     </section>
+
+    <!-- 4. 万年历（今日天时 + 《协纪辨方书》择吉选日 + 康熙字典拆字） -->
+    <section class="view-page" id="view-calendar">
+      <header class="top-header">
+        <div class="header-row">
+          <div class="header-left">
+            <button class="icon-btn" onclick="openSideDrawer()"><svg viewBox="0 0 24 24"><line x1="4" y1="7" x2="20" y2="7"></line><line x1="4" y1="12" x2="20" y2="12"></line><line x1="4" y1="17" x2="14" y2="17"></line></svg></button>
+            <span class="brand-name">万年历</span>
+          </div>
+          <div class="header-actions">
+            <button class="pill-mini xs" onclick="openFestivalsOverlay()">节气</button>
+            <button class="pill-mini xs accent" onclick="calTabGoToday()">回今日</button>
+          </div>
+        </div>
+        <div class="seg-wrap seg-3">
+          <div class="seg-slider" id="calTabSlider"></div>
+          <button class="seg-btn active" data-csub="today" onclick="switchCalTabSub('today')">今日天时</button>
+          <button class="seg-btn" data-csub="zeji" onclick="switchCalTabSub('zeji')">择吉选日</button>
+          <button class="seg-btn" data-csub="kangxi" onclick="switchCalTabSub('kangxi')">康熙拆字</button>
+        </div>
+      </header>
+      <div class="scroll-area" id="calendarTabScrollArea"></div>
+    </section>
   </div>
 
-  <!-- 悬浮宣纸底栏：极简三大栏【排盘 → 象义 → 参悟】 -->
+  <!-- 悬浮宣纸底栏：四大栏【排盘 → 象义 → 参悟 → 万年历】 -->
   <div class="bottom-nav-wrap">
     <nav class="bottom-nav">
       <button class="nav-item active" data-tab="divine" onclick="switchMainTab('divine')">
@@ -1264,6 +1344,10 @@ button:active { transform: scale(0.96); }
       <button class="nav-item" data-tab="canwu" onclick="switchMainTab('canwu')">
         <svg viewBox="0 0 24 24"><path d="M12 2.5l2.2 6.3 6.3 2.2-6.3 2.2-2.2 6.3-2.2-6.3-6.3-2.2 6.3-2.2z"></path></svg>
         <span>参悟</span>
+      </button>
+      <button class="nav-item" data-tab="calendar" onclick="switchMainTab('calendar')">
+        <svg viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="16" rx="3"></rect><line x1="8" y1="2.5" x2="8" y2="6.5"></line><line x1="16" y1="2.5" x2="16" y2="6.5"></line><line x1="3.5" y1="10" x2="20.5" y2="10"></line></svg>
+        <span>万年历</span>
       </button>
     </nav>
   </div>
@@ -1313,7 +1397,6 @@ button:active { transform: scale(0.96); }
       <span class="overlay-title" id="resOverlayTitle">断事卷宗</span>
       <div style="display:flex;gap:5px;">
         <button class="pill-mini xs" onclick="copyCurrentChartText()">复制盘面</button>
-        <button class="pill-mini xs" onclick="exportResultPoster()">长图</button>
         <button class="pill-mini xs accent" onclick="openSaveArchiveSheet()">存档案</button>
       </div>
     </div>
@@ -1992,6 +2075,7 @@ button:active { transform: scale(0.96); }
             <option value="divine">排盘（默认首屏 · 起卦排盘）</option>
             <option value="study">象义（六十四卦与合象宝典）</option>
             <option value="canwu">参悟（AI 问书与断卦）</option>
+            <option value="calendar">万年历（择吉选日与康熙拆字）</option>
           </select>
         </div>
         <button class="btn-primary" style="width:100%;" onclick="saveGeneralSettings()">保存全部设置</button>
@@ -2143,12 +2227,48 @@ button:active { transform: scale(0.96); }
   <div class="scroll-area" id="gua64DetailBody" style="padding-bottom:44px;"></div>
 </div>
 
+<!-- 全站内置可缩放「悟」悬浮小圆球 + 半屏/全屏参悟抽屉 -->
+<button class="float-canwu-fab" id="floatCanwuFab" onclick="openFloatCanwuDrawer()" title="在当前页面问参悟">悟</button>
+<div class="float-canwu-backdrop" id="floatCanwuBackdrop" onclick="if(event.target===this)closeFloatCanwuDrawer()">
+  <div class="float-canwu-drawer" id="floatCanwuDrawer">
+    <div class="float-canwu-head">
+      <div style="display:flex;align-items:center;gap:7px;">
+        <strong style="font-family:'Songti SC',serif;font-size:16px;">参悟</strong>
+        <button class="pill-mini xs" onclick="openCanwuSourcePicker()">书源</button>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;">
+        <button class="pill-mini xs" id="floatCanwuSizeBtn" onclick="toggleFloatCanwuSize()">放大全屏</button>
+        <button class="pill-mini xs" onclick="closeFloatCanwuDrawer()">收起</button>
+      </div>
+    </div>
+    <div class="float-canwu-ctx" id="floatCanwuCtxBar" style="display:none;"></div>
+    <div class="float-canwu-msgs" id="floatCanwuMsgs"></div>
+    <div class="float-canwu-input-row">
+      <textarea class="chat-input" id="floatCanwuInput" rows="1" placeholder="直接问参悟（不跳转，记录自动同步）..." oninput="autoResizeInput(this)"></textarea>
+      <button class="send-btn" id="floatCanwuSendBtn" onclick="sendFloatCanwuMessage()" aria-label="发送">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- 伏神点击放大详解卡片 -->
+<div class="fushen-pop-backdrop" id="fushenPopBackdrop" onclick="if(event.target===this)closeFushenPop()">
+  <div class="fushen-pop-card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <strong style="font-family:'Songti SC',serif;font-size:16.5px;">伏神详解</strong>
+      <button class="pill-mini xs" onclick="closeFushenPop()">关闭</button>
+    </div>
+    <div id="fushenPopBody" style="font-size:14px;line-height:1.72;color:var(--text-2);"></div>
+  </div>
+</div>
+
 <div class="edge-back-pill" id="edgeBackIndicator">‹ 返回</div>
 <div class="toast" id="toast"></div>
 
-<script src="./engine.js?v=23"></script>
-<script src="./study.js?v=23"></script>
-<script src="./gua64.js?v=23"></script>
-<script src="./app.js?v=23"></script>
+<script src="./engine.js?v=24"></script>
+<script src="./study.js?v=24"></script>
+<script src="./gua64.js?v=24"></script>
+<script src="./app.js?v=24"></script>
 </body>
 </html>

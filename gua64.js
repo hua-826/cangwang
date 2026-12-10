@@ -535,6 +535,75 @@ function openGua64Detail(key) {
     ['出行失物', pData[5]]
   ];
 
+// 全 64 卦《周易·大象传》原典 + 中心思想与处事心法（补足每卦之灵魂）
+const GUA64_DAXIANG = {
+  1: ['天行健，君子以自强不息。', '核心思想：全阳刚健、自立自强。成事全靠自身持续发力，不可依赖他人，但戒亢龙过刚。'],
+  2: ['地势坤，君子以厚德载物。', '核心思想：厚德包容、顺势承接。不争先、不强出头，先跟对人跟对势，以柔顺承载大局。'],
+  3: ['云雷屯，君子以经纶。', '核心思想：万事开头难，乱中理头绪。草创初期宜蓄力建章立制、找帮手，切忌蛮干急进。'],
+  4: ['山下出泉，蒙；君子以果行育德。', '核心思想：启蒙去惑，先学后行。看不清局势时切忌盲动，拜明师问清楚再果断出手。'],
+  5: ['云上于天，需；君子以饮食宴乐。', '核心思想：时机未到，养精蓄锐。前面有险但终能过关，当下最忌焦躁硬闯，稳住心态等风来。'],
+  6: ['天与水违行，讼；君子以作事谋始。', '核心思想：背道而驰，防患未然。一旦起争执两败俱伤，做事务必把合同条款讲在最前面，遇讼见好就收。'],
+  7: ['地中有水，师；君子以容民畜众。', '核心思想：纪律严明、老将统帅。要打硬仗必须名正言顺、统一指挥，切忌政出多门。'],
+  8: ['地上有水，比；先王以建万国，亲诸侯。', '核心思想：亲近结盟、择善而从。水地相融主合作抱团，但要选对核心伙伴，迟疑观望反失先机。'],
+  9: ['风行天上，小畜；君子以懿文德。', '核心思想：力量尚小，密云不雨。大事时机未熟，先打磨细节、积攒口碑与小财，静待突破。'],
+  10: ['上天下泽，履；君子以辩上下，定民志。', '核心思想：如履虎尾，礼敬谨慎。哪怕面对强敌或险境，只要守规矩、懂进退、心态谦和就能化险为夷。'],
+  11: ['天地交，泰；后以财成天地之道。', '核心思想：上下沟通、顺风顺水。资源与人心都已打通，正是乘势做大之时，同时居安思危防盛极转衰。'],
+  12: ['天地不交，否；君子以俭德辟难。', '核心思想：闭塞不通、小人道长。大环境卡死时不可硬碰硬，收敛锋芒、守住现金与底线，静待否极泰来。'],
+  13: ['天与火，同人；君子以类族辨物。', '核心思想：志同道合、公开透明。打破私心小圈子，与同频之人坦诚联手，方能成大气候。'],
+  14: ['火在天上，大有；君子以遏恶扬善，顺天休命。', '核心思想：光明普照、丰收大成。实力与运气俱足，越在巅峰越要谦逊守正、广施善意方能保富。'],
+  15: ['地中有山，谦；君子以裒多益寡，称物平施。', '核心思想：内高外低、越谦越尊。64 卦唯一六爻皆吉之卦，有本事不张扬、主动让利，反而处处贵人。'],
+  16: ['雷出地奋，豫；先王以作乐崇德。', '核心思想：顺势借力、未雨绸缪。顺境愉悦时最易松懈，保持清醒与危机感，顺势启动则事半功倍。'],
+  17: ['泽中有雷，随；君子以向晦入宴息。', '核心思想：随时变通、择善而从。不死扛旧执念，顺应时势与规律调整节奏，该动则动、该歇则歇。'],
+  18: ['山下有风，蛊；君子以振民育德。', '核心思想：积弊已久，痛下决心整治。问题拖着只会越烂，敢于掀开盖子彻底清查改革，破而后立。'],
+  19: ['泽上有地，临；君子以教思无穷，容保民无疆。', '核心思想：阳气上升、居高临下。好运与机会正在逼近，宜大度包容、积极推进，但防八月之后盛势转弱。'],
+  20: ['风行地上，观；先王以省方观民设教。', '核心思想：先看清全貌，再决定出手。此时宜冷静旁观、多做调研考察，切忌仓促下结论。'],
+  21: ['雷电噬嗑，先王以明罚敕法。', '核心思想：嘴里有硬骨头，必须狠心咬碎。面对明确卡点或小人阻碍，不能和稀泥，用规矩法律果断清障。'],
+  22: ['山下有火，贲；君子以明庶政，无敢折狱。', '核心思想：适度包装、返璞归真。小事可重颜面与展示，但核心决策绝不可被华丽表象蒙蔽。'],
+  23: ['山附于地，剥；上以厚下安宅。', '核心思想：根基剥落、止损保命。阴盛阳衰之极，绝不逆势加仓或硬冲，稳住核心底盘熬过寒冬。'],
+  24: ['雷在地中，复；先王以至日闭关。', '核心思想：一阳初生、触底反弹。生机刚刚回来还很娇嫩，宜安静呵护、小步重启，切忌操之过急。'],
+  25: ['天下雷行，物与无妄；先王以茂对时育万物。', '核心思想：守正无私、戒除妄念。顺应天道踏实做事必安，一旦起贪心走捷径必招无妄之灾。'],
+  26: ['天在山中，大畜；君子以多识前言往行，以畜其德。', '核心思想：厚积薄发、实力藏锋。能力资源已攒够，不再局限于小圈子，正是走出去干大事之时。'],
+  27: ['山下有雷，颐；君子以慎言语，节饮食。', '核心思想：自食其力、修身养口。祸从口出、病从口入，靠真本事吃饭，管住嘴和欲望就稳赢。'],
+  28: ['泽灭木，大过；君子以独立不惧，遁世无闷。', '核心思想：栋梁重压、非常破局。常规路子已扛不住重担，必须果断减负或用非常之策背水一战。'],
+  29: ['水洊至，习坎；君子以常德行，习教事。', '核心思想：重重险阻、以诚破险。一坑连一坑时慌乱必沉，稳住心神守信实干、顺水借势方能脱困。'],
+  30: ['明两作，离；大人以继明照于四方。', '核心思想：火必有所附，借台唱戏。光鲜亮丽却忌虚浮急躁，必须依附正道与靠谱平台才能长明。'],
+  31: ['山上有泽，咸；君子以虚受人。', '核心思想：虚心感应、以诚动人。放下成见与算计，真心换真心，合作、人缘与感情自然水到渠成。'],
+  32: ['雷风，恒；君子以立不易方。', '核心思想：守正持久、深耕不辍。成功不在花样翻新，而在认准方向长期坚持、绝不朝三暮四。'],
+  33: ['天下有山，遁；君子以远小人，不恶而严。', '核心思想：知机而退、体面保全。大势不利时主动退场不是认输，而是最高明的止损与蓄势。'],
+  34: ['雷在天上，大壮；君子以非礼弗履。', '核心思想：力大防撞墙、刚而有节。实力强横时最忌莽撞硬顶，守住边界与分寸才不至于反伤自身。'],
+  35: ['明出地上，晋；君子以自昭明德。', '核心思想：旭日东升、光明上进。正是展示才华、争取晋升与认可的好时机，堂堂正正推进必获赏识。'],
+  36: ['明入地中，明夷；君子以莅众，用晦而明。', '核心思想：外愚内明、韬光养晦。环境昏暗遭忌时绝不强出头，藏起锋芒保住实力静待天亮。'],
+  37: ['风自火出，家人；君子以言有物，而行有恒。', '核心思想：先安内部、言行一致。把自家与团队内部规矩立好，后院安稳，外面自然风生水起。'],
+  38: ['上火下泽，睽；君子以同而异。', '核心思想：求同存异、独立运作。观念相左时不强求完全一致，小事各自配合、大事独立把控反而不崩。'],
+  39: ['山上有水，蹇；君子以反身修德。', '核心思想：见险而止、反求诸己。前路受阻切忌硬闯，停下来补短板、向西南方找贵人借力即可解困。'],
+  40: ['雷雨作，解；君子以赦过宥罪。', '核心思想：危机解除、速战速决。难题既已松动，干净利落收尾、放下旧怨轻装前行，莫再节外生枝。'],
+  41: ['山下有泽，损；君子以惩忿窒欲。', '核心思想：先舍后得、减法生财。主动砍掉虚耗与情绪内耗，前期让出一分利，后期换回三分厚报。'],
+  42: ['风雷，益；君子以见善则迁，有过则改。', '核心思想：顺风加成、果断行动。机会与助力同时到来，有错立刻改、有好项目立刻冲，切莫犹豫错过。'],
+  43: ['泽上于天，夬；君子以施禄及下，居德则忌。', '核心思想：当断则断、留有余地。清除阻碍要果决公开，但切忌把对方逼入绝境，刚柔并济方无后患。'],
+  44: ['天下有风，姤；后以施命诰四方。', '核心思想：不期而遇、防微杜渐。突发的新人新机遇往往暗藏变量，切忌一时冲动轻信，先查清底细。'],
+  45: ['泽上于地，萃；君子以除戎器，戒不虞。', '核心思想：人财汇聚、防范乱象。越是热闹聚财的场合越要定好规则防突发纠纷，有主心骨才能把人气变财气。'],
+  46: ['地中生木，升；君子以顺德，积小以高大。', '核心思想：扎根向上、步步高升。不求一夜暴富，像大树一样一层层往上长，借贵人东风稳健登高。'],
+  47: ['泽无水，困；君子以致命遂志。', '核心思想：穷则守节、少说多做。陷入资金或人情绝境时，辩解没人听，咬牙守住信用与底线方能绝处逢生。'],
+  48: ['木上有水，井；君子以劳民劝相。', '核心思想：深挖一口井、惠人利己。核心手艺和信誉就是你的水井，修好绳索把能力变现，切忌功亏一篑。'],
+  49: ['泽中有火，革；君子以治历明时。', '核心思想：顺时变革、彻底换新。旧模式已走到尽头，看准时机彻底转型，变完立刻立新规稳局面。'],
+  50: ['木上有火，鼎；君子以正位凝命。', '核心思想：革故鼎新、稳固基业。新局已立，重用贤才、稳住架构，正是做品牌立口碑的黄金期。'],
+  51: ['洊雷，震；君子以恐惧修省。', '核心思想：突如其来、临危不乱。被意外惊吓时先稳住手里最核心的东西（不丧匕鬯），冷静自省反得大机缘。'],
+  52: ['兼山，艮；君子以思不出其位。', '核心思想：该停则停、守好本分。动不如静，不越界瞎折腾，稳稳守住眼前阵地就是最大胜利。'],
+  53: ['山上有木，渐；君子以居贤德善俗。', '核心思想：循序渐进、水到渠成。好事不怕慢，按步骤一步步走扎实，最忌急躁跳级坏事。'],
+  54: ['泽上有雷，归妹；君子以永终知敝。', '核心思想：冲动失序、先看结局。凡事不可只图一时痛快或贪便宜，先想清楚长远隐患再决定。'],
+  55: ['雷电皆至，丰；君子以折狱致刑。', '核心思想：日中则昃、巅峰居安。运势最旺时最易藏暗患，果断清理隐患、见好留余地才能保住丰收。'],
+  56: ['山上有火，旅；君子以明慎用刑，而不留狱。', '核心思想：客居在外、柔顺低调。身处陌生环境或变动期，不争强好胜、快办快结，低调守正方保平安。'],
+  57: ['随风，巽；君子以申命行事。', '核心思想：柔顺渗透、反复落实。硬推不行就换柔性沟通，顺着对方思路一点点推进，定能水滴石穿。'],
+  58: ['丽泽，兑；君子以朋友讲习。', '核心思想：和悦交流、谨防口舌。以真诚喜悦待人极易成事，但切忌油嘴滑舌或盲目听信甜言蜜语。'],
+  59: ['风行水上，涣；君子以享于帝立庙。', '核心思想：冲散郁结、重聚人心。若是病痛麻烦逢涣则散为吉；若是团队人心涣散，须立刻立核心凝聚。'],
+  60: ['泽上有水，节；君子以制数度，议德行。', '核心思想：有度有节、量力而行。定好预算与底线就能长久安稳，但不可抠门苛刻到苦节难堪。'],
+  61: ['泽上有风，中孚；君子以议狱缓死。', '核心思想：至诚感通、言必信行必果。不玩套路，用实打实的诚信打动对方，连最难啃的关系都能化通。'],
+  62: ['山上有雷，小过；君子以行过乎恭，丧过乎哀，用过乎俭。', '核心思想：小事可做、大事宜收。此时宜低调谦恭、省着点花，稳扎稳打做小单，切忌好高骛远。'],
+  63: ['水在火上，既济；君子以思患而预防之。', '核心思想：大功告成、守成防乱。事情虽已圆满，但盛极必衰，必须提前设好防线防止虎头蛇尾。'],
+  64: ['火在水上，未济；君子以慎辨物居方。', '核心思想：尚未功成、充满希望。虽还差临门一脚，但未来可期，理清各方位置稳步推进终能过河。']
+};
+
+  const dx = GUA64_DAXIANG[h.seq] || ['', ''];
   const tEl = document.getElementById('gua64DetailTitle');
   if (tEl) tEl.textContent = `第 ${h.seq} 卦 · ${h.name}`;
   const bEl = document.getElementById('gua64DetailBody');
@@ -545,14 +614,15 @@ function openGua64Detail(key) {
         <div style="font-size:12.5px;color:var(--text-3);margin-bottom:10px;">${h.palaceName}（属${h.palaceWx}）· ${h.genName} ｜ 上${up.name}(${up.nature}·${up.attr}) 下${lo.name}(${lo.nature}·${lo.attr})</div>
 
         <div class="kp-list" style="margin-bottom:12px;">
-          <div class="kp-item"><span class="kp-num">1</span><div class="kp-body"><strong>一眼记象：</strong>${escapeHtml(pData[0])}</div></div>
-          <div class="kp-item"><span class="kp-num ${specTags.length?'hot':''}">2</span><div class="kp-body"><strong>格局要点：</strong>${specTags.length ? `<span class="hl">${escapeHtml(specTags.join('；'))}</span>` : `常规${h.genName}，无六冲/六合/游归特殊牵制，直看用神旺衰动变。`} ${missingLq.length ? `本卦不现 <span class="hl">${missingLq.join('、')}</span>（测此用神需借${h.palaceName}首卦伏神）。` : '五亲俱全。'}</div></div>
-          <div class="kp-item"><span class="kp-num">3</span><div class="kp-body"><strong>原辞直解：</strong>${escapeHtml(h.guaci)}</div></div>
+          <div class="kp-item"><span class="kp-num hot">1</span><div class="kp-body"><strong>《周易·大象》与中心思想：</strong><span style="font-family:'Songti SC',serif;font-weight:700;color:var(--text);">「${escapeHtml(dx[0])}」</span><br/>${escapeHtml(dx[1])}</div></div>
+          <div class="kp-item"><span class="kp-num">2</span><div class="kp-body"><strong>画面记象：</strong>${escapeHtml(pData[0])}</div></div>
+          <div class="kp-item"><span class="kp-num ${specTags.length?'hot':''}">3</span><div class="kp-body"><strong>《增删卜易》格局定调：</strong>${specTags.length ? `<span class="hl">${escapeHtml(specTags.join('；'))}</span>` : `常规${h.genName}，无六冲/六合/游归特殊牵制，直看用神旺衰动变。`} ${missingLq.length ? `本卦不现 <span class="hl">${missingLq.join('、')}</span>（测此用神需借${h.palaceName}首卦伏神）。` : '五亲俱全。'}</div></div>
+          <div class="kp-item"><span class="kp-num">4</span><div class="kp-body"><strong>本经卦辞：</strong>${escapeHtml(h.guaci)}</div></div>
         </div>
 
         <div class="ly-square-frame">
           <div style="padding:8px 10px;background:var(--bg);border-bottom:1px solid var(--border);font-size:12px;font-weight:600;color:var(--text-3);display:flex;justify-content:space-between;">
-            <span>本卦纳甲装盘</span>
+            <span>京房纳甲装盘</span>
             <span>世爻在第 ${h.shi} 爻 · 应爻在第 ${h.ying} 爻</span>
           </div>
           ${rows.map(r => `<div class="ly-row ${r.isShi?'mov-row':''}" style="grid-template-columns:44px minmax(0,1fr) 56px;cursor:default;">
@@ -569,8 +639,8 @@ function openGua64Detail(key) {
       </div>
 
       <div class="flat-section">
-        <div style="font-size:15px;font-weight:700;margin-bottom:4px;">同一卦测不同事 · 实战分断（1–5）</div>
-        <div style="font-size:12px;color:var(--text-3);margin-bottom:10px;">口诀：<strong>用神旺相</strong>取其吉象，<strong>用神休囚受克</strong>防其凶象反面。</div>
+        <div style="font-size:15px;font-weight:700;margin-bottom:4px;">《黄金策》与实战五事分断（1–5）</div>
+        <div style="font-size:12px;color:var(--text-3);margin-bottom:10px;">铁律：<strong>用神旺相</strong>取其吉象，<strong>用神休囚受克</strong>防其凶象反面。</div>
         <div class="kp-list">
           ${scenes.map(([lbl, desc], idx) => desc ? `
             <div class="kp-item">
@@ -579,8 +649,8 @@ function openGua64Detail(key) {
             </div>` : '').join('')}
         </div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px;">
-          <button class="btn-primary" style="padding:11px 8px;font-size:13px;" onclick="searchMyBooksForGua('${h.name}')">查我书里本卦古例</button>
-          <button class="btn-secondary" style="padding:11px 8px;font-size:13px;color:var(--accent);font-weight:600;" onclick="askCanwuGuaXiang('${h.name}')">让参悟细讲取象</button>
+          <button class="btn-primary" style="padding:11px 8px;font-size:13px;" onclick="searchMyBooksForGua('${h.name}')">名家原书对照（本页看）</button>
+          <button class="btn-secondary" style="padding:11px 8px;font-size:13px;color:var(--accent);font-weight:600;" onclick="askCanwuGuaXiang('${h.name}')">细讲六爻演变与取象</button>
         </div>
       </div>
     `;
@@ -589,17 +659,11 @@ function openGua64Detail(key) {
 }
 
 function searchMyBooksForGua(guaName) {
-  closeOverlay('gua64DetailOverlay');
-  switchMainTab('canwu');
-  switchCanwuRoom('六爻');
-  quickAskCanwu(`只查我勾选的书库，找出古籍里关于「${guaName}」的实战古例或断语要点，标明原书出处，用 1、2、3 精简列出要点。`);
+  openFloatCanwuDrawer(`请用 1、2、3 直观重点，结合《周易》《增删卜易》《卜筮正宗》《古筮真诠》（以及我勾选的书库），讲透「${guaName}」的权威原书断语、经典古例和实战最容易踩的坑（不要废话）。`);
 }
 
 function askCanwuGuaXiang(guaName) {
-  closeOverlay('gua64DetailOverlay');
-  switchMainTab('canwu');
-  switchCanwuRoom('六爻');
-  quickAskCanwu(`用最直观的 1、2、3 重点给我讲透「${guaName}」的高阶取象：1. 上下卦画面怎么一眼记住；2. 现代生活里常应什么具体人事物；3. 实战断卦最容易踩的坑。`);
+  openFloatCanwuDrawer(`请用 1、2、3 直观重点讲透「${guaName}」：1. 从初爻到上爻的 6 步局势演变；2. 《焦氏易林》及现代生活里的具体取象画面；3. 实战遇到此卦最核心的破局心法。`);
 }
 
 // ==================== 二、万象合象器 + 四大类象速查 ====================
@@ -711,45 +775,73 @@ function renderXiangCombineView(wrap) {
 }
 
 function askCanwuXiangCombo(comboText) {
-  switchMainTab('canwu');
-  switchCanwuRoom('六爻');
-  quickAskCanwu(`请用 1、2、3 直观重点给我讲讲「${comboText}」在实战六爻中，测求财、事业、感情、健康时分别会对应什么具体画面和细节？`);
+  openFloatCanwuDrawer(`请用 1、2、3 直观重点讲讲「${comboText}」在实战六爻中，测求财、事业、感情、健康时分别对应什么具体画面和细节（不要废话）：`);
 }
 
-// ==================== 三、案头铁律速查卡（1、2、3 重点标红，一眼就能用） ====================
+// ==================== 三、案头铁律速查卡（16 条权威原典 + 白话 1、2、3，含郑同点校体系） ====================
+let cheatSheetCat = '全部';
 const CHEAT_SHEETS = [
   {
-    title: '高手看盘五步顺序（绝不发蒙）',
-    tag: '总纲',
+    cat: '六爻', title: '高手看盘五步顺序（绝不发蒙）', tag: '总纲',
+    src: '《增删卜易·用神元神忌神仇神章》《古筮真诠》',
     items: [
       '<strong>先定用神 + 兼看世爻：</strong>用神管事体成不成，世爻管你接不接得住，缺一不可。',
       '<strong>看月建日辰定旺衰根基：</strong>月建管当月大势，日辰管全天候生克冲合（暗动/日破/救破）。',
-      '<strong>抓动爻与变爻看结局趋势：</strong>静爻不轻易插嘴；重点看动爻是否<span class="hl">化进神、化退神、回头生、回头克</span>。',
+      '<strong>抓动爻与变爻看结局趋势：</strong>神兆机于动，重点看动爻是否<span class="hl">化进神、化退神、回头生、回头克</span>。',
       '<strong>核查旬空、月破、伏神：</strong>分清真假空、真假破，用神不上卦再找伏神与飞神关系。',
       '<strong>六神断细节，五铁律定应期：</strong>六神不定吉凶，只用来还原对方性格和具体画面。'
     ]
   },
   {
-    title: '真假月破速判（3 条铁律）',
-    tag: '必背',
+    cat: '六爻', title: '各事取用神总表（第一步绝不取错）', tag: '基础必背',
+    src: '《卜筮正宗·黄金策总断千金赋》（中华书局点校本）',
     items: [
-      '<strong>什么是月破：</strong>爻的地支被月建相冲（如寅月见申、卯月见酉），当下受伤最重。',
+      '<strong>妻财：</strong>求财利润、工资货款、货物买卖、男测女友/妻子、饮食与可控资源。',
+      '<strong>官鬼：</strong>工作事业、升职考试名次、官方官司、疾病灾祸、女测男友/丈夫、压力烦恼。',
+      '<strong>父母：</strong>合同文书、房产车辆、长辈领导、学校单位、证书成绩、雨雪与庇护。',
+      '<strong>子孙：</strong>医药解忧、客源财源、孩子晚辈、宠物、技艺才华、出行平安（<span class="hl">唯独测功名官司忌子孙动</span>）。',
+      '<strong>兄弟：</strong>朋友同事、竞争对手、破财阻隔、合伙分利（测求财最忌兄弟发动劫财）。'
+    ]
+  },
+  {
+    cat: '六爻', title: '真假月破速判（野鹤铁律）', tag: '必背',
+    src: '《增删卜易·月破章》：「虽现破之爻，过月不破；目下虽破，出月则不破」',
+    items: [
+      '<strong>什么是月破：</strong>爻的地支被月建相冲（如寅月见申、卯月见酉），当下最受伤。',
       '<strong>假破（出月或逢合即有用）：</strong><span class="hl">临日辰、得日辰生扶、自己发动、或卦中动爻生扶</span>，都是假破，过月或逢合之日就能起死回生。',
       '<strong>真破（彻底无用）：</strong>休囚无气、又无日辰和动爻生扶、甚至再被克伤，则为<span class="hl">彻底真破</span>，难成。'
     ]
   },
   {
-    title: '真假旬空速判（3 条铁律）',
-    tag: '必背',
+    cat: '六爻', title: '真假旬空速判（野鹤铁律）', tag: '必背',
+    src: '《增删卜易·旬空章》：「旺不为空，动不为空，有日建动爻生扶者亦不为空」',
     items: [
-      '<strong>不为空（假空，出空必应）：</strong><span class="hl">旺相不空、发动不空、有日辰动爻生扶不空、动而化空不空</span>——只是眼下还没到时间，等出空填实或冲实之日就应验。',
+      '<strong>假空（出空必应）：</strong><span class="hl">旺相不空、发动不空、有日辰动爻生扶不空、动而化空不空</span>——只是眼下还没到时间，等出空填实或冲实之日就应验。',
       '<strong>真空（彻底落空）：</strong><span class="hl">休囚无气 + 静而不动 + 无生扶</span>，或遭月破日克，叫真空，此事多半竹篮打水。',
       '<strong>心法一句：</strong>吉神逢空只是晚点到，凶神逢空反而暂时伤不到你！'
     ]
   },
   {
-    title: '化进神、化退神与回头生克',
-    tag: '动变核心',
+    cat: '六爻', title: '暗动 vs 日破（90% 人会搞混！）', tag: '高频易错',
+    src: '《增删卜易·暗动章》：「静爻旺相，日辰冲之为暗动；静爻休囚，日辰冲之为日破」',
+    items: [
+      '<strong>暗动（极有用）：</strong><span class="hl">旺相的静爻</span>被日辰相冲，叫暗动——等同于明动，而且代表事情**来得快、私下已经在发生**。',
+      '<strong>日破（彻底散）：</strong><span class="hl">休囚无气的静爻</span>被日辰相冲，叫日破——像纸糊的一冲就散，吉不成吉、凶不成凶。',
+      '<strong>实战口诀：</strong>看日冲静爻，第一秒先查它得不得月建生扶（旺相=暗动，休囚=日破）！'
+    ]
+  },
+  {
+    cat: '六爻', title: '生克权优先级（谁能管谁）', tag: '核心铁律',
+    src: '《增删卜易·四时旺相章》《易冒》',
+    items: [
+      '<strong>第一层（天时最高权）：</strong>月建、日辰能生克冲合卦中一切爻，但卦中之爻**绝不能**反克月日。',
+      '<strong>第二层（动变主权）：</strong>变爻只管本位动爻（回头生克、化进退神），<span class="hl">变爻不能跨位去生克其他旁爻</span>。',
+      '<strong>第三层（动静之别）：</strong>动爻与暗动之爻能生克静爻；<span class="hl">静爻不能主动去生克动爻</span>（除非静爻临月日旺极）。'
+    ]
+  },
+  {
+    cat: '六爻', title: '化进神、化退神与回头生克', tag: '动变核心',
+    src: '《增删卜易·进神退神章》',
     items: [
       '<strong>四大化进神（越变越强）：</strong><span class="hl">亥化子、寅化卯、巳化午、申化酉</span>（土爻：丑化辰、辰化未、未化戌、戌化丑），主步步高升、持续推进。',
       '<strong>四大化退神（越变越弱）：</strong><span class="hl">子化亥、卯化寅、午化巳、酉化申</span>（土爻反之），主后劲不足、打退堂鼓。',
@@ -757,8 +849,17 @@ const CHEAT_SHEETS = [
     ]
   },
   {
-    title: '伏神出伏条件（用神不上卦时）',
-    tag: '进阶',
+    cat: '六爻', title: '六冲卦与六合卦实战转机', tag: '格局必背',
+    src: '《增删卜易·六冲章》《六合章》',
+    items: [
+      '<strong>六冲卦（喜散忌聚）：</strong>测合作、感情、求财逢六冲多主<span class="hl">易散、变动快</span>；但测**近病、官司、忧疑、解约**逢六冲反而大吉（一冲就散！）。',
+      '<strong>六合卦（喜聚忌散）：</strong>测婚恋、合作、借钱、长线生意逢六合主<span class="hl">稳固易成</span>；但测**久病、官非、打官司**逢六合反而缠绵难脱。',
+      '<strong>卦变转机：</strong><span class="hl">冲变合</span>主先难后成、散而复聚；<span class="hl">合变冲</span>主先好后散、虎头蛇尾！'
+    ]
+  },
+  {
+    cat: '六爻', title: '伏神出伏与飞神关系', tag: '进阶',
+    src: '《增删卜易·飞伏神章》《卜筮正宗》',
     items: [
       '<strong>先看伏神旺衰：</strong>伏神得月建、日辰生扶为有气，才有出头之日；休囚受克则难出。',
       '<strong>飞神压不压得住：</strong>飞神生伏神（好出）、飞神克伏神（被压死，必须等冲克飞神之日才出）。',
@@ -766,29 +867,87 @@ const CHEAT_SHEETS = [
     ]
   },
   {
-    title: '六爻应期五铁律（定哪月哪日应事）',
-    tag: '定应期',
+    cat: '六爻', title: '四墓库与随鬼入墓', tag: '进阶',
+    src: '《增删卜易·随鬼入墓章》',
+    items: [
+      '<strong>四墓口诀：</strong><span class="hl">水土墓在辰、木墓在未、火墓在戌、金墓在丑</span>（入墓=被困住、藏起来、发挥不出）。',
+      '<strong>假墓 vs 真墓：</strong>旺相入墓只是暂时受困，逢<span class="hl">冲开墓库</span>之日立刻大发；休囚受克入墓则是真困难出。',
+      '<strong>随鬼入墓：</strong>测病、测险事时，世爻或用神带着官鬼一起入墓（尤忌日墓/动墓/化墓），须高度警惕。'
+    ]
+  },
+  {
+    cat: '六爻', title: '反吟、伏吟与三合局', tag: '进阶',
+    src: '《增删卜易·反伏吟章》《三合章》',
+    items: [
+      '<strong>反吟（主变六冲）：</strong>内外卦全冲，主事情<span class="hl">反复折腾、去而复返、半途生变</span>。',
+      '<strong>伏吟（主变相同）：</strong>呻吟停滞之象，主<span class="hl">内心纠结、推进极慢、放不下</span>，须等冲开之日才动。',
+      '<strong>三合局（申子辰水、亥卯未木、寅午戌火、巳酉丑金）：</strong>需卦中三爻齐动，或两动一静/动爻加月日凑齐，一旦成局<span class="hl">力量极大，专生用神大吉、专克用神大凶</span>。'
+    ]
+  },
+  {
+    cat: '六爻', title: '世应六大实战格局', tag: '实战心法',
+    src: '《卜筮正宗·十八问答》《古筮真诠》',
+    items: [
+      '<strong>世克应 / 应生世：</strong>我占主动权、对方配合迁就我，谈合作求财极为有利。',
+      '<strong>应克世 / 世生应：</strong>对方占上风或我去迁就倒贴，感情/谈判里容易被动费心。',
+      '<strong>世应相合 / 相冲：</strong>相合主彼此投缘易签约；<span class="hl">世应相冲</span>主立场对立、意见谈不拢。'
+    ]
+  },
+  {
+    cat: '六爻', title: '六爻应期五铁律（定哪月哪日应事）', tag: '定应期',
+    src: '《增删卜易·应期总论》',
     items: [
       '<strong>动爻应期：</strong>动而未合，逢<span class="hl">值临或相合</span>之月日应；动而被合住，逢<span class="hl">相冲</span>之月日冲开应。',
       '<strong>静爻应期：</strong>全卦安静或用神安静，逢<span class="hl">值临或相冲</span>之月日冲动应事。',
-      '<strong>旬空应期：</strong>用神/动爻逢空，逢<span class="hl">出空填实或冲空</span>之月日应事。',
-      '<strong>月破应期：</strong>逢<span class="hl">出月实破、或相合补破</span>之月日应事。',
-      '<strong>入墓应期：</strong>用神或动爻入墓（被困住），逢<span class="hl">冲开墓库</span>之月日应事。'
+      '<strong>旬空 / 月破 / 入墓：</strong>空逢<span class="hl">填实冲空</span>、破逢<span class="hl">出月实破合破</span>、墓逢<span class="hl">冲开墓库</span>之月日应事。'
+    ]
+  },
+  {
+    cat: '八字', title: '八字看盘总纲（月令格局与调候）', tag: '子平精粹',
+    src: '郑同点校《子平精粹》之《子平真诠》《穷通宝鉴》',
+    items: [
+      '<strong>先看月令定格局（《子平真诠》）：</strong>月令为提纲，先看月支藏干透出何神定格局，顺用（财官印食）宜护卫，逆用（杀伤劫刃）宜制化。',
+      '<strong>寒暖燥湿为急（《穷通宝鉴》）：</strong>冬生（亥子丑）首重<span class="hl">丙丁火暖局</span>，夏生（巳午未）首重<span class="hl">壬癸水润根</span>，绝不机械数五行缺啥补啥。',
+      '<strong>原局为车、大运为路、流年为开关：</strong>原局有的象，走到大运流年合出、冲开财官/夫妻宫时即触发应事。'
+    ]
+  },
+  {
+    cat: '八字', title: '八字凶格化解四大法门', tag: '子平精粹',
+    src: '郑同点校《子平精粹》之《渊海子平》《神峰通考》《滴天髓阐微》',
+    items: [
+      '<strong>七杀攻身：</strong>最喜<span class="hl">食神制杀</span>（靠专业能力降服压力）或<span class="hl">印星化杀</span>（贵人/学历平台兜底）。',
+      '<strong>伤官见官：</strong>容易招是非口舌，最喜<span class="hl">正印配伤官</span>（修养克制锋芒）或财星通关。',
+      '<strong>比劫夺财：</strong>防合伙破财，最喜<span class="hl">食伤泄比生财</span>（靠手艺流量赚钱）或官杀护财。'
+    ]
+  },
+  {
+    cat: '择吉与综合', title: '《协纪辨方书》择吉三大底线', tag: '择吉权威',
+    src: '《钦定协纪辨方书》（郑同整理术数典籍体系）',
+    items: [
+      '<strong>第一看建除十二神：</strong><span class="hl">成、开、定、满</span>四日最利开业签约嫁娶；<span class="hl">除日</span>最利求医解约；<span class="hl">破日</span>（月破）大事避之。',
+      '<strong>第二绝不冲本命：</strong>无论黄历写得多好，只要日支与自己本命日支/生肖相冲，当日大事一律换日。',
+      '<strong>第三忌岁破与月破：</strong>日支冲太岁（年支）叫岁破、冲月建（月支）叫月破，乃择吉头号大忌。'
     ]
   }
 ];
 
 function renderRulesCheatSheetView(wrap) {
+  const cats = ['全部', '六爻', '八字', '择吉与综合'];
+  const list = CHEAT_SHEETS.filter(sh => cheatSheetCat === '全部' || sh.cat === cheatSheetCat);
   wrap.innerHTML = `
-    <div style="font-size:12.5px;color:var(--text-3);padding:4px 2px 10px;">
-      排盘卡壳随时翻一眼，全部按《增删卜易》实战硬规矩浓缩为 1、2、3 重点：
+    <div style="display:flex;gap:6px;padding:4px 0 8px;overflow-x:auto;">
+      ${cats.map(c => `<button class="chip ${cheatSheetCat===c?'accent':''}" onclick="cheatSheetCat='${c}';renderStudyView()">${c}</button>`).join('')}
     </div>
-    ${CHEAT_SHEETS.map(sh => `
+    <div style="font-size:12px;color:var(--text-3);padding:0 2px 8px;">
+      共 ${list.length} 条权威原典实战铁律（融汇《增删卜易》《卜筮正宗》《易冒》《古筮真诠》、郑同点校《子平精粹》与《协纪辨方书》）：
+    </div>
+    ${list.map(sh => `
       <div class="flat-section" style="padding-top:10px;">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:9px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px;">
           <strong style="font-family:'Songti SC',serif;font-size:16px;">${sh.title}</strong>
           <span class="pill-mini xs accent">${sh.tag}</span>
         </div>
+        <div style="font-size:11.5px;color:var(--text-3);margin-bottom:8px;">出处：${escapeHtml(sh.src || '')}</div>
         <div class="kp-list">
           ${sh.items.map((txt, idx) => `<div class="kp-item"><span class="kp-num">${idx + 1}</span><div class="kp-body">${txt}</div></div>`).join('')}
         </div>
