@@ -455,6 +455,21 @@ ${digest}
 }
 
 function followUpFromResult() { const r = state.currentResult; if (!r) return; closeOverlay('resultOverlay'); switchMainTab('canwu'); switchCanwuRoom(r.category); document.getElementById('chatInput').value = `承接刚排的「${r.title}」，我想继续追问：`; }
+function askCanwuFromResult() {
+  const r = state.currentResult;
+  if (!r) return;
+  const digest = buildChartDigestForAI(r);
+  const notePart = (r.note || '').trim() ? `\n我的初步思路/备注：${r.note.trim()}` : '';
+  closeOverlay('resultOverlay');
+  switchMainTab('canwu');
+  switchCanwuRoom(r.category);
+  const inp = document.getElementById('chatInput');
+  if (inp) {
+    inp.value = `请帮我用 1、2、3 重点直断这个盘（说人话、抓重点、讲原书依据）：\n\n${digest}${notePart}`;
+    autoResizeInput(inp);
+    sendCanwuMessage();
+  }
+}
 function askSelectedBooksAboutChart() {
   const r = state.currentResult;
   if (!r) return;
@@ -562,21 +577,25 @@ function renderCanwuSourcePickerList() {
   const cntEl = document.getElementById('sourcePickerCount');
   if (cntEl) cntEl.textContent = `已选 ${ids.size} / ${state.books.length} 本`;
   const books = state.books.filter(b => !kw || (b.title || '').toLowerCase().includes(kw) || (b.category || '').toLowerCase().includes(kw));
+  const uploadBar = `<div style="margin-bottom:10px;"><button class="btn-primary" style="width:100%;padding:10px 12px;font-size:13.5px;" onclick="closeSheet('sheet-canwu-sources');openSheet('sheet-import')">+ 上传新书到我的 AI 书库（TXT / EPUB / PDF）</button></div>`;
   if (!books.length) {
-    listEl.innerHTML = `<div class="empty-box" style="padding:20px 8px;"><p>${state.books.length ? '未找到匹配的书名' : '书房暂无书籍，请先去「书房 → + 导入书籍」上传你的书。'}</p></div>`;
+    listEl.innerHTML = uploadBar + `<div class="empty-box" style="padding:18px 8px;"><p>${state.books.length ? '未找到匹配的书名' : '还没有上传书籍，点上方按钮即可上传你的书，传完直接勾选就能让参悟按你的书回答。'}</p></div>`;
     return;
   }
-  listEl.innerHTML = books.map(b => {
+  listEl.innerHTML = uploadBar + books.map(b => {
     const picked = ids.has(b.id);
     const txtChCnt = state.chapters.filter(c => c.bookId === b.id && c.content && c.content.trim().length > 18).length;
     const tagTxt = txtChCnt > 0 ? `可检索 ${txtChCnt} 章` : (b.hasPdf ? '纯扫描图PDF（需先识字）' : '暂无文字');
-    return `<label class="source-pick-row ${picked ? 'picked' : ''}">
-      <input type="checkbox" ${picked ? 'checked' : ''} onchange="toggleCanwuSourceBook('${b.id}', this.checked)" />
-      <div style="flex:1;min-width:0;">
-        <div style="font-size:14.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">《${escapeHtml(b.title)}》</div>
-        <div style="font-size:11.5px;color:var(--text-3);margin-top:2px;">${escapeHtml(b.category || '其他')} · ${tagTxt}</div>
-      </div>
-    </label>`;
+    return `<div class="source-pick-row ${picked ? 'picked' : ''}" style="justify-content:space-between;">
+      <label style="display:flex;align-items:center;gap:10px;flex:1;min-width:0;cursor:pointer;">
+        <input type="checkbox" ${picked ? 'checked' : ''} onchange="toggleCanwuSourceBook('${b.id}', this.checked)" />
+        <div style="flex:1;min-width:0;">
+          <div style="font-size:14.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">《${escapeHtml(b.title)}》</div>
+          <div style="font-size:11.5px;color:var(--text-3);margin-top:2px;">${escapeHtml(b.category || '其他')} · ${tagTxt}</div>
+        </div>
+      </label>
+      <button class="pill-mini xs" style="flex-shrink:0;" onclick="closeSheet('sheet-canwu-sources');openBookEditSheet('${b.id}')">管理</button>
+    </div>`;
   }).join('');
 }
 
@@ -1147,9 +1166,8 @@ function isArchiveNeedFollowup(a) {
   return (now - (a.createdAt || now)) >= 7 * 86400000;
 }
 function updateFollowupBadge() {
-  const cnt = state.archives.filter(isArchiveNeedFollowup).length;
   const el = document.getElementById('archFollowBadge');
-  if (el) { el.style.display = cnt ? 'inline' : 'none'; el.textContent = cnt ? `·${cnt}` : ''; }
+  if (el) { el.style.display = 'none'; el.textContent = ''; }
 }
 function getArchiveSearchBlob(a) {
   let blob = `${a.title || ''} ${a.question || ''} ${a.personName || ''} ${a.note || ''} ${a.outcome || ''} ${a.group || ''}`;
@@ -1167,57 +1185,31 @@ function getArchiveSearchBlob(a) {
 
 function openArchivesOverlay() { state.archCategory = state.category; state.archSearch = ''; const inp = document.getElementById('archSearchInput'); if (inp) inp.value = ''; renderArchivesView(); openOverlay('archivesOverlay'); }
 function renderArchivesView() {
-  const pendingFollow = state.archives.filter(isArchiveNeedFollowup).length;
-  document.getElementById('archHeaderSub').textContent = state.archCategory + '档案库' + (pendingFollow ? ` (待回访${pendingFollow})` : '');
+  if (state.archGroup === '待回访') state.archGroup = '全部';
+  document.getElementById('archHeaderSub').textContent = state.archCategory + '档案库';
   document.getElementById('baziCompareBtn').style.display = state.archCategory === '八字' ? 'inline-flex' : 'none';
   document.getElementById('archCatStrip').innerHTML = getVisibleCategories().map(c => `<button class="cat-pill ${c === state.archCategory ? 'active' : ''}" onclick="state.archCategory='${c}';state.archGroup='全部';renderArchivesView()">${c}</button>`).join('');
-  document.getElementById('archGroupStrip').innerHTML = ['全部', '待回访', '默认', ...(state.settings.groups || [])].map(g => `<button class="chip ${g === state.archGroup ? 'accent' : ''}" onclick="state.archGroup='${escapeHtml(g)}';renderArchivesView()">${escapeHtml(g)}</button>`).join('');
+  document.getElementById('archGroupStrip').innerHTML = ['全部', '默认', ...(state.settings.groups || [])].map(g => `<button class="chip ${g === state.archGroup ? 'accent' : ''}" onclick="state.archGroup='${escapeHtml(g)}';renderArchivesView()">${escapeHtml(g)}</button>`).join('');
   const kw = (state.archSearch || '').trim().toLowerCase();
   const catList = state.archives.filter(a => a.category === state.archCategory).sort((a, b) => (b.updatedAt || b.createdAt) - (a.updatedAt || a.createdAt));
   const filtered = catList.filter(a => {
-    if (state.archGroup === '待回访' && !isArchiveNeedFollowup(a)) return false;
-    else if (state.archGroup !== '全部' && state.archGroup !== '待回访' && (a.group || '默认') !== state.archGroup) return false;
+    if (state.archGroup !== '全部' && (a.group || '默认') !== state.archGroup) return false;
     if (kw && !getArchiveSearchBlob(a).includes(kw)) return false;
     return true;
   });
-  const verified = catList.filter(a => a.verdict === 'hit' || a.verdict === 'miss');
-  const hitCnt = verified.filter(a => a.verdict === 'hit').length;
-  const hitPct = verified.length ? Math.round(hitCnt / verified.length * 100) : 0;
-  const dirMap = {};
-  verified.forEach(a => {
-    const k = a.dir || a.group || '其他';
-    if (!dirMap[k]) dirMap[k] = [0, 0];
-    dirMap[k][1]++;
-    if (a.verdict === 'hit') dirMap[k][0]++;
-  });
-  const dirChips = Object.entries(dirMap).slice(0, 4).map(([k, [h, t]]) => `<span class="pill-mini xs">${escapeHtml(k)} ${h}/${t}</span>`).join('');
-  const statsBannerHtml = catList.length ? `
-    <div class="card" style="padding:11px 14px;margin-bottom:10px;background:var(--bg);">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-        <span style="font-size:12.5px;font-weight:700;color:var(--text);">【${escapeHtml(state.archCategory)}】共 ${catList.length} 份 · ${verified.length ? `已核验 ${verified.length}（准度 ${hitPct}%）` : '暂无已核验卷宗'}</span>
-        ${state.archCategory === '六爻' ? `<button class="pill-mini xs seal" onclick="closeOverlay('archivesOverlay');switchMainTab('study');importArchiveToBlindDrill()">旧卦回炉练 ▸</button>` : ''}
-      </div>
-      ${dirChips ? `<div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:6px;">${dirChips}</div>` : ''}
-    </div>
-  ` : '';
 
-  document.getElementById('archivesScrollArea').innerHTML = statsBannerHtml + (!filtered.length
+  document.getElementById('archivesScrollArea').innerHTML = !filtered.length
     ? `<div class="empty-box"><p>「${state.archCategory} · ${state.archGroup}」未找到匹配档案</p></div>`
-    : filtered.map(a => {
-      const needFb = isArchiveNeedFollowup(a);
-      return `<div class="card" style="cursor:pointer;" onclick="openSavedArchive('${a.id}')">
+    : filtered.map(a => `
+      <div class="card" style="cursor:pointer;" onclick="openSavedArchive('${a.id}')">
         <div class="card-head" style="margin-bottom:6px;">
           <div class="card-title priv-blur">${escapeHtml(a.title)}</div>
-          <span class="pill-mini xs ${needFb?'seal':(a.verdict==='hit'?'accent':'')}">${needFb?'待回访':(a.verdict==='hit'?'已应验':(a.verdict==='miss'?'有偏差':'待验证'))}</span>
+          <span class="pill-mini xs">${escapeHtml(a.group || '默认')}</span>
         </div>
-        <div style="font-size:12.5px;color:var(--text-3);display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px;">
-          <span>${escapeHtml(a.castTimeStr || '')} · ${escapeHtml(a.group || '默认')}</span>
-          <span>${a.remindDate ? `提醒 ${escapeHtml(a.remindDate)}` : (a.reports?.length ? a.reports.length + '份剖析' : '')}</span>
-        </div>
-        ${a.outcome ? `<div class="priv-blur" style="font-size:13.5px;color:var(--accent);margin-top:6px;">应验：${escapeHtml(a.outcome)}</div>` : ''}
+        <div style="font-size:12.5px;color:var(--text-3);">${escapeHtml(a.castTimeStr || '')}</div>
+        ${a.note ? `<div class="priv-blur" style="font-size:13px;color:var(--text-2);margin-top:6px;line-height:1.55;">备注：${escapeHtml(a.note.slice(0, 80))}${a.note.length > 80 ? '…' : ''}</div>` : ''}
         <div style="display:flex;justify-content:flex-end;margin-top:8px;"><button style="font-size:12.5px;color:var(--text-3);" onclick="event.stopPropagation();deleteArchive('${a.id}')">删除</button></div>
-      </div>`;
-    }).join(''));
+      </div>`).join('');
 }
 function openSavedArchive(id) { const a = state.archives.find(x => x.id === id); if (!a) return; if (a.category === '六爻') openLiuyaoResult(a, true); else openGenericResult(a, true); }
 async function deleteArchive(id) { if (!confirm('删除这份档案？')) return; await dbDel('archives', id); state.archives = state.archives.filter(a => a.id !== id); await markDirty(); updateFollowupBadge(); renderArchivesView(); }
@@ -2087,7 +2079,7 @@ async function initApp() {
       swRefreshed = true;
       location.reload();
     });
-    navigator.serviceWorker.register('./sw.js?v=22', { updateViaCache: 'none' })
+    navigator.serviceWorker.register('./sw.js?v=23', { updateViaCache: 'none' })
       .then(reg => { if (reg && typeof reg.update === 'function') reg.update().catch(() => {}); })
       .catch(() => {});
   }
@@ -2103,7 +2095,7 @@ async function initApp() {
 }
 
 async function forceRefreshAppVersion() {
-  showToast('正在清理旧缓存并拉取最新版 v22...');
+  showToast('正在清理旧缓存并拉取最新版 v23...');
   try {
     if ('caches' in window) {
       const keys = await caches.keys();
@@ -2115,7 +2107,7 @@ async function forceRefreshAppVersion() {
     }
   } catch (e) {}
   const base = location.origin + location.pathname;
-  location.replace(`${base}?v=22&t=${Date.now()}`);
+  location.replace(`${base}?v=23&t=${Date.now()}`);
 }
 
 function askOnlyThisBook(bookId) {
@@ -2140,7 +2132,7 @@ function bindMainSwipeNavigation() {
   const shell = document.getElementById('appShell');
   if (!shell || shell._mainSwipeBound) return;
   shell._mainSwipeBound = true;
-  const tabOrder = ['divine', 'canwu', 'study', 'library'];
+  const tabOrder = ['divine', 'study', 'canwu'];
   let sx = 0, sy = 0, ignore = false;
   shell.addEventListener('touchstart', e => {
     const t = e.target;
@@ -2159,8 +2151,10 @@ function bindMainSwipeNavigation() {
     const dy = e.changedTouches[0].clientY - sy;
     if (Math.abs(dx) < 76 || Math.abs(dx) < Math.abs(dy) * 1.7) return;
     if (state.mainTab === 'study') {
-      if (dx < 0 && state.studySub === 'practice') { switchStudySub('gua64'); return; }
-      if (dx > 0 && state.studySub === 'gua64') { switchStudySub('practice'); return; }
+      const subOrder = ['gua64', 'xiang', 'rules'];
+      const sIdx = subOrder.indexOf(state.studySub);
+      if (dx < 0 && sIdx >= 0 && sIdx < subOrder.length - 1) { switchStudySub(subOrder[sIdx + 1]); return; }
+      if (dx > 0 && sIdx > 0) { switchStudySub(subOrder[sIdx - 1]); return; }
     }
     const idx = tabOrder.indexOf(state.mainTab);
     if (idx < 0) return;

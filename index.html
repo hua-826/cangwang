@@ -91,87 +91,106 @@ button:active { transform: scale(0.96); }
   position: relative; width: 100%; max-width: 560px; height: 100%; margin: 0 auto;
   display: flex; flex-direction: column; background: var(--bg); overflow: hidden;
 }
-/* 全站宋画水墨山水立轴底卷（顶部远山孤松 + 中部宣纸留白 + 底部烟江孤舟） */
+/* 全站高级无图案宣纸/寒玉/松烟微光肌理（彻底告别杂乱底图，黑暗模式纯净护眼） */
 .app-shell::before {
   content: ""; position: absolute; inset: 0;
-  background: url('./assets/ink-bg-scroll.jpg') center top / cover no-repeat;
-  opacity: 0.88; pointer-events: none; z-index: 0;
-  transition: filter 0.35s var(--ease), opacity 0.35s var(--ease);
+  background:
+    radial-gradient(120% 55% at 50% 0%, rgba(214, 206, 190, 0.28) 0%, rgba(244, 242, 236, 0) 62%),
+    radial-gradient(90% 45% at 50% 100%, rgba(196, 188, 174, 0.16) 0%, rgba(244, 242, 236, 0) 70%);
+  pointer-events: none; z-index: 0;
+  transition: background 0.35s var(--ease);
 }
-[data-theme="jade"] .app-shell::before { filter: hue-rotate(8deg) saturate(1.12); opacity: 0.82; }
-[data-theme="night"] .app-shell::before { filter: invert(0.92) hue-rotate(180deg) brightness(0.68) contrast(1.06); opacity: 0.54; }
+[data-theme="jade"] .app-shell::before {
+  background:
+    radial-gradient(120% 55% at 50% 0%, rgba(168, 198, 186, 0.26) 0%, rgba(235, 240, 236, 0) 62%),
+    radial-gradient(90% 45% at 50% 100%, rgba(140, 174, 162, 0.14) 0%, rgba(235, 240, 236, 0) 70%);
+}
+[data-theme="night"] .app-shell::before {
+  background:
+    radial-gradient(110% 48% at 50% 0%, rgba(56, 68, 66, 0.22) 0%, rgba(18, 20, 20, 0) 62%),
+    radial-gradient(85% 40% at 50% 100%, rgba(36, 44, 43, 0.16) 0%, rgba(18, 20, 20, 0) 70%);
+}
 .views-wrap { position: relative; z-index: 2; }
 .top-header {
   position: relative; z-index: 20; flex-shrink: 0;
-  padding: calc(var(--safe-top) + 10px) 18px 8px;
-  background: rgba(244, 242, 236, 0.56);
-  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  padding: calc(var(--safe-top) + 10px) 14px 8px;
+  background: rgba(244, 242, 236, 0.86);
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
 }
-[data-theme="jade"] .top-header { background: rgba(235, 240, 236, 0.58); }
-[data-theme="night"] .top-header { background: rgba(18, 20, 20, 0.62); }
+[data-theme="jade"] .top-header { background: rgba(235, 240, 236, 0.86); }
+[data-theme="night"] .top-header { background: rgba(18, 20, 20, 0.88); }
 .card {
-  background: rgba(252, 251, 248, 0.84);
-  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  background: var(--surface);
+  border-radius: 16px; border: 1px solid var(--border);
+  padding: 14px 14px; box-shadow: none; margin-bottom: 10px;
 }
-[data-theme="jade"] .card { background: rgba(247, 250, 248, 0.84); }
-[data-theme="night"] .card { background: rgba(26, 29, 28, 0.84); }
+.flat-section {
+  padding: 12px 2px; border-bottom: 1px solid var(--border);
+}
+.flat-section:last-child { border-bottom: none; }
 .gua64-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
 .gua64-card {
-  padding: 11px 11px; border-radius: 15px;
-  background: rgba(252, 251, 248, 0.86); border: 1px solid var(--border);
-  box-shadow: var(--shadow-sm); cursor: pointer;
-  transition: transform 0.14s var(--ease), border-color 0.18s;
+  padding: 12px 12px; border-radius: 14px;
+  background: var(--surface); border: 1px solid var(--border);
+  cursor: pointer; transition: transform 0.14s var(--ease), border-color 0.18s;
 }
-[data-theme="jade"] .gua64-card { background: rgba(247, 250, 248, 0.86); }
-[data-theme="night"] .gua64-card { background: rgba(26, 29, 28, 0.86); }
 .gua64-card:active { transform: scale(0.98); border-color: var(--accent); }
-/* 宋画留白水墨卷首画卷 + 3D 观象仪容器 */
-.ink-scroll-hero {
-  position: relative;
-  border-radius: 20px;
-  overflow: hidden;
-  border: 1px solid var(--border);
-  background: var(--surface);
-  margin-bottom: 14px;
-  padding: 16px 18px 15px;
-  min-height: 98px;
-  display: flex; flex-direction: column; justify-content: space-between;
-  box-shadow: var(--shadow-sm);
+/* 1、2、3 直观重点列表与摇卦逐爻生长台、万象合象器 */
+.kp-list { display: flex; flex-direction: column; gap: 10px; }
+.kp-item {
+  display: flex; align-items: flex-start; gap: 10px;
+  padding: 11px 12px; border-radius: 13px;
+  background: var(--surface); border: 1px solid var(--border);
+  font-size: 14px; line-height: 1.68; color: var(--text-2);
 }
-.ink-scroll-hero-bg {
-  position: absolute; inset: 0;
-  background: url('./assets/ink-banner-light.jpg') right center / cover no-repeat;
-  opacity: 0.92; pointer-events: none; z-index: 0;
-  transition: filter 0.35s var(--ease), opacity 0.35s var(--ease);
+.kp-num {
+  width: 22px; height: 22px; border-radius: 7px; flex-shrink: 0; margin-top: 1px;
+  background: var(--accent-soft); color: var(--accent);
+  font-size: 12.5px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center;
 }
-[data-theme="jade"] .ink-scroll-hero-bg { filter: hue-rotate(8deg) saturate(1.12); opacity: 0.86; }
-[data-theme="night"] .ink-scroll-hero-bg { filter: invert(0.91) hue-rotate(180deg) brightness(0.76) contrast(1.06); opacity: 0.78; }
-.ink-scroll-hero-content { position: relative; z-index: 1; max-width: 68%; }
-.ink-scroll-seal {
-  display: inline-flex; align-items: center; justify-content: center;
-  padding: 2px 6px; border: 1px solid var(--seal); border-radius: 4px;
-  color: var(--seal); font-family: "Songti SC", serif; font-size: 10.5px; font-weight: 700;
-  letter-spacing: 0.14em; margin-bottom: 6px; background: rgba(184, 59, 42, 0.05);
+.kp-num.hot { background: var(--seal-soft); color: var(--seal); }
+.kp-body { flex: 1; min-width: 0; }
+.kp-body strong { color: var(--text); font-weight: 700; }
+.kp-body .hl { color: var(--seal); font-weight: 700; }
+.shake-stack-board {
+  display: flex; flex-direction: column; gap: 10px;
+  padding: 16px 14px; margin: 12px 0;
+  border-radius: 16px; background: var(--surface); border: 1px solid var(--border);
+  min-height: 220px; justify-content: center;
 }
-.ink-coin-stage-card {
-  position: relative; width: 100%; border-radius: 18px; overflow: hidden;
-  border: 1px solid var(--border); background: var(--surface);
-  cursor: pointer; touch-action: manipulation;
-  box-shadow: inset 0 0 24px rgba(24,26,24,0.03), var(--shadow-sm);
+.shake-stack-row {
+  display: flex; align-items: center; gap: 10px;
+  height: 26px; animation: yaoReveal 0.25s var(--ease) both;
 }
-#lyCoin3DCanvas { display: block; width: 100%; height: 198px; }
-.ink3d-stage-wrap {
-  flex: 1; position: relative; overflow: hidden; min-height: 0;
+.shake-stack-pos { width: 32px; font-size: 12px; color: var(--text-3); text-align: right; flex-shrink: 0; }
+.shake-stack-slot {
+  flex: 1; height: 14px; display: flex; align-items: center;
 }
-#ink3dCanvas {
-  display: block; width: 100%; height: 100%; touch-action: none; cursor: grab;
+.shake-stack-slot.empty {
+  border-bottom: 1.5px dashed var(--border); height: 2px; opacity: 0.65;
 }
-#ink3dCanvas:active { cursor: grabbing; }
-.ink3d-footer {
-  padding: 10px 14px calc(var(--safe-bottom) + 12px);
-  background: var(--surface); border-top: 1px solid var(--border);
-  flex-shrink: 0;
+.shake-yao-bar {
+  width: 100%; height: 12px; display: flex; justify-content: space-between; align-items: center;
 }
+.shake-yao-bar.yang { background: var(--text); border-radius: 3px; }
+.shake-yao-bar.yin::before, .shake-yao-bar.yin::after {
+  content: ""; width: 43%; height: 100%; background: var(--text); border-radius: 3px;
+}
+.shake-yao-bar.mov.yang, .shake-yao-bar.mov.yin::before, .shake-yao-bar.mov.yin::after { background: var(--seal); }
+.shake-stack-tag { width: 58px; font-size: 12.5px; font-weight: 600; text-align: right; flex-shrink: 0; color: var(--text-2); }
+.shake-stack-tag.mov { color: var(--seal); font-weight: 700; }
+.xiang-chip-wrap { display: flex; flex-wrap: wrap; gap: 7px; }
+.xiang-chip {
+  padding: 6px 11px; border-radius: 10px; font-size: 13px; font-weight: 500;
+  background: var(--surface); border: 1px solid var(--border); color: var(--text-2);
+}
+.xiang-chip.active { background: var(--primary); color: var(--primary-fg); border-color: transparent; font-weight: 600; }
+.xiang-result-box {
+  padding: 13px 14px; border-radius: 14px; background: var(--surface);
+  border: 1.5px solid var(--accent); margin-top: 10px; font-size: 14px; line-height: 1.72;
+}
+.seg-wrap.seg-3 { grid-template-columns: repeat(3, 1fr); }
+.seg-wrap.seg-3 .seg-slider { width: calc((100% - 7px) / 3); }
 .ink3d-foot-note {
   font-size: 12px; color: var(--text-2); line-height: 1.55; margin-top: 8px;
 }
@@ -242,7 +261,7 @@ button:active { transform: scale(0.96); }
 .views-wrap { position: relative; flex: 1; overflow: hidden; z-index: 2; }
 .view-page { position: absolute; inset: 0; display: none; flex-direction: column; }
 .view-page.active { display: flex; }
-.scroll-area { flex: 1; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; padding: 6px 18px calc(var(--dock-space) + var(--safe-bottom) + 22px); }
+.scroll-area { flex: 1; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; padding: 6px 12px calc(var(--dock-space) + var(--safe-bottom) + 22px); }
 .scroll-area::-webkit-scrollbar { display: none; }
 
 /* 核心四门 + 更多向右顺滑展开六壬/紫微/风水 */
@@ -341,47 +360,48 @@ button:active { transform: scale(0.96); }
 
 .ly-gz-grid {
   display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px;
-  margin: 10px 0 12px; text-align: center;
+  margin: 8px 0 12px; text-align: center;
 }
 .ly-gz-cell {
-  padding: 7px 2px; border-radius: 10px;
-  background: var(--bg); border: 1px solid var(--border);
+  padding: 8px 2px; border-radius: 10px;
+  background: var(--surface); border: 1px solid var(--border);
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
 }
-.ly-gz-cell.key {
+.ly-gz-cell.hi {
   background: var(--surface); border-color: var(--accent);
 }
-.ly-gz-cell.kong {
+.ly-gz-cell.xk {
   background: var(--accent-soft); border-color: var(--accent);
 }
-.ly-gz-lbl { font-size: 10.5px; color: var(--text-3); margin-bottom: 2px; }
-.ly-gz-val { font-family: "Songti SC", serif; font-size: 15.5px; font-weight: 700; color: var(--text); letter-spacing: 0.04em; }
-.ly-gz-cell.key .ly-gz-val { color: var(--accent); font-size: 16.5px; }
-.ly-gz-cell.kong .ly-gz-val { color: var(--accent); }
+.ly-gz-lbl { font-size: 10.5px; color: var(--text-3); }
+.ly-gz-val { font-family: "Songti SC", serif; font-size: 16px; font-weight: 700; color: var(--text); letter-spacing: 0.04em; }
+.ly-gz-cell.hi .ly-gz-val { color: var(--accent); font-size: 17px; }
+.ly-gz-cell.xk .ly-gz-val { color: var(--accent); }
 .ly-square-frame {
   border: 1px solid var(--border);
   border-radius: 14px;
   overflow: hidden;
   background: var(--surface);
-  margin: 4px 0 10px;
+  margin: 0 0 12px;
 }
 .ly-grid-head {
   display: grid;
-  grid-template-columns: 30px 38px minmax(0, 1.48fr) 18px minmax(0, 0.92fr);
+  grid-template-columns: 30px 38px minmax(0, 1.52fr) 18px minmax(0, 0.92fr);
   align-items: center; gap: 4px;
-  padding: 7px 8px;
+  padding: 8px 8px;
   background: var(--bg);
   border-bottom: 1px solid var(--border);
   font-size: 11px; font-weight: 600; color: var(--text-3);
 }
 .ly-row {
-  display: grid; grid-template-columns: 30px 38px minmax(0, 1.48fr) 18px minmax(0, 0.92fr);
-  align-items: center; gap: 4px; padding: 10.5px 8px; border-bottom: 1px solid var(--border);
-  font-size: 13.5px; cursor: pointer; animation: yaoReveal 0.3s var(--ease) both;
+  display: grid; grid-template-columns: 30px 38px minmax(0, 1.52fr) 18px minmax(0, 0.92fr);
+  align-items: center; gap: 4px; padding: 12.5px 8px; border-bottom: 1px solid var(--border);
+  font-size: 14.5px; cursor: pointer; animation: yaoReveal 0.3s var(--ease) both;
 }
-.ly-row.mov-row { background: rgba(184, 59, 42, 0.055); }
+.ly-row.mov-row { background: rgba(184, 59, 42, 0.06); }
 .ly-row.mov-row .ly-yao-txt { color: var(--seal); font-weight: 700; }
 .ly-yao-txt { color: var(--text); font-weight: 600; letter-spacing: 0.02em; }
-.ly-bian-txt { color: var(--seal); font-weight: 600; font-size: 13px; }
+.ly-bian-txt { color: var(--seal); font-weight: 600; font-size: 13.5px; }
 @keyframes yaoReveal { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
 .ly-row:last-child { border-bottom: none; }
 .ly-row.yongshen { background: var(--accent-soft); border-radius: 10px; }
@@ -392,8 +412,8 @@ button:active { transform: scale(0.96); }
 .ly-focus-bar { margin-top: 8px; padding: 9px 11px; border-radius: 12px; background: var(--accent-soft); color: var(--accent); font-size: 12.5px; line-height: 1.62; }
 .term-hl { border-bottom: 1.2px dotted var(--accent); cursor: pointer; padding-bottom: 1px; }
 .ly-main-cell, .ly-bian-cell { display: flex; align-items: center; gap: 5px; white-space: nowrap; overflow: hidden; }
-.yao-svg { width: 52px; height: 10px; display: inline-flex; justify-content: space-between; flex-shrink: 0; }
-.yao-svg.sm { width: 32px; height: 8px; }
+.yao-svg { width: 58px; height: 11px; display: inline-flex; justify-content: space-between; flex-shrink: 0; }
+.yao-svg.sm { width: 34px; height: 8.5px; }
 .yao-svg.yang { background: var(--text); border-radius: 2px; }
 .yao-svg.yin::before, .yao-svg.yin::after { content: ""; width: 42%; height: 100%; background: var(--text); border-radius: 2px; }
 .yao-svg.mov.yang, .yao-svg.mov.yin::before, .yao-svg.mov.yin::after { background: var(--seal); }
@@ -1074,7 +1094,7 @@ button:active { transform: scale(0.96); }
       <button class="drawer-item" onclick="closeSideDrawer();forceRefreshAppVersion()">
         <span class="drawer-ico"><svg viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg></span>
         <span class="drawer-txt">刷新到最新版</span>
-        <span class="drawer-badge" style="color:var(--accent);">v22</span>
+        <span class="drawer-badge" style="color:var(--accent);">v23</span>
       </button>
     </div>
     <div class="drawer-sync-box" id="drawerSyncBox">
@@ -1141,22 +1161,23 @@ button:active { transform: scale(0.96); }
       <div class="scroll-area" id="divineScrollArea"></div>
     </section>
 
-    <!-- 3. 研习（实战演习 + 六十四卦八宫五事图鉴） -->
+    <!-- 2. 象义（六十四卦精讲 + 万象合象器 + 案头铁律速查） -->
     <section class="view-page" id="view-study">
       <header class="top-header">
         <div class="header-row">
           <div class="header-left">
             <button class="icon-btn" onclick="openSideDrawer()"><svg viewBox="0 0 24 24"><line x1="4" y1="7" x2="20" y2="7"></line><line x1="4" y1="12" x2="20" y2="12"></line><line x1="4" y1="17" x2="14" y2="17"></line></svg></button>
-            <span class="brand-name">研习</span>
+            <span class="brand-name">象义</span>
           </div>
           <div class="header-actions">
-            <button class="pill-mini xs accent" onclick="openTargetedDrillSheet()">+ 定向特训</button>
+            <button class="pill-mini xs accent" onclick="switchMainTab('canwu')">问参悟 ›</button>
           </div>
         </div>
-        <div class="seg-wrap">
+        <div class="seg-wrap seg-3">
           <div class="seg-slider" id="studySlider"></div>
-          <button class="seg-btn active" data-ssub="practice" onclick="switchStudySub('practice')">实战演习</button>
-          <button class="seg-btn" data-ssub="gua64" onclick="switchStudySub('gua64')">六十四卦</button>
+          <button class="seg-btn active" data-ssub="gua64" onclick="switchStudySub('gua64')">六十四卦</button>
+          <button class="seg-btn" data-ssub="xiang" onclick="switchStudySub('xiang')">万象合象</button>
+          <button class="seg-btn" data-ssub="rules" onclick="switchStudySub('rules')">案头铁律</button>
         </div>
       </header>
       <div class="scroll-area" id="studyScrollArea"></div>
@@ -1191,6 +1212,7 @@ button:active { transform: scale(0.96); }
             <strong id="canwuSourceSummary">点此勾选要查的书（支持多本）</strong>
             <span style="opacity:0.6;">▾</span>
           </button>
+          <button class="canwu-strict-pill" onclick="openSheet('sheet-import')" style="color:var(--accent);border-color:var(--accent);">+ 传书</button>
           <button class="canwu-strict-pill active" id="canwuStrictBtn" onclick="toggleCanwuStrictBooks()">仅限原书</button>
         </div>
       </header>
@@ -1228,24 +1250,20 @@ button:active { transform: scale(0.96); }
     </section>
   </div>
 
-  <!-- 悬浮宣纸底栏：排盘第一位【排盘 → 参悟 → 研习 → 书库】 -->
+  <!-- 悬浮宣纸底栏：极简三大栏【排盘 → 象义 → 参悟】 -->
   <div class="bottom-nav-wrap">
     <nav class="bottom-nav">
       <button class="nav-item active" data-tab="divine" onclick="switchMainTab('divine')">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><path d="M12 3a4.5 4.5 0 0 1 0 9 4.5 4.5 0 0 0 0 9"></path><circle cx="12" cy="7.5" r="0.9" fill="currentColor"></circle><circle cx="12" cy="16.5" r="0.9" fill="currentColor"></circle></svg>
         <span>排盘</span>
       </button>
+      <button class="nav-item" data-tab="study" onclick="switchMainTab('study')">
+        <svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
+        <span>象义</span>
+      </button>
       <button class="nav-item" data-tab="canwu" onclick="switchMainTab('canwu')">
         <svg viewBox="0 0 24 24"><path d="M12 2.5l2.2 6.3 6.3 2.2-6.3 2.2-2.2 6.3-2.2-6.3-6.3-2.2 6.3-2.2z"></path></svg>
         <span>参悟</span>
-      </button>
-      <button class="nav-item" data-tab="study" onclick="switchMainTab('study')">
-        <svg viewBox="0 0 24 24"><polygon points="12 2 2 7 12 12 22 7 12 2"></polygon><polyline points="2 17 12 22 22 17"></polyline><polyline points="2 12 12 17 22 12"></polyline></svg>
-        <span>研习</span>
-      </button>
-      <button class="nav-item" data-tab="library" onclick="switchMainTab('library')">
-        <svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
-        <span>书库</span>
       </button>
     </nav>
   </div>
@@ -1972,9 +1990,8 @@ button:active { transform: scale(0.96); }
           <label class="form-label">打开「参悟」默认首屏页面</label>
           <select id="cfgStartTab" class="form-select" onchange="state.settings.startTab=this.value;saveSettingsMeta();showToast('已更新默认首屏页')">
             <option value="divine">排盘（默认首屏 · 起卦排盘）</option>
-            <option value="canwu">参悟（直接找参悟 AI 问书断卦）</option>
-            <option value="study">研习（实战演习与六十四卦）</option>
-            <option value="library">书库（上传与管理 AI 书源）</option>
+            <option value="study">象义（六十四卦与合象宝典）</option>
+            <option value="canwu">参悟（AI 问书与断卦）</option>
           </select>
         </div>
         <button class="btn-primary" style="width:100%;" onclick="saveGeneralSettings()">保存全部设置</button>
@@ -2126,35 +2143,12 @@ button:active { transform: scale(0.96); }
   <div class="scroll-area" id="gua64DetailBody" style="padding-bottom:44px;"></div>
 </div>
 
-<!-- 全屏古风水墨 3D 观象浮层（六爻卦气仪 / 八字十二地支玉璧 / 奇门五层式盘） -->
-<div class="overlay-page" id="ink3dOverlay">
-  <header class="top-header">
-    <div class="header-row">
-      <button class="btn-ghost" onclick="closeInk3DModal()">‹ 返回</button>
-      <span class="overlay-title" id="ink3dTitle">3D 古风观象</span>
-      <div style="display:flex;gap:5px;align-items:center;">
-        <button class="pill-mini xs" id="ink3dSpinBtn" onclick="toggleInk3DAutoSpin()">缓转中</button>
-        <button class="pill-mini xs" onclick="adjustInk3DZoom(-0.15)">－</button>
-        <button class="pill-mini xs" onclick="adjustInk3DZoom(0.15)">＋</button>
-      </div>
-    </div>
-  </header>
-  <div class="ink3d-stage-wrap">
-    <canvas id="ink3dCanvas"></canvas>
-  </div>
-  <div class="ink3d-footer">
-    <div id="ink3dControls"></div>
-    <div class="ink3d-foot-note" id="ink3dFootNote">单指拖动 360° 自由旋转观象</div>
-  </div>
-</div>
-
 <div class="edge-back-pill" id="edgeBackIndicator">‹ 返回</div>
 <div class="toast" id="toast"></div>
 
-<script src="./engine.js?v=22"></script>
-<script src="./study.js?v=22"></script>
-<script src="./gua64.js?v=22"></script>
-<script src="./ink3d.js?v=22"></script>
-<script src="./app.js?v=22"></script>
+<script src="./engine.js?v=23"></script>
+<script src="./study.js?v=23"></script>
+<script src="./gua64.js?v=23"></script>
+<script src="./app.js?v=23"></script>
 </body>
 </html>

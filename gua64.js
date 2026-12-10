@@ -540,29 +540,26 @@ function openGua64Detail(key) {
   const bEl = document.getElementById('gua64DetailBody');
   if (bEl) {
     bEl.innerHTML = `
-      <div class="card">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
-          <div>
-            <div style="font-family:'Songti SC',serif;font-size:20px;font-weight:700;">${escapeHtml(h.name)}</div>
-            <div style="font-size:12.5px;color:var(--text-2);margin-top:2px;">${h.palaceName}（属<span class="wx-${h.palaceWx}">${h.palaceWx}</span>）· ${h.genName} ｜ 上${up.name}(${up.nature}·${up.attr}) 下${lo.name}(${lo.nature}·${lo.attr})</div>
-          </div>
-        </div>
-        ${specTags.map(st => `<div style="padding:6px 10px;border-radius:9px;background:var(--seal-soft);color:var(--seal);font-size:12px;font-weight:600;margin-bottom:6px;">✦ ${escapeHtml(st)}</div>`).join('')}
-        <div style="padding:10px 12px;border-radius:12px;background:var(--bg);font-size:13.5px;line-height:1.68;margin-bottom:10px;">
-          <div><strong style="color:var(--accent);">【3秒记象】</strong>${escapeHtml(pData[0])}</div>
-          <div style="margin-top:5px;color:var(--text-2);font-size:12.8px;"><strong>【原辞直解】</strong>${escapeHtml(h.guaci)}</div>
+      <div class="flat-section" style="padding-top:4px;">
+        <div style="font-family:'Songti SC',serif;font-size:21px;font-weight:700;margin-bottom:3px;">${escapeHtml(h.name)}</div>
+        <div style="font-size:12.5px;color:var(--text-3);margin-bottom:10px;">${h.palaceName}（属${h.palaceWx}）· ${h.genName} ｜ 上${up.name}(${up.nature}·${up.attr}) 下${lo.name}(${lo.nature}·${lo.attr})</div>
+
+        <div class="kp-list" style="margin-bottom:12px;">
+          <div class="kp-item"><span class="kp-num">1</span><div class="kp-body"><strong>一眼记象：</strong>${escapeHtml(pData[0])}</div></div>
+          <div class="kp-item"><span class="kp-num ${specTags.length?'hot':''}">2</span><div class="kp-body"><strong>格局要点：</strong>${specTags.length ? `<span class="hl">${escapeHtml(specTags.join('；'))}</span>` : `常规${h.genName}，无六冲/六合/游归特殊牵制，直看用神旺衰动变。`} ${missingLq.length ? `本卦不现 <span class="hl">${missingLq.join('、')}</span>（测此用神需借${h.palaceName}首卦伏神）。` : '五亲俱全。'}</div></div>
+          <div class="kp-item"><span class="kp-num">3</span><div class="kp-body"><strong>原辞直解：</strong>${escapeHtml(h.guaci)}</div></div>
         </div>
 
-        <div style="font-size:12.5px;font-weight:700;margin-bottom:6px;display:flex;justify-content:space-between;">
-          <span>方正本卦纳甲装盘</span>
-          <span style="color:var(--text-3);font-weight:400;">${missingLq.length ? `本卦不现：${missingLq.join('、')}（需向${h.palaceName}首卦借伏神）` : '五亲俱全'}</span>
-        </div>
         <div class="ly-square-frame">
-          ${rows.map(r => `<div class="ly-row" style="grid-template-columns:44px minmax(0,1fr) 56px;cursor:default;">
+          <div style="padding:8px 10px;background:var(--bg);border-bottom:1px solid var(--border);font-size:12px;font-weight:600;color:var(--text-3);display:flex;justify-content:space-between;">
+            <span>本卦纳甲装盘</span>
+            <span>世爻在第 ${h.shi} 爻 · 应爻在第 ${h.ying} 爻</span>
+          </div>
+          ${rows.map(r => `<div class="ly-row ${r.isShi?'mov-row':''}" style="grid-template-columns:44px minmax(0,1fr) 56px;cursor:default;">
             <span style="font-size:12px;color:var(--text-3);">${POS_CN[r.pos]}</span>
             <div class="ly-main-cell">
-              <span class="yao-svg ${r.bit?'yang':'yin'}"></span>
-              <span class="wx-${r.wx}" style="font-weight:600;">${r.lq}${r.gz}${r.wx}</span>
+              <span class="yao-svg ${r.bit?'yang':'yin'} ${r.isShi?'mov':''}"></span>
+              <span class="ly-yao-txt">${r.lq}${r.gz}${r.wx}</span>
             </div>
             <div style="text-align:right;">
               ${r.isShi ? '<span class="yao-badge shi">世爻</span>' : (r.isYing ? '<span class="yao-badge ying">应爻</span>' : '')}
@@ -571,19 +568,19 @@ function openGua64Detail(key) {
         </div>
       </div>
 
-      <div class="card">
-        <div class="card-head" style="margin-bottom:8px;">
-          <span class="card-title">同一卦测不同事 · 实战分断对照</span>
-          <span class="pill-mini xs accent">一事一断</span>
+      <div class="flat-section">
+        <div style="font-size:15px;font-weight:700;margin-bottom:4px;">同一卦测不同事 · 实战分断（1–5）</div>
+        <div style="font-size:12px;color:var(--text-3);margin-bottom:10px;">口诀：<strong>用神旺相</strong>取其吉象，<strong>用神休囚受克</strong>防其凶象反面。</div>
+        <div class="kp-list">
+          ${scenes.map(([lbl, desc], idx) => desc ? `
+            <div class="kp-item">
+              <span class="kp-num">${idx + 1}</span>
+              <div class="kp-body"><strong>${lbl}：</strong>${escapeHtml(desc)}</div>
+            </div>` : '').join('')}
         </div>
-        <div style="font-size:12px;color:var(--text-3);margin-bottom:10px;">注：六爻实战以「用神旺衰动变」为第一纲领，结合下方本卦大象与冲合游归特征参断细节：</div>
-        ${scenes.map(([lbl, desc]) => desc ? `
-          <div style="padding:10px 12px;border-radius:12px;background:var(--bg);margin-bottom:8px;line-height:1.65;font-size:13.5px;">
-            <strong style="color:var(--accent);">【${lbl}】</strong>${escapeHtml(desc)}
-          </div>` : '').join('')}
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px;">
-          <button class="btn-primary" style="padding:10px 8px;font-size:13px;" onclick="searchMyBooksForGua('${h.name}')">📚 搜我书里本卦古例</button>
-          <button class="btn-secondary" style="padding:10px 8px;font-size:13px;color:var(--accent);font-weight:600;" onclick="previewGua64In3D('${h.key}')">✦ 3D 立体观此卦</button>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px;">
+          <button class="btn-primary" style="padding:11px 8px;font-size:13px;" onclick="searchMyBooksForGua('${h.name}')">查我书里本卦古例</button>
+          <button class="btn-secondary" style="padding:11px 8px;font-size:13px;color:var(--accent);font-weight:600;" onclick="askCanwuGuaXiang('${h.name}')">让参悟细讲取象</button>
         </div>
       </div>
     `;
@@ -595,19 +592,207 @@ function searchMyBooksForGua(guaName) {
   closeOverlay('gua64DetailOverlay');
   switchMainTab('canwu');
   switchCanwuRoom('六爻');
-  quickAskCanwu(`只查我勾选的书库，找出古籍里关于「${guaName}」的实战古例或断语要点，标明原书出处，并精简总结测不同事时的关键点。`);
+  quickAskCanwu(`只查我勾选的书库，找出古籍里关于「${guaName}」的实战古例或断语要点，标明原书出处，用 1、2、3 精简列出要点。`);
 }
 
-function previewGua64In3D(key) {
-  const h = HEX_DATA.byKey[key];
-  if (!h || typeof openInk3DModal !== 'function') return;
-  const gz = getGanZhiForDate(new Date());
-  const mockRec = {
-    id: 'g64_' + key, category: '六爻', title: h.name, question: `${h.name}本象观摩`,
-    data: {
-      mainKey: key, moving: [], yearGz: gz.yearGz, monthGz: gz.monthGz, dayGz: gz.dayGz, hourGz: gz.hourGz,
-      xunkong: gz.xunkong, simMonthBranch: gz.monthGz[1], simDayBranch: gz.dayGz[1], lockedYongshenPos: h.shi
-    }
-  };
-  openInk3DModal('liuyao', mockRec);
+function askCanwuGuaXiang(guaName) {
+  closeOverlay('gua64DetailOverlay');
+  switchMainTab('canwu');
+  switchCanwuRoom('六爻');
+  quickAskCanwu(`用最直观的 1、2、3 重点给我讲透「${guaName}」的高阶取象：1. 上下卦画面怎么一眼记住；2. 现代生活里常应什么具体人事物；3. 实战断卦最容易踩的坑。`);
+}
+
+// ==================== 二、万象合象器 + 四大类象速查 ====================
+const XIANG_STATE = { god: '白虎', qin: '父母', br: '申', act: '发动', dictTab: 'bagua' };
+
+const XIANG_GODS = {
+  '青龙': { core: '喜庆、体面、正规、高档、贵人、酒色愉悦', tone: '光明体面、走正路、偏高档或喜事' },
+  '朱雀': { core: '口舌、沟通、文书、电话消息、争吵、热心快语', tone: '话多、信息往来、吵架或文字合同' },
+  '勾陈': { core: '田土、房产、老旧、熟人、拖拉、固执、工程建筑', tone: '推进慢、熟人旧事、牵扯房产土地' },
+  '螣蛇': { core: '纠结、虚惊、反复、多疑、缠绕、梦境、怪异细长', tone: '心里没底、事情反复缠绵、易虚惊' },
+  '白虎': { core: '急骤、刚硬、压力、道路车辆、金属器械、血光手术', tone: '来得急、硬碰硬、带压力或奔波伤痛' },
+  '玄武': { core: '暗昧、私下、隐瞒、暧昧、盗失、水产、心机深', tone: '不透明、暗中操作、防忽悠或私情' }
+};
+const XIANG_QIN = {
+  '父母': { core: '合同证件、房子车子、长辈领导、学校单位、庇护、劳碌操心', scene: '文书签约、房产车辆、长辈/公司或奔波辛苦' },
+  '妻财': { core: '钱财利润、工资货款、伴侣感情（男测）、食物、可控资源', scene: '资金收支、买卖利润、感情对象或实际利益' },
+  '官鬼': { core: '工作职位、官方规则、压力烦恼、病痛灾祸、丈夫/男友（女测）', scene: '工作升迁、官方审查、压力焦虑、疾病或感情对方' },
+  '子孙': { core: '解忧福神、客户财源、孩子晚辈、技术手艺、自由玩乐、医药', scene: '好消息解忧、客源生财、子女晚辈、专业技能或自由度' },
+  '兄弟': { core: '竞争对手、同事朋友、破财花钱、阻隔抢夺、合伙平分', scene: '花销破财、同行竞争、熟人分利或好事被截胡' }
+};
+const XIANG_BRANCHES = {
+  '子': { wx: '水', img: '暗流、夜半、正北、液体饮料、流动资金、灵活机敏' },
+  '丑': { wx: '土', img: '湿土、金库、东北、仓库地下室、固执沉闷、金融矿产' },
+  '寅': { wx: '木', img: '大树、家具、东北、文书官方、起步成长、高大清瘦' },
+  '卯': { wx: '木', img: '花草、门窗、正东、车辆船只、柔和敏捷、装饰文创' },
+  '辰': { wx: '土', img: '水库、湿泥、东南、大建筑/医院/机构、变化多端、胃部' },
+  '巳': { wx: '火', img: '灯火、网络、东南、弯路变化、急躁口舌、电子信息' },
+  '午': { wx: '火', img: '烈日、正南、高处显眼、心脏眼目、热情急促、文书名誉' },
+  '未': { wx: '土', img: '燥土、木库、西南、餐饮园林、医药服装、温和爱照顾人' },
+  '申': { wx: '金', img: '金属、道路、西南、车辆器械、法律军警、果断爱变动' },
+  '酉': { wx: '金', img: '首饰、正西、精致小巧、金融钟表、口才挑剔、酒器' },
+  '戌': { wx: '土', img: '火库、高地、西北、城墙房产、寺庙学校、忠诚固执' },
+  '亥': { wx: '水', img: '江河、西北、酒水海鲜、暗处思考、奔波远行、柔顺' }
+};
+const XIANG_ACTS = {
+  '发动': '正在发生明显变化、主动出击、事情已经启动',
+  '旬空': '眼下还没落定、心里发虚、承诺暂未兑现（待出空冲实才见真章）',
+  '月破': '当下受大环境打压破损、推进极难（须等实破/合破之日才有转机）',
+  '暗动': '表面平静实则暗中已经发力、对方私下已在行动'
+};
+const BAGUA_XIANG_LIST = [
+  ['乾（天·金）', '人物：父亲、老板、权威长辈 ｜ 性格：刚强要面子 ｜ 物品：金属、高档品、圆物、大车、西北方'],
+  ['坤（地·土）', '人物：母亲、老妇、大众群众 ｜ 性格：包容慢热 ｜ 物品：布帛、土地、农产、方形物、西南方'],
+  ['震（雷·木）', '人物：长男、急性子、实干派 ｜ 性格：冲动果断 ｜ 物品：音响、车辆、树木、突发消息、正东方'],
+  ['巽（风·木）', '人物：长女、生意人、中介 ｜ 性格：灵活善变 ｜ 物品：绳索、快递、风、票据、细长物、东南方'],
+  ['坎（水·水）', '人物：中男、深沉之人 ｜ 性格：聪明多虑、险陷 ｜ 物品：液体、酒水、暗处、车辆轮子、正北方'],
+  ['离（火·火）', '人物：中女、文艺/高颜值 ｜ 性格：外热内空、急躁 ｜ 物品：证件、屏幕、灯光、美业、正南方'],
+  ['艮（山·土）', '人物：少男、保守之人 ｜ 性格：固执沉稳、停滞 ｜ 物品：山石、门墙、银行、阻碍等待、东北方'],
+  ['兑（泽·金）', '人物：少女、销售/主播 ｜ 性格：爱说话、喜悦 ｜ 物品：口舌、饮食、乐器、缺口金属、正西方']
+];
+
+function renderXiangCombineView(wrap) {
+  const g = XIANG_GODS[XIANG_STATE.god];
+  const q = XIANG_QIN[XIANG_STATE.qin];
+  const b = XIANG_BRANCHES[XIANG_STATE.br];
+  const a = XIANG_ACTS[XIANG_STATE.act];
+  const comboPrompt = `六爻取象：${XIANG_STATE.god} + ${XIANG_STATE.qin}${XIANG_STATE.br}${b.wx}（${XIANG_STATE.act}）`;
+
+  let dictHtml = '';
+  if (XIANG_STATE.dictTab === 'bagua') {
+    dictHtml = BAGUA_XIANG_LIST.map(([k, v], i) => `<div class="kp-item"><span class="kp-num">${i + 1}</span><div class="kp-body"><strong>${k}：</strong>${v}</div></div>`).join('');
+  } else if (XIANG_STATE.dictTab === 'liuqin') {
+    dictHtml = Object.entries(XIANG_QIN).map(([k, v], i) => `<div class="kp-item"><span class="kp-num">${i + 1}</span><div class="kp-body"><strong>${k}：</strong>${v.core}</div></div>`).join('');
+  } else if (XIANG_STATE.dictTab === 'liushen') {
+    dictHtml = Object.entries(XIANG_GODS).map(([k, v], i) => `<div class="kp-item"><span class="kp-num">${i + 1}</span><div class="kp-body"><strong>${k}：</strong>${v.core}</div></div>`).join('');
+  } else {
+    dictHtml = Object.entries(XIANG_BRANCHES).map(([k, v], i) => `<div class="kp-item"><span class="kp-num">${i + 1}</span><div class="kp-body"><strong>${k}（${v.wx}）：</strong>${v.img}</div></div>`).join('');
+  }
+
+  wrap.innerHTML = `
+    <div class="flat-section" style="padding-top:4px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <strong style="font-size:15.5px;">合象助手（点选组合，秒出画面）</strong>
+        <button class="pill-mini xs accent" onclick="askCanwuXiangCombo('${escapeHtml(comboPrompt)}')">问参悟深挖 ›</button>
+      </div>
+      <div style="font-size:12px;color:var(--text-3);margin-bottom:6px;">1. 选六神</div>
+      <div class="xiang-chip-wrap" style="margin-bottom:9px;">
+        ${Object.keys(XIANG_GODS).map(k => `<button class="xiang-chip ${XIANG_STATE.god===k?'active':''}" onclick="XIANG_STATE.god='${k}';renderStudyView()">${k}</button>`).join('')}
+      </div>
+      <div style="font-size:12px;color:var(--text-3);margin-bottom:6px;">2. 选六亲</div>
+      <div class="xiang-chip-wrap" style="margin-bottom:9px;">
+        ${Object.keys(XIANG_QIN).map(k => `<button class="xiang-chip ${XIANG_STATE.qin===k?'active':''}" onclick="XIANG_STATE.qin='${k}';renderStudyView()">${k}</button>`).join('')}
+      </div>
+      <div style="font-size:12px;color:var(--text-3);margin-bottom:6px;">3. 选地支</div>
+      <div class="xiang-chip-wrap" style="margin-bottom:9px;">
+        ${Object.keys(XIANG_BRANCHES).map(k => `<button class="xiang-chip ${XIANG_STATE.br===k?'active':''}" onclick="XIANG_STATE.br='${k}';renderStudyView()">${k}${XIANG_BRANCHES[k].wx}</button>`).join('')}
+      </div>
+      <div style="font-size:12px;color:var(--text-3);margin-bottom:6px;">4. 选状态</div>
+      <div class="xiang-chip-wrap" style="margin-bottom:10px;">
+        ${Object.keys(XIANG_ACTS).map(k => `<button class="xiang-chip ${XIANG_STATE.act===k?'active':''}" onclick="XIANG_STATE.act='${k}';renderStudyView()">${k}</button>`).join('')}
+      </div>
+
+      <div class="xiang-result-box">
+        <div style="font-weight:700;color:var(--seal);margin-bottom:6px;">组合象意：${XIANG_STATE.god} · ${XIANG_STATE.qin}${XIANG_STATE.br}${b.wx} · ${XIANG_STATE.act}</div>
+        <div><strong>1. 事态底色：</strong>${g.tone}。</div>
+        <div><strong>2. 对应人事物：</strong>围绕「${q.scene}」，具体带有「${b.img}」的特征。</div>
+        <div><strong>3. 状态落点：</strong>${a}。</div>
+      </div>
+    </div>
+
+    <div class="flat-section">
+      <div style="font-size:15px;font-weight:700;margin-bottom:8px;">四大类象速查表</div>
+      <div style="display:flex;gap:6px;margin-bottom:10px;overflow-x:auto;">
+        ${[['bagua','八卦万物'],['liuqin','六亲类象'],['liushen','六神类象'],['dizhi','十二地支']].map(([k, lbl]) => `<button class="chip ${XIANG_STATE.dictTab===k?'accent':''}" onclick="XIANG_STATE.dictTab='${k}';renderStudyView()">${lbl}</button>`).join('')}
+      </div>
+      <div class="kp-list">${dictHtml}</div>
+    </div>
+  `;
+}
+
+function askCanwuXiangCombo(comboText) {
+  switchMainTab('canwu');
+  switchCanwuRoom('六爻');
+  quickAskCanwu(`请用 1、2、3 直观重点给我讲讲「${comboText}」在实战六爻中，测求财、事业、感情、健康时分别会对应什么具体画面和细节？`);
+}
+
+// ==================== 三、案头铁律速查卡（1、2、3 重点标红，一眼就能用） ====================
+const CHEAT_SHEETS = [
+  {
+    title: '高手看盘五步顺序（绝不发蒙）',
+    tag: '总纲',
+    items: [
+      '<strong>先定用神 + 兼看世爻：</strong>用神管事体成不成，世爻管你接不接得住，缺一不可。',
+      '<strong>看月建日辰定旺衰根基：</strong>月建管当月大势，日辰管全天候生克冲合（暗动/日破/救破）。',
+      '<strong>抓动爻与变爻看结局趋势：</strong>静爻不轻易插嘴；重点看动爻是否<span class="hl">化进神、化退神、回头生、回头克</span>。',
+      '<strong>核查旬空、月破、伏神：</strong>分清真假空、真假破，用神不上卦再找伏神与飞神关系。',
+      '<strong>六神断细节，五铁律定应期：</strong>六神不定吉凶，只用来还原对方性格和具体画面。'
+    ]
+  },
+  {
+    title: '真假月破速判（3 条铁律）',
+    tag: '必背',
+    items: [
+      '<strong>什么是月破：</strong>爻的地支被月建相冲（如寅月见申、卯月见酉），当下受伤最重。',
+      '<strong>假破（出月或逢合即有用）：</strong><span class="hl">临日辰、得日辰生扶、自己发动、或卦中动爻生扶</span>，都是假破，过月或逢合之日就能起死回生。',
+      '<strong>真破（彻底无用）：</strong>休囚无气、又无日辰和动爻生扶、甚至再被克伤，则为<span class="hl">彻底真破</span>，难成。'
+    ]
+  },
+  {
+    title: '真假旬空速判（3 条铁律）',
+    tag: '必背',
+    items: [
+      '<strong>不为空（假空，出空必应）：</strong><span class="hl">旺相不空、发动不空、有日辰动爻生扶不空、动而化空不空</span>——只是眼下还没到时间，等出空填实或冲实之日就应验。',
+      '<strong>真空（彻底落空）：</strong><span class="hl">休囚无气 + 静而不动 + 无生扶</span>，或遭月破日克，叫真空，此事多半竹篮打水。',
+      '<strong>心法一句：</strong>吉神逢空只是晚点到，凶神逢空反而暂时伤不到你！'
+    ]
+  },
+  {
+    title: '化进神、化退神与回头生克',
+    tag: '动变核心',
+    items: [
+      '<strong>四大化进神（越变越强）：</strong><span class="hl">亥化子、寅化卯、巳化午、申化酉</span>（土爻：丑化辰、辰化未、未化戌、戌化丑），主步步高升、持续推进。',
+      '<strong>四大化退神（越变越弱）：</strong><span class="hl">子化亥、卯化寅、午化巳、酉化申</span>（土爻反之），主后劲不足、打退堂鼓。',
+      '<strong>回头生 / 回头克：</strong>变爻生本爻叫<span class="hl">回头生</span>（越干越有底气）；变爻克本爻叫<span class="hl">回头克</span>（自己拆自己台，多为废爻）。'
+    ]
+  },
+  {
+    title: '伏神出伏条件（用神不上卦时）',
+    tag: '进阶',
+    items: [
+      '<strong>先看伏神旺衰：</strong>伏神得月建、日辰生扶为有气，才有出头之日；休囚受克则难出。',
+      '<strong>飞神压不压得住：</strong>飞神生伏神（好出）、飞神克伏神（被压死，必须等冲克飞神之日才出）。',
+      '<strong>五种出伏契机：</strong><span class="hl">伏神旺相、伏神值临月日、飞神逢冲克、飞神逢空破墓绝</span>，满足其一即可引出。'
+    ]
+  },
+  {
+    title: '六爻应期五铁律（定哪月哪日应事）',
+    tag: '定应期',
+    items: [
+      '<strong>动爻应期：</strong>动而未合，逢<span class="hl">值临或相合</span>之月日应；动而被合住，逢<span class="hl">相冲</span>之月日冲开应。',
+      '<strong>静爻应期：</strong>全卦安静或用神安静，逢<span class="hl">值临或相冲</span>之月日冲动应事。',
+      '<strong>旬空应期：</strong>用神/动爻逢空，逢<span class="hl">出空填实或冲空</span>之月日应事。',
+      '<strong>月破应期：</strong>逢<span class="hl">出月实破、或相合补破</span>之月日应事。',
+      '<strong>入墓应期：</strong>用神或动爻入墓（被困住），逢<span class="hl">冲开墓库</span>之月日应事。'
+    ]
+  }
+];
+
+function renderRulesCheatSheetView(wrap) {
+  wrap.innerHTML = `
+    <div style="font-size:12.5px;color:var(--text-3);padding:4px 2px 10px;">
+      排盘卡壳随时翻一眼，全部按《增删卜易》实战硬规矩浓缩为 1、2、3 重点：
+    </div>
+    ${CHEAT_SHEETS.map(sh => `
+      <div class="flat-section" style="padding-top:10px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:9px;">
+          <strong style="font-family:'Songti SC',serif;font-size:16px;">${sh.title}</strong>
+          <span class="pill-mini xs accent">${sh.tag}</span>
+        </div>
+        <div class="kp-list">
+          ${sh.items.map((txt, idx) => `<div class="kp-item"><span class="kp-num">${idx + 1}</span><div class="kp-body">${txt}</div></div>`).join('')}
+        </div>
+      </div>
+    `).join('')}
+  `;
 }

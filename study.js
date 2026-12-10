@@ -2342,11 +2342,11 @@ async function updateTypo(k, v) {
   if (k === 'pageMode') renderReaderPage(0, 0);
 }
 
-// ==================== 5. 研习：实战演习 + 六十四卦八宫五事图鉴 ====================
+// ==================== 5. 象义：六十四卦精讲 + 万象合象器 + 案头铁律 ====================
 function ensureStudyHeaderPracticeFirst() {
   state.studySubInited = true;
-  if (state.studySub !== 'practice' && state.studySub !== 'gua64') {
-    state.studySub = 'practice';
+  if (!['gua64', 'xiang', 'rules'].includes(state.studySub)) {
+    state.studySub = 'gua64';
   }
 }
 
@@ -2509,20 +2509,24 @@ function getAllFlatArticlesForCat(cat) {
 
 function switchStudySub(sub) {
   ensureStudyHeaderPracticeFirst();
-  state.studySub = sub;
+  state.studySub = ['gua64', 'xiang', 'rules'].includes(sub) ? sub : 'gua64';
+  const idxMap = { gua64: 0, xiang: 100, rules: 200 };
   const sl = document.getElementById('studySlider');
-  if (sl) sl.style.transform = `translateX(${sub === 'practice' ? 0 : 100}%)`;
-  document.querySelectorAll('#view-study .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.ssub === sub));
+  if (sl) sl.style.transform = `translateX(${idxMap[state.studySub] || 0}%)`;
+  document.querySelectorAll('#view-study .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.ssub === state.studySub));
   renderStudyView();
 }
 
 function renderStudyView() {
   ensureStudyHeaderPracticeFirst();
   const wrap = document.getElementById('studyScrollArea');
-  if (state.studySub === 'gua64' && typeof renderGua64StudyView === 'function') {
+  if (!wrap) return;
+  if (state.studySub === 'xiang' && typeof renderXiangCombineView === 'function') {
+    renderXiangCombineView(wrap);
+  } else if (state.studySub === 'rules' && typeof renderRulesCheatSheetView === 'function') {
+    renderRulesCheatSheetView(wrap);
+  } else if (typeof renderGua64StudyView === 'function') {
     renderGua64StudyView(wrap);
-  } else {
-    renderPracticeHub(wrap);
   }
 }
 
