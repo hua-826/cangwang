@@ -770,7 +770,9 @@ const YI_ALIASES = {
 function openCalendarOverlay() { renderCalendarView(); openOverlay('calendarOverlay'); }
 function getYingqiFlagsMap() { const m = {}; state.archives.forEach(a => (a.yingqiDates || []).forEach(dt => { if (!m[dt]) m[dt] = []; m[dt].push(a.title); })); return m; }
 function renderCalendarView() {
-  const wrap = document.getElementById('calendarScrollArea'), y = state.calYear, m = state.calMonth;
+  const wrap = document.getElementById('calendarTabScrollArea') || document.getElementById('calendarScrollArea');
+  if (!wrap) return;
+  const y = state.calYear, m = state.calMonth;
   const startDow = new Date(y, m, 1).getDay(), daysInMonth = new Date(y, m + 1, 0).getDate(), prevDays = new Date(y, m, 0).getDate();
   const todayKey = formatDateKey(new Date()), flagsMap = getYingqiFlagsMap();
   const matchKeys = state.calYiFilter ? (YI_ALIASES[state.calYiFilter] || [state.calYiFilter]) : [];
@@ -2370,7 +2372,7 @@ function renderResultOverlay() {
         </div>
       </div>
       <textarea class="form-textarea priv-blur" style="min-height:130px;background:var(--surface);" placeholder="写下你的断卦思路、取象记录或日后应验情况，写完自动保存在档案和历史记录里..." oninput="state.currentResult.note=this.value;scheduleAutoSaveResultNote()">${escapeHtml(rec.note || '')}</textarea>
-      <div style="font-size:11.5px;color:var(--text-3);margin-top:6px;">提示：点右下角「悟」圆球，可在本页直接问参悟（不跳转、可放大缩小）。</div>
+      <div style="font-size:11.5px;color:var(--text-3);margin-top:6px;">提示：点右上角「AI」按钮，可随时带着这卦呼出完整参悟对话。</div>
     </div>
   `;
 }

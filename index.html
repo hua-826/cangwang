@@ -1146,7 +1146,7 @@ button:active { transform: scale(0.96); }
       <button class="drawer-item" onclick="closeSideDrawer();forceRefreshAppVersion()">
         <span class="drawer-ico"><svg viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg></span>
         <span class="drawer-txt">刷新到最新版</span>
-        <span class="drawer-badge" style="color:var(--accent);">v25</span>
+        <span class="drawer-badge" style="color:var(--accent);">v26</span>
       </button>
     </div>
     <div class="drawer-sync-box" id="drawerSyncBox">
@@ -1191,6 +1191,7 @@ button:active { transform: scale(0.96); }
               <svg viewBox="0 0 24 24"><line x1="4" y1="7" x2="20" y2="7"></line><line x1="4" y1="12" x2="20" y2="12"></line><line x1="4" y1="17" x2="14" y2="17"></line></svg>
             </button>
             <div class="brand-wrap"><span class="brand-name">参悟</span><span class="brand-seal"></span></div>
+            <button class="pill-mini xs accent" style="margin-left:2px;padding:3px 9px;font-size:11.5px;" onclick="openCanwuPanel()">AI</button>
           </div>
           <div class="header-actions">
             <button class="pill-mini xs accent" onclick="openArchivesOverlay()">档案<span id="archFollowBadge" style="display:none;color:var(--seal);"></span></button>
@@ -1216,10 +1217,9 @@ button:active { transform: scale(0.96); }
           <div class="header-left">
             <button class="icon-btn" onclick="openSideDrawer()"><svg viewBox="0 0 24 24"><line x1="4" y1="7" x2="20" y2="7"></line><line x1="4" y1="12" x2="20" y2="12"></line><line x1="4" y1="17" x2="14" y2="17"></line></svg></button>
             <span class="brand-name">象义</span>
+            <button class="pill-mini xs accent" style="margin-left:2px;padding:3px 9px;font-size:11.5px;" onclick="openCanwuPanel()">AI</button>
           </div>
-          <div class="header-actions">
-            <button class="pill-mini xs accent" onclick="switchMainTab('canwu')">问参悟 ›</button>
-          </div>
+          <div class="header-actions"></div>
         </div>
         <div class="seg-wrap seg-3">
           <div class="seg-slider" id="studySlider"></div>
@@ -1231,96 +1231,50 @@ button:active { transform: scale(0.96); }
       <div class="scroll-area" id="studyScrollArea"></div>
     </section>
 
-    <!-- 4. 参悟（私人术数 NotebookLM：任意多书知识源勾选 + 异同对比 + 极简直答 + 深度思考） -->
-    <section class="view-page" id="view-canwu">
+    <!-- 3. 射覆（从零入门课 + 取象速查表 + 实战盲盒台） -->
+    <section class="view-page" id="view-shefu">
       <header class="top-header">
         <div class="header-row">
           <div class="header-left">
             <button class="icon-btn" onclick="openSideDrawer()"><svg viewBox="0 0 24 24"><line x1="4" y1="7" x2="20" y2="7"></line><line x1="4" y1="12" x2="20" y2="12"></line><line x1="4" y1="17" x2="14" y2="17"></line></svg></button>
-            <span class="brand-name">参悟</span>
-            <button class="pill-mini xs accent" id="canwuModelBadge" onclick="openSettings('ai')">模型</button>
-            <button class="pill-mini xs" id="canwuTierBtn" onclick="toggleCanwuTierQuick()" title="切换极速/深度思考">极速</button>
+            <span class="brand-name">射覆</span>
+            <button class="pill-mini xs accent" style="margin-left:2px;padding:3px 9px;font-size:11.5px;" onclick="openCanwuPanel()">AI</button>
           </div>
           <div class="header-actions">
-            <button class="pill-mini xs" onclick="openThreadDrawer()">记录</button>
-            <button class="pill-mini xs accent" onclick="openMemoSheet()">备忘</button>
-            <button class="icon-btn" onclick="startNewChatThread()" title="新对话">
-              <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-            </button>
+            <span id="shefuScoreBadge" style="font-size:12px;color:var(--text-3);"></span>
           </div>
         </div>
-        <div class="canwu-strip-row">
-          <div class="cat-strip" id="canwuRoomStrip"></div>
-          <button class="mentor-toggle-btn" id="canwuConciseBtn" onclick="toggleCanwuConciseMode()">精简</button>
-          <button class="mentor-toggle-btn" id="canwuMentorBtn" onclick="toggleCanwuMentorMode()">直接断</button>
-        </div>
-        <div class="canwu-source-bar" id="canwuSourceBar">
-          <button class="canwu-source-btn" onclick="openCanwuSourcePicker()">
-            <span>书源</span>
-            <strong id="canwuSourceSummary">点此勾选要查的书（支持多本）</strong>
-            <span style="opacity:0.6;">▾</span>
-          </button>
-          <button class="canwu-strict-pill" onclick="openSheet('sheet-import')" style="color:var(--accent);border-color:var(--accent);">+ 传书</button>
-          <button class="canwu-strict-pill active" id="canwuStrictBtn" onclick="toggleCanwuStrictBooks()">仅限原书</button>
+        <div class="seg-wrap seg-3">
+          <div class="seg-slider" id="shefuSlider"></div>
+          <button class="seg-btn active" data-sfsub="learn" onclick="switchShefuSub('learn')">入门课</button>
+          <button class="seg-btn" data-sfsub="table" onclick="switchShefuSub('table')">取象表</button>
+          <button class="seg-btn" data-sfsub="play" onclick="switchShefuSub('play')">实战台</button>
         </div>
       </header>
-      <div class="chat-wrap">
-        <div class="chat-messages" id="chatMessages"></div>
-        <button class="scroll-latest-btn" id="scrollLatestBtn" onclick="scrollChatToBottom(true)">↓ 回到底部</button>
-        <div class="chat-img-preview-bar" id="chatImgPreviewBar">
-          <div class="chat-img-preview-box">
-            <img id="chatImgPreviewEl" src="" alt="待发送图片" />
-            <button class="chat-img-del" onclick="clearPendingChatImage()">×</button>
-          </div>
-          <span style="font-size:12px;color:var(--text-3);" id="chatImgModeHint">已附照片 · 发送时自动识图分析</span>
-        </div>
-        <div class="canwu-quick-bar" id="canwuQuickBar">
-          <button class="canwu-quick-pill" style="color:var(--accent);border-color:var(--accent);" onclick="canwuQuickBarAction('compare')">对比所选书异同</button>
-          <button class="canwu-quick-pill" onclick="canwuQuickBarAction('book')">查原书</button>
-          <button class="canwu-quick-pill" onclick="openSheet('sheet-quick-trans')">译一段古文</button>
-          <button class="canwu-quick-pill" onclick="canwuQuickBarAction('profile')">看学情</button>
-          <button class="canwu-quick-pill" onclick="canwuQuickBarAction('memo')">记备忘</button>
-        </div>
-        <div class="chat-input-bar">
-          <input type="file" id="chatImgInput" accept="image/*" style="display:none;" onchange="handleChatImageSelect(event)" />
-          <button class="icon-btn" onclick="document.getElementById('chatImgInput').click()" title="上传照片">
-            <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"></rect><circle cx="8.5" cy="9.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
-          </button>
-          <button class="icon-btn" onclick="startVoiceInput('chatInput')" title="语音输入">
-            <svg viewBox="0 0 24 24"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="23"></line></svg>
-          </button>
-          <textarea class="chat-input" id="chatInput" rows="1" placeholder="问断法、查书或发图看盘" oninput="autoResizeInput(this)"></textarea>
-          <button class="send-btn" id="sendBtn" onclick="sendCanwuMessage()" aria-label="发送">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
-          </button>
-        </div>
-      </div>
+      <div class="scroll-area" id="shefuScrollArea"></div>
     </section>
 
-    <!-- 4. 万年历（今日黄历 + 《协纪辨方书》择吉选日） -->
+    <!-- 4. 万年历（还原经典完整月历大格子 + 宜忌择吉 + 四柱藏干 + 天时共振） -->
     <section class="view-page" id="view-calendar">
       <header class="top-header">
         <div class="header-row">
           <div class="header-left">
             <button class="icon-btn" onclick="openSideDrawer()"><svg viewBox="0 0 24 24"><line x1="4" y1="7" x2="20" y2="7"></line><line x1="4" y1="12" x2="20" y2="12"></line><line x1="4" y1="17" x2="14" y2="17"></line></svg></button>
             <span class="brand-name">万年历</span>
+            <button class="pill-mini xs accent" style="margin-left:2px;padding:3px 9px;font-size:11.5px;" onclick="openCanwuPanel()">AI</button>
           </div>
           <div class="header-actions">
-            <button class="pill-mini xs" onclick="openFestivalsOverlay()">节气倒计时</button>
-            <button class="pill-mini xs accent" onclick="calTabGoToday()">回今日</button>
+            <button class="pill-mini xs" onclick="openFestivalsOverlay()">节气</button>
+            <button class="pill-mini xs" onclick="openCalJumpSheet()">选年月</button>
+            <button class="pill-mini xs accent" onclick="calGoToday()">今日</button>
           </div>
-        </div>
-        <div class="seg-wrap">
-          <div class="seg-slider" id="calTabSlider"></div>
-          <button class="seg-btn active" data-csub="today" onclick="switchCalTabSub('today')">今日黄历</button>
-          <button class="seg-btn" data-csub="zeji" onclick="switchCalTabSub('zeji')">择吉选日</button>
         </div>
       </header>
       <div class="scroll-area" id="calendarTabScrollArea"></div>
     </section>
   </div>
 
-  <!-- 悬浮宣纸底栏：四大栏【排盘 → 象义 → 参悟 → 万年历】 -->
+  <!-- 悬浮宣纸底栏：四大栏【排盘 → 象义 → 射覆 → 万年历】 -->
   <div class="bottom-nav-wrap">
     <nav class="bottom-nav">
       <button class="nav-item active" data-tab="divine" onclick="switchMainTab('divine')">
@@ -1331,15 +1285,81 @@ button:active { transform: scale(0.96); }
         <svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
         <span>象义</span>
       </button>
-      <button class="nav-item" data-tab="canwu" onclick="switchMainTab('canwu')">
-        <svg viewBox="0 0 24 24"><path d="M12 2.5l2.2 6.3 6.3 2.2-6.3 2.2-2.2 6.3-2.2-6.3-6.3-2.2 6.3-2.2z"></path></svg>
-        <span>参悟</span>
+      <button class="nav-item" data-tab="shefu" onclick="switchMainTab('shefu')">
+        <svg viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>
+        <span>射覆</span>
       </button>
       <button class="nav-item" data-tab="calendar" onclick="switchMainTab('calendar')">
         <svg viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="16" rx="3"></rect><line x1="8" y1="2.5" x2="8" y2="6.5"></line><line x1="16" y1="2.5" x2="16" y2="6.5"></line><line x1="3.5" y1="10" x2="20.5" y2="10"></line></svg>
         <span>万年历</span>
       </button>
     </nav>
+  </div>
+</div>
+
+<!-- 完整「参悟」AI 全屏面板（固定在每页顶栏「AI」按钮一点即开，完整保留全部功能与聊天记录） -->
+<div class="overlay-page" id="view-canwu">
+  <header class="top-header">
+    <div class="header-row">
+      <div class="header-left">
+        <button class="btn-ghost" onclick="closeCanwuPanel()">‹ 返回</button>
+        <span class="brand-name">参悟</span>
+        <button class="pill-mini xs accent" id="canwuModelBadge" onclick="openSettings('ai')">模型</button>
+        <button class="pill-mini xs" id="canwuTierBtn" onclick="toggleCanwuTierQuick()" title="切换极速/深度思考">极速</button>
+      </div>
+      <div class="header-actions">
+        <button class="pill-mini xs" onclick="openThreadDrawer()">记录</button>
+        <button class="pill-mini xs accent" onclick="openMemoSheet()">备忘</button>
+        <button class="icon-btn" onclick="startNewChatThread()" title="新对话">
+          <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+        </button>
+      </div>
+    </div>
+    <div class="canwu-strip-row">
+      <div class="cat-strip" id="canwuRoomStrip"></div>
+      <button class="mentor-toggle-btn" id="canwuConciseBtn" onclick="toggleCanwuConciseMode()">精简</button>
+      <button class="mentor-toggle-btn" id="canwuMentorBtn" onclick="toggleCanwuMentorMode()">直接断</button>
+    </div>
+    <div class="canwu-source-bar" id="canwuSourceBar">
+      <button class="canwu-source-btn" onclick="openCanwuSourcePicker()">
+        <span>书源</span>
+        <strong id="canwuSourceSummary">点此勾选要查的书（支持多本）</strong>
+        <span style="opacity:0.6;">▾</span>
+      </button>
+      <button class="canwu-strict-pill" onclick="openSheet('sheet-import')" style="color:var(--accent);border-color:var(--accent);">+ 传书</button>
+      <button class="canwu-strict-pill active" id="canwuStrictBtn" onclick="toggleCanwuStrictBooks()">仅限原书</button>
+    </div>
+  </header>
+  <div class="chat-wrap">
+    <div class="chat-messages" id="chatMessages"></div>
+    <button class="scroll-latest-btn" id="scrollLatestBtn" onclick="scrollChatToBottom(true)">↓ 回到底部</button>
+    <div class="chat-img-preview-bar" id="chatImgPreviewBar">
+      <div class="chat-img-preview-box">
+        <img id="chatImgPreviewEl" src="" alt="待发送图片" />
+        <button class="chat-img-del" onclick="clearPendingChatImage()">×</button>
+      </div>
+      <span style="font-size:12px;color:var(--text-3);" id="chatImgModeHint">已附照片 · 发送时自动识图分析</span>
+    </div>
+    <div class="canwu-quick-bar" id="canwuQuickBar">
+      <button class="canwu-quick-pill" style="color:var(--accent);border-color:var(--accent);" onclick="canwuQuickBarAction('compare')">对比所选书异同</button>
+      <button class="canwu-quick-pill" onclick="canwuQuickBarAction('book')">查原书</button>
+      <button class="canwu-quick-pill" onclick="openSheet('sheet-quick-trans')">译一段古文</button>
+      <button class="canwu-quick-pill" onclick="canwuQuickBarAction('profile')">看学情</button>
+      <button class="canwu-quick-pill" onclick="canwuQuickBarAction('memo')">记备忘</button>
+    </div>
+    <div class="chat-input-bar">
+      <input type="file" id="chatImgInput" accept="image/*" style="display:none;" onchange="handleChatImageSelect(event)" />
+      <button class="icon-btn" onclick="document.getElementById('chatImgInput').click()" title="上传照片">
+        <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"></rect><circle cx="8.5" cy="9.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+      </button>
+      <button class="icon-btn" onclick="startVoiceInput('chatInput')" title="语音输入">
+        <svg viewBox="0 0 24 24"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="23"></line></svg>
+      </button>
+      <textarea class="chat-input" id="chatInput" rows="1" placeholder="问断法、查书或发图看盘" oninput="autoResizeInput(this)"></textarea>
+      <button class="send-btn" id="sendBtn" onclick="sendCanwuMessage()" aria-label="发送">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+      </button>
+    </div>
   </div>
 </div>
 
@@ -1385,9 +1405,10 @@ button:active { transform: scale(0.96); }
     <div class="header-row">
       <button class="btn-ghost" onclick="closeOverlay('resultOverlay')">‹ 返回</button>
       <span class="overlay-title" id="resOverlayTitle">断事卷宗</span>
-      <div style="display:flex;gap:5px;">
-        <button class="pill-mini xs" onclick="copyCurrentChartText()">复制盘面</button>
-        <button class="pill-mini xs accent" onclick="openSaveArchiveSheet()">存档案</button>
+      <div style="display:flex;gap:5px;align-items:center;">
+        <button class="pill-mini xs accent" onclick="openCanwuPanelFromResult()">AI</button>
+        <button class="pill-mini xs" onclick="copyCurrentChartText()">复制</button>
+        <button class="pill-mini xs" onclick="openSaveArchiveSheet()">存档案</button>
       </div>
     </div>
   </header>
@@ -2064,8 +2085,8 @@ button:active { transform: scale(0.96); }
           <select id="cfgStartTab" class="form-select" onchange="state.settings.startTab=this.value;saveSettingsMeta();showToast('已更新默认首屏页')">
             <option value="divine">排盘（默认首屏 · 起卦排盘）</option>
             <option value="study">象义（六十四卦与合象宝典）</option>
-            <option value="canwu">参悟（AI 问书与断卦）</option>
-            <option value="calendar">万年历（择吉选日与康熙拆字）</option>
+            <option value="shefu">射覆（六爻取象入门与练手）</option>
+            <option value="calendar">万年历（经典干支历与宜忌）</option>
           </select>
         </div>
         <button class="btn-primary" style="width:100%;" onclick="saveGeneralSettings()">保存全部设置</button>
@@ -2211,35 +2232,10 @@ button:active { transform: scale(0.96); }
     <div class="header-row">
       <button class="btn-ghost" onclick="closeOverlay('gua64DetailOverlay')">‹ 返回</button>
       <span class="overlay-title" id="gua64DetailTitle">六十四卦详释</span>
-      <span style="width:46px;"></span>
+      <button class="pill-mini xs accent" onclick="openCanwuPanel()">AI</button>
     </div>
   </header>
   <div class="scroll-area" id="gua64DetailBody" style="padding-bottom:44px;"></div>
-</div>
-
-<!-- 全站内置可缩放「悟」悬浮小圆球 + 半屏/全屏参悟抽屉 -->
-<button class="float-canwu-fab" id="floatCanwuFab" onclick="openFloatCanwuDrawer()" title="在当前页面问参悟">悟</button>
-<div class="float-canwu-backdrop" id="floatCanwuBackdrop" onclick="if(event.target===this)closeFloatCanwuDrawer()">
-  <div class="float-canwu-drawer" id="floatCanwuDrawer">
-    <div class="float-canwu-head">
-      <div style="display:flex;align-items:center;gap:7px;">
-        <strong style="font-family:'Songti SC',serif;font-size:16px;">参悟</strong>
-        <button class="pill-mini xs" onclick="openCanwuSourcePicker()">书源</button>
-      </div>
-      <div style="display:flex;align-items:center;gap:6px;">
-        <button class="pill-mini xs" id="floatCanwuSizeBtn" onclick="toggleFloatCanwuSize()">放大全屏</button>
-        <button class="pill-mini xs" onclick="closeFloatCanwuDrawer()">收起</button>
-      </div>
-    </div>
-    <div class="float-canwu-ctx" id="floatCanwuCtxBar" style="display:none;"></div>
-    <div class="float-canwu-msgs" id="floatCanwuMsgs"></div>
-    <div class="float-canwu-input-row">
-      <textarea class="chat-input" id="floatCanwuInput" rows="1" placeholder="直接问参悟（不跳转，记录自动同步）..." oninput="autoResizeInput(this)"></textarea>
-      <button class="send-btn" id="floatCanwuSendBtn" onclick="sendFloatCanwuMessage()" aria-label="发送">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
-      </button>
-    </div>
-  </div>
 </div>
 
 <!-- 伏神点击放大详解卡片 -->
@@ -2256,9 +2252,10 @@ button:active { transform: scale(0.96); }
 <div class="edge-back-pill" id="edgeBackIndicator">‹ 返回</div>
 <div class="toast" id="toast"></div>
 
-<script src="./engine.js?v=25"></script>
-<script src="./study.js?v=25"></script>
-<script src="./gua64.js?v=25"></script>
-<script src="./app.js?v=25"></script>
+<script src="./engine.js?v=26"></script>
+<script src="./study.js?v=26"></script>
+<script src="./gua64.js?v=26"></script>
+<script src="./shefu.js?v=26"></script>
+<script src="./app.js?v=26"></script>
 </body>
 </html>

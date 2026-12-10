@@ -2028,12 +2028,46 @@ function startVoiceInput(id) {
 
 // ==================== 7. 主导航切换与启动初始化 ====================
 function switchMainTab(tab) {
+  if (tab === 'canwu') {
+    openCanwuPanel();
+    return;
+  }
   state.mainTab = tab;
   document.querySelectorAll('.view-page').forEach(p => p.classList.toggle('active', p.id === 'view-' + tab));
   document.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
   applyVisualTheme();
   renderAllCurrentViews();
-  updateFloatCanwuFabVisibility();
+}
+function openCanwuPanel(prefillPrompt = '', autoSend = false) {
+  const el = document.getElementById('view-canwu');
+  if (!el) return;
+  el.classList.add('open');
+  renderCanwuView();
+  scrollChatToBottom(false);
+  if (prefillPrompt) {
+    const inp = document.getElementById('chatInput');
+    if (inp) {
+      inp.value = prefillPrompt;
+      autoResizeInput(inp);
+      if (autoSend) sendCanwuMessage();
+      else setTimeout(() => inp.focus(), 140);
+    }
+  }
+}
+function closeCanwuPanel() {
+  document.getElementById('view-canwu')?.classList.remove('open');
+}
+function openCanwuPanelFromResult() {
+  const r = state.currentResult;
+  if (!r) { openCanwuPanel(); return; }
+  if (r.category && typeof getVisibleCategories === 'function' && getVisibleCategories().includes(r.category)) {
+    state.canwuRoom = r.category;
+  }
+  const digest = typeof buildChartDigestForAI === 'function' ? buildChartDigestForAI(r) : (r.title || '');
+  const notePart = (r.note || '').trim() ? `\n我的备注思路：${r.note.trim()}` : '';
+  const th = getActiveThread();
+  const alreadySent = th?.messages?.slice(-4).some(m => (m.content || '').includes((r.title || '').slice(0, 10)));
+  openCanwuPanel(alreadySent ? '' : `请用 1、2、3 重点直断这个盘（说人话、抓重点）：\n\n${digest}${notePart}`, false);
 }
 function renderCatStrip() {
   const el = document.getElementById('catStrip'); if (!el) return;
@@ -2056,8 +2090,8 @@ function renderDivineView() {
 function renderAllCurrentViews() {
   if (state.mainTab === 'divine') renderDivineView();
   if (state.mainTab === 'study') renderStudyView();
-  if (state.mainTab === 'canwu') renderCanwuView();
-  if (state.mainTab === 'calendar') renderCalendarTabView();
+  if (state.mainTab === 'shefu' && typeof renderShefuView === 'function') renderShefuView();
+  if (state.mainTab === 'calendar') renderCalendarView();
 }
 
 async function loadAllFromDB() {
@@ -2129,7 +2163,7 @@ async function initApp() {
       swRefreshed = true;
       location.reload();
     });
-    navigator.serviceWorker.register('./sw.js?v=25', { updateViaCache: 'none' })
+    navigator.serviceWorker.register('./sw.js?v=26', { updateViaCache: 'none' })
       .then(reg => { if (reg && typeof reg.update === 'function') reg.update().catch(() => {}); })
       .catch(() => {});
   }
@@ -2145,7 +2179,7 @@ async function initApp() {
 }
 
 async function forceRefreshAppVersion() {
-  showToast('正在清理旧缓存并拉取最新版 v25...');
+  showToast('正在清理旧缓存并拉取最新版 v26...');
   try {
     if ('caches' in window) {
       const keys = await caches.keys();
@@ -2157,7 +2191,7 @@ async function forceRefreshAppVersion() {
     }
   } catch (e) {}
   const base = location.origin + location.pathname;
-  location.replace(`${base}?v=25&t=${Date.now()}`);
+  location.replace(`${base}?v=26&t=${Date.now()}`);
 }
 
 function askOnlyThisBook(bookId) {
@@ -2182,7 +2216,7 @@ function bindMainSwipeNavigation() {
   const shell = document.getElementById('appShell');
   if (!shell || shell._mainSwipeBound) return;
   shell._mainSwipeBound = true;
-  const tabOrder = ['divine', 'study', 'canwu', 'calendar'];
+  const tabOrder = ['divine', 'study', 'shefu', 'calendar'];
   let sx = 0, sy = 0, ignore = false;
   shell.addEventListener('touchstart', e => {
     const t = e.target;
@@ -2370,29 +2404,7 @@ function renderFloatCanwuMsgs() {
 }
 
 function openFloatCanwuDrawer(prefillPrompt) {
-  const ctx = getCurrentPageAiContext();
-  if (ctx.room && typeof getVisibleCategories === 'function' && getVisibleCategories().includes(ctx.room)) {
-    state.canwuRoom = ctx.room;
-  }
-  const ctxBar = document.getElementById('floatCanwuCtxBar');
-  if (ctxBar) {
-    if (ctx.label) { ctxBar.style.display = 'block'; ctxBar.textContent = `已自动关联 · ${ctx.label}`; }
-    else { ctxBar.style.display = 'none'; }
-  }
-  renderFloatCanwuMsgs();
-  document.getElementById('floatCanwuBackdrop')?.classList.add('open');
-  state.floatUserScrolledUp = false;
-  scrollChatToBottom(true);
-  const inp = document.getElementById('floatCanwuInput');
-  if (inp) {
-    if (prefillPrompt) {
-      inp.value = prefillPrompt;
-      autoResizeInput(inp);
-      sendFloatCanwuMessage();
-    } else {
-      setTimeout(() => inp.focus(), 120);
-    }
-  }
+  openCanwuPanel(prefillPrompt || '', Boolean(prefillPrompt));
 }
 
 function closeFloatCanwuDrawer() {
