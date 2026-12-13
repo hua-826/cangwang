@@ -1984,20 +1984,7 @@ function updateInlineFsLuopan(val) {
 function renderFengshuiCastForm(wrap) {
   const meta = getLuopanMeta(castState.fsHeading);
   wrap.innerHTML = `
-    <div class="flat-section" style="padding-top:4px;">
-      <div class="card" style="padding:14px 15px;border-color:var(--accent);cursor:pointer;" onclick="openFengshui3DModal(0)">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">
-          <strong style="font-family:'Songti SC',serif;font-size:17px;color:var(--text);">✦ 3D 风水实景学堂（5 大场景）</strong>
-          <span class="pill-mini xs accent">俯瞰 + 第一人称 ›</span>
-        </div>
-        <div style="font-size:12.5px;color:var(--text-2);line-height:1.6;">
-          1. 山水峦头四象 ｜ 2. 城市买房形煞 ｜ 3. 三室两厅阳宅 ｜ 4. 小户型避坑 ｜ 5. 商铺办公招财
-        </div>
-        <div style="font-size:11.5px;color:var(--text-3);margin-top:5px;">融汇《葬书》《撼龙经》《雪心赋》《阳宅三要》《八宅明镜》《沈氏玄空学》</div>
-      </div>
-    </div>
-
-    <div class="flat-section" style="text-align:center;">
+    <div class="flat-section" style="padding-top:4px;text-align:center;">
       <div class="card-head" style="margin-bottom:6px;">
         <span class="card-title">三合三元综合电子罗盘</span>
         <button class="pill-mini xs accent" onclick="state.compass.heading=castState.fsHeading;openCompassOverlay()">全屏超大详盘 ›</button>
