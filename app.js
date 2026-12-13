@@ -2138,11 +2138,11 @@ function dismissSplashScreen() {
   const el = document.getElementById('splashScreen');
   if (!el || el.classList.contains('fade-out')) return;
   el.classList.add('fade-out');
-  setTimeout(() => { el.style.display = 'none'; }, 480);
+  setTimeout(() => { el.style.display = 'none'; }, 580);
 }
 
 async function initApp() {
-  setTimeout(dismissSplashScreen, 1480);
+  setTimeout(dismissSplashScreen, 1850);
   await openDB();
   await loadAllFromDB();
   applyVisualTheme();
@@ -2171,7 +2171,7 @@ async function initApp() {
       swRefreshed = true;
       location.reload();
     });
-    navigator.serviceWorker.register('./sw.js?v=29', { updateViaCache: 'none' })
+    navigator.serviceWorker.register('./sw.js?v=30', { updateViaCache: 'none' })
       .then(reg => { if (reg && typeof reg.update === 'function') reg.update().catch(() => {}); })
       .catch(() => {});
   }
@@ -2187,7 +2187,7 @@ async function initApp() {
 }
 
 async function forceRefreshAppVersion() {
-  showToast('正在清理旧缓存并拉取最新版 v29...');
+  showToast('正在清理旧缓存并拉取最新版 v30...');
   try {
     if ('caches' in window) {
       const keys = await caches.keys();
@@ -2199,7 +2199,7 @@ async function forceRefreshAppVersion() {
     }
   } catch (e) {}
   const base = location.origin + location.pathname;
-  location.replace(`${base}?v=29&t=${Date.now()}`);
+  location.replace(`${base}?v=30&t=${Date.now()}`);
 }
 
 function askOnlyThisBook(bookId) {

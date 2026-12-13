@@ -150,9 +150,11 @@ function closeOverlay(id) {
 
 function applyVisualTheme() {
   const t = state.settings.theme || 'shuimo';
+  try { localStorage.setItem('canwu_theme', t); } catch (e) {}
   if (t === 'shuimo') document.documentElement.removeAttribute('data-theme');
   else document.documentElement.setAttribute('data-theme', t);
   const bgMap = { shuimo: '#F4F2EC', jade: '#F3F5F5', night: '#111312' };
+  document.documentElement.style.background = bgMap[t] || '#F4F2EC';
   const mc = document.getElementById('metaThemeColor');
   if (mc) mc.setAttribute('content', bgMap[t] || '#F4F2EC');
   document.getElementById('appShell')?.setAttribute('data-realm', state.mainTab === 'canwu' ? state.canwuRoom : state.category);
