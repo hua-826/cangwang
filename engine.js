@@ -838,10 +838,22 @@ const LUOPAN_TRIGRAMS = [
   { deg: 270, sym: '☱', name: '兑' }, { deg: 315, sym: '☰', name: '乾' }
 ];
 const LUOPAN_STYLES = {
-  ebony:  { name: '乌木金盘', outer: '#1C1410', ring1: '#281D16', ring2: '#1E1510', ring3: '#2C2018', inner: '#17110D', line: 'rgba(218,178,104,0.42)', text: '#EAD19A', red: '#E25B4A', gold: '#F2C97D', tick: '#C7A15B' },
-  bronze: { name: '古铜宣纸', outer: '#DFD2B6', ring1: '#EFE6D2', ring2: '#E5D8BC', ring3: '#F4EDE0', inner: '#FAF5EB', line: 'rgba(90,66,38,0.34)', text: '#2E2318', red: '#AD3428', gold: '#7E5722', tick: '#6A5337' },
-  ivory:  { name: '象牙水墨', outer: '#E8E4DA', ring1: '#F6F3EC', ring2: '#ECE8DF', ring3: '#F9F7F2', inner: '#FFFFFF', line: 'rgba(42,50,46,0.28)', text: '#202624', red: '#A63D33', gold: '#3D6B62', tick: '#56625D' }
+  ebony:  { name: '古檀金盘', outer: '#1B130E', ring1: '#271C15', ring2: '#1F1611', ring3: '#2D2118', inner: '#150F0B', line: 'rgba(218,178,104,0.40)', text: '#EDD6A2', red: '#E55B4B', gold: '#F3CC7E', tick: '#C7A15B' },
+  bronze: { name: '黄铜刻盘', outer: '#DCCEB0', ring1: '#EFE5CE', ring2: '#E4D6B8', ring3: '#F5EEDD', inner: '#FAF5E8', line: 'rgba(90,66,38,0.34)', text: '#2B2015', red: '#B32E22', gold: '#7B531D', tick: '#6A5337' },
+  ivory:  { name: '宣纸朱墨', outer: '#E6E2D8', ring1: '#F6F3EC', ring2: '#ECE8DF', ring3: '#FAF8F3', inner: '#FFFFFF', line: 'rgba(42,50,46,0.26)', text: '#1F2422', red: '#B32613', gold: '#3A6B62', tick: '#56625D' }
 };
+const LUOPAN_XIU_28 = ['角','亢','氐','房','心','尾','箕','斗','牛','女','虚','危','室','壁','奎','娄','胃','昴','毕','觜','参','井','鬼','柳','星','张','翼','轸'];
+const LUOPAN_CHUANSHAN_72 = (() => {
+  const arr = [];
+  for (let i = 0; i < 72; i++) {
+    if (i % 6 === 0) arr.push('空');
+    else {
+      const idx = (i - Math.floor(i / 6) - 1 + 60) % 60;
+      arr.push(STEMS[idx % 10] + BRANCHES[idx % 12]);
+    }
+  }
+  return arr;
+})();
 
 function getLuopanMeta(rawDeg) {
   const deg = ((Number(rawDeg) || 0) % 360 + 360) % 360;
@@ -849,91 +861,123 @@ function getLuopanMeta(rawDeg) {
   const towardIdx = Math.floor(shifted / 15) % 24;
   const sitIdx = (towardIdx + 12) % 24;
   const offsetInMount = (shifted % 15) - 7.5;
-  let jianDesc = '正向正线';
-  if (offsetInMount <= -4.5) jianDesc = `兼${LUOPAN_MOUNTAINS[(towardIdx + 23) % 24]}（偏左）`;
-  else if (offsetInMount >= 4.5) jianDesc = `兼${LUOPAN_MOUNTAINS[(towardIdx + 1) % 24]}（偏右）`;
+  let jianDesc = '正向正线（珠宝线）';
+  let warnKong = '';
+  if (Math.abs(offsetInMount) >= 6.0) {
+    jianDesc = `大空亡骑缝（${LUOPAN_MOUNTAINS[towardIdx]}/${LUOPAN_MOUNTAINS[(towardIdx + (offsetInMount > 0 ? 1 : 23)) % 24]}交界）`;
+    warnKong = '大空亡忌立向';
+  } else if (offsetInMount <= -4.2) {
+    jianDesc = `兼${LUOPAN_MOUNTAINS[(towardIdx + 23) % 24]}（左偏${Math.abs(offsetInMount).toFixed(1)}°）`;
+  } else if (offsetInMount >= 4.2) {
+    jianDesc = `兼${LUOPAN_MOUNTAINS[(towardIdx + 1) % 24]}（右偏${offsetInMount.toFixed(1)}°）`;
+  }
   const sitM = LUOPAN_MOUNTAINS[sitIdx], towardM = LUOPAN_MOUNTAINS[towardIdx];
+  const renM = LUOPAN_MOUNTAINS[Math.floor(((deg + 15) % 360) / 15) % 24];
+  const tianM = LUOPAN_MOUNTAINS[Math.floor((deg % 360) / 15) % 24];
+  const chuanIdx = Math.floor((deg % 360) / 5) % 72;
+  const chuanLong = LUOPAN_CHUANSHAN_72[chuanIdx];
+  const chuanDesc = chuanLong === '空' ? '大空亡（忌）' : (['丙','庚'].includes(chuanLong[0]) ? `${chuanLong}（旺相正气）` : (['甲','壬'].includes(chuanLong[0]) ? `${chuanLong}（孤虚差错）` : `${chuanLong}（平）`));
+  const xiuName = LUOPAN_XIU_28[Math.floor((deg / 360) * 28) % 28] + '宿';
   const eastMounts = new Set(['壬','子','癸','甲','卯','乙','辰','巽','巳','丙','午','丁']);
-  const zhaiGroup = eastMounts.has(sitM) ? '东四宅（坎离震巽）' : '西四宅（乾坤艮兑）';
-  return { deg, sitM, towardM, jianDesc, zhaiGroup };
+  const zhaiGroup = eastMounts.has(sitM) ? '东四宅' : '西四宅';
+  return { deg, sitM, towardM, renM, tianM, chuanDesc, xiuName, jianDesc, warnKong, zhaiGroup };
 }
 
-function buildInkLuopanSvg(deg, showCross = true, size = 296, styleKey = 'ebony') {
+function buildInkLuopanSvg(deg, showCross = true, styleKey = 'ebony') {
   const pal = LUOPAN_STYLES[styleKey] || LUOPAN_STYLES.ebony;
-  const cx = 200, cy = 200;
-  // 1. 外圈 360 度精密分度线（每1°细线、每5°中线、每15°粗线+度数）
+  const cx = 280, cy = 280;
+  // 1. 周天 360° 精密分度圈 r=274~246
   let ticks = '';
   for (let a = 0; a < 360; a += 2) {
     const rad = (a - 90) * Math.PI / 180;
-    const is15 = a % 15 === 0, is5 = a % 10 === 0;
-    const r1 = 195, r2 = is15 ? 182 : (is5 ? 186 : 190);
-    ticks += `<line x1="${(cx+r1*Math.cos(rad)).toFixed(1)}" y1="${(cy+r1*Math.sin(rad)).toFixed(1)}" x2="${(cx+r2*Math.cos(rad)).toFixed(1)}" y2="${(cy+r2*Math.sin(rad)).toFixed(1)}" stroke="${is15?pal.gold:pal.tick}" stroke-width="${is15?1.15:0.65}" opacity="${is15?0.95:0.65}"/>`;
-    if (a % 30 === 0) {
-      const tx = cx + 173 * Math.cos(rad), ty = cy + 173 * Math.sin(rad);
-      ticks += `<text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-size="8" font-weight="600" fill="${pal.gold}" transform="rotate(${a} ${tx.toFixed(1)} ${ty.toFixed(1)})">${a}°</text>`;
+    const is15 = a % 15 === 0, is10 = a % 10 === 0;
+    const r1 = 274, r2 = is15 ? 260 : (is10 ? 264 : 268);
+    ticks += `<line x1="${(cx+r1*Math.cos(rad)).toFixed(1)}" y1="${(cy+r1*Math.sin(rad)).toFixed(1)}" x2="${(cx+r2*Math.cos(rad)).toFixed(1)}" y2="${(cy+r2*Math.sin(rad)).toFixed(1)}" stroke="${is15?pal.gold:pal.tick}" stroke-width="${is15?1.2:0.65}" opacity="${is15?0.95:0.65}"/>`;
+    if (a % 15 === 0) {
+      const tx = cx + 251 * Math.cos(rad), ty = cy + 251 * Math.sin(rad);
+      ticks += `<text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-size="8.5" font-weight="600" fill="${pal.gold}" transform="rotate(${a} ${tx.toFixed(1)} ${ty.toFixed(1)})">${a}°</text>`;
     }
   }
-  // 2. 天盘缝针二十四山（右旋 7.5°） r=155
+  // 2. 二十八宿天星圈 r=230
+  let xiuTexts = '';
+  LUOPAN_XIU_28.forEach((x, i) => {
+    const step = 360 / 28, angle = i * step + step / 2, rad = (angle - 90) * Math.PI / 180;
+    const tx = cx + 231 * Math.cos(rad), ty = cy + 231 * Math.sin(rad);
+    const sep = (i * step - 90) * Math.PI / 180;
+    xiuTexts += `<line x1="${(cx+220*Math.cos(sep)).toFixed(1)}" y1="${(cy+220*Math.sin(sep)).toFixed(1)}" x2="${(cx+242*Math.cos(sep)).toFixed(1)}" y2="${(cy+242*Math.sin(sep)).toFixed(1)}" stroke="${pal.line}" stroke-width="0.6"/>`;
+    xiuTexts += `<text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-size="10.5" font-family="Songti SC, serif" fill="${pal.text}" opacity="0.88" transform="rotate(${angle} ${tx.toFixed(1)} ${ty.toFixed(1)})">${x}</text>`;
+  });
+  // 3. 天盘缝针二十四山（右旋 7.5°，纳水） r=207
   let tianTexts = '';
   LUOPAN_MOUNTAINS.forEach((m, i) => {
     const angle = i * 15 + 7.5, rad = (angle - 90) * Math.PI / 180;
-    const tx = cx + 154 * Math.cos(rad), ty = cy + 154 * Math.sin(rad);
+    const tx = cx + 207 * Math.cos(rad), ty = cy + 207 * Math.sin(rad);
     const sep = (angle - 7.5 - 90) * Math.PI / 180;
-    tianTexts += `<line x1="${(cx+143*Math.cos(sep)).toFixed(1)}" y1="${(cy+143*Math.sin(sep)).toFixed(1)}" x2="${(cx+165*Math.cos(sep)).toFixed(1)}" y2="${(cy+165*Math.sin(sep)).toFixed(1)}" stroke="${pal.line}" stroke-width="0.6"/>`;
-    tianTexts += `<text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-size="9.5" fill="${i%2===0?pal.text:pal.gold}" opacity="0.88" transform="rotate(${angle} ${tx.toFixed(1)} ${ty.toFixed(1)})">${m}</text>`;
+    tianTexts += `<line x1="${(cx+194*Math.cos(sep)).toFixed(1)}" y1="${(cy+194*Math.sin(sep)).toFixed(1)}" x2="${(cx+220*Math.cos(sep)).toFixed(1)}" y2="${(cy+220*Math.sin(sep)).toFixed(1)}" stroke="${pal.line}" stroke-width="0.65"/>`;
+    tianTexts += `<text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-size="11.5" font-weight="600" fill="${i%2===0?pal.text:pal.gold}" transform="rotate(${angle} ${tx.toFixed(1)} ${ty.toFixed(1)})">${m}</text>`;
   });
-  // 3. 人盘中针二十四山（左旋 7.5°） r=131
+  // 4. 人盘中针二十四山（左旋 7.5°，消砂） r=181
   let renTexts = '';
   LUOPAN_MOUNTAINS.forEach((m, i) => {
     const angle = i * 15 - 7.5, rad = (angle - 90) * Math.PI / 180;
-    const tx = cx + 131 * Math.cos(rad), ty = cy + 131 * Math.sin(rad);
+    const tx = cx + 181 * Math.cos(rad), ty = cy + 181 * Math.sin(rad);
     const sep = (angle - 7.5 - 90) * Math.PI / 180;
-    renTexts += `<line x1="${(cx+120*Math.cos(sep)).toFixed(1)}" y1="${(cy+120*Math.sin(sep)).toFixed(1)}" x2="${(cx+143*Math.cos(sep)).toFixed(1)}" y2="${(cy+143*Math.sin(sep)).toFixed(1)}" stroke="${pal.line}" stroke-width="0.6"/>`;
-    renTexts += `<text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-size="10" fill="${pal.text}" opacity="0.92" transform="rotate(${angle} ${tx.toFixed(1)} ${ty.toFixed(1)})">${m}</text>`;
+    renTexts += `<line x1="${(cx+168*Math.cos(sep)).toFixed(1)}" y1="${(cy+168*Math.sin(sep)).toFixed(1)}" x2="${(cx+194*Math.cos(sep)).toFixed(1)}" y2="${(cy+194*Math.sin(sep)).toFixed(1)}" stroke="${pal.line}" stroke-width="0.65"/>`;
+    renTexts += `<text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-size="11.5" font-weight="600" fill="${pal.text}" opacity="0.92" transform="rotate(${angle} ${tx.toFixed(1)} ${ty.toFixed(1)})">${m}</text>`;
   });
-  // 4. 地盘正针二十四山（核心主层） r=104
+  // 5. 穿山七十二龙（每格 5°） r=155
+  let chuanTexts = '';
+  LUOPAN_CHUANSHAN_72.forEach((cl, i) => {
+    const angle = i * 5 + 2.5, rad = (angle - 90) * Math.PI / 180;
+    const tx = cx + 155 * Math.cos(rad), ty = cy + 155 * Math.sin(rad);
+    const sep = (i * 5 - 90) * Math.PI / 180;
+    chuanTexts += `<line x1="${(cx+142*Math.cos(sep)).toFixed(1)}" y1="${(cy+142*Math.sin(sep)).toFixed(1)}" x2="${(cx+168*Math.cos(sep)).toFixed(1)}" y2="${(cy+168*Math.sin(sep)).toFixed(1)}" stroke="${pal.line}" stroke-width="0.45"/>`;
+    chuanTexts += `<text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-size="6.8" fill="${cl==='空'?pal.red:pal.gold}" opacity="0.9" transform="rotate(${angle} ${tx.toFixed(1)} ${ty.toFixed(1)})">${cl}</text>`;
+  });
+  // 6. 地盘正针二十四山（最核心主层） r=124
   const redMounts = new Set(['壬','子','癸','丙','午','丁','甲','卯','乙','庚','酉','辛']);
   let diTexts = '';
   LUOPAN_MOUNTAINS.forEach((m, i) => {
     const angle = i * 15, rad = (angle - 90) * Math.PI / 180;
-    const tx = cx + 104 * Math.cos(rad), ty = cy + 104 * Math.sin(rad);
+    const tx = cx + 124 * Math.cos(rad), ty = cy + 124 * Math.sin(rad);
     const sep = (angle - 7.5 - 90) * Math.PI / 180;
-    diTexts += `<line x1="${(cx+88*Math.cos(sep)).toFixed(1)}" y1="${(cy+88*Math.sin(sep)).toFixed(1)}" x2="${(cx+120*Math.cos(sep)).toFixed(1)}" y2="${(cy+120*Math.sin(sep)).toFixed(1)}" stroke="${pal.line}" stroke-width="0.85"/>`;
-    diTexts += `<text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-size="13.5" font-weight="700" font-family="Songti SC, serif" fill="${redMounts.has(m)?pal.red:pal.text}" transform="rotate(${angle} ${tx.toFixed(1)} ${ty.toFixed(1)})">${m}</text>`;
+    diTexts += `<line x1="${(cx+106*Math.cos(sep)).toFixed(1)}" y1="${(cy+106*Math.sin(sep)).toFixed(1)}" x2="${(cx+142*Math.cos(sep)).toFixed(1)}" y2="${(cy+142*Math.sin(sep)).toFixed(1)}" stroke="${pal.line}" stroke-width="0.9"/>`;
+    diTexts += `<text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-size="16" font-weight="700" font-family="Songti SC, serif" fill="${redMounts.has(m)?pal.red:pal.text}" transform="rotate(${angle} ${tx.toFixed(1)} ${ty.toFixed(1)})">${m}</text>`;
   });
-  // 5. 八卦环 r=71
+  // 7. 后天八卦与卦画环 r=86 / 64
   let guaTexts = '';
   LUOPAN_TRIGRAMS.forEach(g => {
     const rad = (g.deg - 90) * Math.PI / 180;
-    const tx = cx + 75 * Math.cos(rad), ty = cy + 75 * Math.sin(rad);
-    const sx = cx + 57 * Math.cos(rad), sy = cy + 57 * Math.sin(rad);
+    const tx = cx + 88 * Math.cos(rad), ty = cy + 88 * Math.sin(rad);
+    const sx = cx + 66 * Math.cos(rad), sy = cy + 66 * Math.sin(rad);
     const sep = (g.deg - 22.5 - 90) * Math.PI / 180;
-    guaTexts += `<line x1="${(cx+44*Math.cos(sep)).toFixed(1)}" y1="${(cy+44*Math.sin(sep)).toFixed(1)}" x2="${(cx+88*Math.cos(sep)).toFixed(1)}" y2="${(cy+88*Math.sin(sep)).toFixed(1)}" stroke="${pal.line}" stroke-width="0.8"/>`;
-    guaTexts += `<text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-size="11.5" font-weight="700" font-family="Songti SC, serif" fill="${pal.gold}" transform="rotate(${g.deg} ${tx.toFixed(1)} ${ty.toFixed(1)})">${g.name}</text>`;
-    guaTexts += `<text x="${sx.toFixed(1)}" y="${sy.toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-size="13" fill="${pal.text}" opacity="0.85" transform="rotate(${g.deg} ${sx.toFixed(1)} ${sy.toFixed(1)})">${g.sym}</text>`;
+    guaTexts += `<line x1="${(cx+48*Math.cos(sep)).toFixed(1)}" y1="${(cy+48*Math.sin(sep)).toFixed(1)}" x2="${(cx+106*Math.cos(sep)).toFixed(1)}" y2="${(cy+106*Math.sin(sep)).toFixed(1)}" stroke="${pal.line}" stroke-width="0.85"/>`;
+    guaTexts += `<text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-size="13.5" font-weight="700" font-family="Songti SC, serif" fill="${pal.gold}" transform="rotate(${g.deg} ${tx.toFixed(1)} ${ty.toFixed(1)})">${g.name}</text>`;
+    guaTexts += `<text x="${sx.toFixed(1)}" y="${sy.toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-size="14.5" fill="${pal.text}" opacity="0.88" transform="rotate(${g.deg} ${sx.toFixed(1)} ${sy.toFixed(1)})">${g.sym}</text>`;
   });
 
-  return `<svg viewBox="0 0 400 400" width="${size}" height="${size}" style="display:block;margin:0 auto;user-select:none;filter:drop-shadow(0 6px 18px rgba(0,0,0,0.28));">
-    <g transform="rotate(${(-deg).toFixed(1)} 200 200)">
-      <circle cx="200" cy="200" r="196" fill="${pal.outer}" stroke="${pal.gold}" stroke-width="2.4"/>
-      <circle cx="200" cy="200" r="165" fill="${pal.ring1}" stroke="${pal.line}" stroke-width="1"/>
-      <circle cx="200" cy="200" r="143" fill="${pal.ring2}" stroke="${pal.line}" stroke-width="1"/>
-      <circle cx="200" cy="200" r="120" fill="${pal.ring3}" stroke="${pal.gold}" stroke-width="1.2"/>
-      <circle cx="200" cy="200" r="88" fill="${pal.ring1}" stroke="${pal.line}" stroke-width="1"/>
-      <circle cx="200" cy="200" r="44" fill="${pal.inner}" stroke="${pal.gold}" stroke-width="1.4"/>
-      ${ticks}${tianTexts}${renTexts}${diTexts}${guaTexts}
-      <!-- 天池海底红线与磁针 -->
-      <line x1="200" y1="162" x2="200" y2="238" stroke="${pal.red}" stroke-width="1.4" opacity="0.85"/>
-      <circle cx="200" cy="171" r="3" fill="none" stroke="${pal.red}" stroke-width="1.2"/>
-      <polygon points="200,164 196,200 204,200" fill="${pal.red}"/>
-      <polygon points="200,236 196,200 204,200" fill="${pal.gold}" opacity="0.8"/>
-      <circle cx="200" cy="200" r="4.5" fill="${pal.gold}"/>
+  return `<svg viewBox="0 0 560 560" style="display:block;width:100%;height:100%;user-select:none;filter:drop-shadow(0 8px 22px rgba(0,0,0,0.28));">
+    <g id="luopanRotGroup" transform="rotate(${(-deg).toFixed(2)} 280 280)">
+      <circle cx="280" cy="280" r="276" fill="${pal.outer}" stroke="${pal.gold}" stroke-width="2.6"/>
+      <circle cx="280" cy="280" r="242" fill="${pal.ring1}" stroke="${pal.line}" stroke-width="1"/>
+      <circle cx="280" cy="280" r="220" fill="${pal.ring2}" stroke="${pal.line}" stroke-width="1"/>
+      <circle cx="280" cy="280" r="194" fill="${pal.ring1}" stroke="${pal.line}" stroke-width="1"/>
+      <circle cx="280" cy="280" r="168" fill="${pal.ring2}" stroke="${pal.line}" stroke-width="1"/>
+      <circle cx="280" cy="280" r="142" fill="${pal.ring3}" stroke="${pal.gold}" stroke-width="1.35"/>
+      <circle cx="280" cy="280" r="106" fill="${pal.ring1}" stroke="${pal.line}" stroke-width="1"/>
+      <circle cx="280" cy="280" r="48" fill="${pal.inner}" stroke="${pal.gold}" stroke-width="1.5"/>
+      ${ticks}${xiuTexts}${tianTexts}${renTexts}${chuanTexts}${diTexts}${guaTexts}
+      <line x1="280" y1="238" x2="280" y2="322" stroke="${pal.red}" stroke-width="1.5" opacity="0.85"/>
+      <circle cx="280" cy="248" r="3.5" fill="none" stroke="${pal.red}" stroke-width="1.3"/>
+      <polygon points="280,240 275,280 285,280" fill="${pal.red}"/>
+      <polygon points="280,320 275,280 285,280" fill="${pal.gold}" opacity="0.82"/>
+      <circle cx="280" cy="280" r="5" fill="${pal.gold}"/>
     </g>
     ${showCross ? `
-      <line x1="200" y1="4" x2="200" y2="396" stroke="#E04B3E" stroke-width="1.4" stroke-dasharray="5 3" opacity="0.88"/>
-      <line x1="4" y1="200" x2="396" y2="200" stroke="#E04B3E" stroke-width="1.2" stroke-dasharray="5 3" opacity="0.72"/>
+      <line x1="280" y1="4" x2="280" y2="556" stroke="#E04B3E" stroke-width="1.5" stroke-dasharray="6 4" opacity="0.9"/>
+      <line x1="4" y1="280" x2="556" y2="280" stroke="#E04B3E" stroke-width="1.3" stroke-dasharray="6 4" opacity="0.72"/>
     ` : ''}
-    <polygon points="200,1 193,14 207,14" fill="#E04B3E"/>
+    <polygon points="280,1 272,16 288,16" fill="#E04B3E"/>
   </svg>`;
 }
 
@@ -975,6 +1019,59 @@ function openCompassOverlay() {
   renderCompassOverlay();
   openOverlay('compassOverlay');
 }
+function updateCompassLiveTransform() {
+  castState.fsHeading = state.compass.heading;
+  const meta = getLuopanMeta(state.compass.heading);
+  const zoom = Number(state.compass.zoom || 1);
+  const rotG = document.getElementById('luopanRotGroup');
+  if (rotG) rotG.setAttribute('transform', `rotate(${(-meta.deg).toFixed(2)} 280 280)`);
+  const inlineG = document.querySelector('#fsInlineLuopanBox #luopanRotGroup');
+  if (inlineG) inlineG.setAttribute('transform', `rotate(${(-meta.deg).toFixed(2)} 280 280)`);
+  const t1 = document.getElementById('fsInlineTitle'); if (t1) t1.textContent = `坐${meta.sitM}向${meta.towardM}（${meta.deg.toFixed(0)}°）`;
+  const t2 = document.getElementById('fsInlineSub'); if (t2) t2.textContent = `${meta.jianDesc} · ${meta.zhaiGroup} · 穿山龙${meta.chuanDesc}`;
+  const zBox = document.getElementById('luopanZoomBox');
+  if (zBox) zBox.style.transform = `scale(${zoom.toFixed(2)})`;
+  const el1 = document.getElementById('lpSitToward'); if (el1) el1.textContent = `坐${meta.sitM}向${meta.towardM}`;
+  const el2 = document.getElementById('lpSubMeta'); if (el2) el2.innerHTML = `${escapeHtml(meta.jianDesc)} · ${meta.zhaiGroup}${meta.warnKong ? ` · <strong style="color:var(--seal);">${meta.warnKong}</strong>` : ''}`;
+  const el3 = document.getElementById('lpDegVal'); if (el3) el3.textContent = `${meta.deg.toFixed(1)}°`;
+  const el4 = document.getElementById('lpZoomLbl'); if (el4) el4.textContent = `放大镜 ${zoom.toFixed(1)}x`;
+  const el5 = document.getElementById('lpDegSlider'); if (el5 && document.activeElement !== el5) el5.value = Math.round(meta.deg);
+  const el6 = document.getElementById('lpDetailStrip');
+  if (el6) el6.innerHTML = `<span>穿山龙：<strong>${meta.chuanDesc}</strong></span><span>人盘消砂：<strong>${meta.renM}</strong></span><span>天盘纳水：<strong>${meta.tianM}</strong></span><span>天星：<strong>${meta.xiuName}</strong></span>`;
+  const el7 = document.getElementById('lpAiBtnTxt'); if (el7) el7.textContent = `让参悟结合「坐${meta.sitM}向${meta.towardM}」与飞星解析`;
+}
+
+function bindLuopanDirectSpin() {
+  const stage = document.getElementById('luopanTouchStage');
+  if (!stage || stage._spinBound) return;
+  stage._spinBound = true;
+  let dragging = false, lastAngle = 0;
+  const getPtrAngle = (x, y) => {
+    const r = stage.getBoundingClientRect();
+    return Math.atan2(y - (r.top + r.height / 2), x - (r.left + r.width / 2)) * 180 / Math.PI;
+  };
+  const onStart = (x, y) => {
+    if (state.compass.locked) return;
+    dragging = true;
+    lastAngle = getPtrAngle(x, y);
+  };
+  const onMove = (x, y) => {
+    if (!dragging || state.compass.locked) return;
+    const cur = getPtrAngle(x, y);
+    let diff = cur - lastAngle;
+    if (diff > 180) diff -= 360;
+    if (diff < -180) diff += 360;
+    lastAngle = cur;
+    state.compass.heading = ((state.compass.heading - diff) % 360 + 360) % 360;
+    state.compass.stability = '手拨微调';
+    requestAnimationFrame(updateCompassLiveTransform);
+  };
+  stage.addEventListener('pointerdown', e => { stage.setPointerCapture?.(e.pointerId); onStart(e.clientX, e.clientY); });
+  stage.addEventListener('pointermove', e => { if (dragging) { e.preventDefault(); onMove(e.clientX, e.clientY); } });
+  stage.addEventListener('pointerup', () => { dragging = false; });
+  stage.addEventListener('pointercancel', () => { dragging = false; });
+}
+
 function renderCompassOverlay() {
   const meta = getLuopanMeta(state.compass.heading);
   const styleKey = state.compass.styleKey || 'ebony';
@@ -983,9 +1080,9 @@ function renderCompassOverlay() {
   const starInfo = { 1:['一白贪狼','桃花人缘',true],2:['二黑巨门','病符宜静',false],3:['三碧禄存','是非口舌',false],4:['四绿文曲','文昌学业',true],5:['五黄廉贞','煞位忌动',false],6:['六白武曲','偏财贵人',true],7:['七赤破军','破财防盗',false],8:['八白左辅','正财旺位',true],9:['九紫右弼','喜庆旺运',true] };
   const center = ((11 - ((state.compass.year - 2000) % 9)) % 9) || 9;
   const stars = [['东南',-1],['正南',4],['西南',-3],['正东',-2],['中宫',0],['正西',2],['东北',3],['正北',-4],['西北',1]].map(([dir, off]) => { const n = ((center + off - 1 + 18) % 9) + 1; return { dir, star: starInfo[n][0], desc: starInfo[n][1], good: starInfo[n][2] }; });
-  const tilt = state.compass.tiltInfo || '水平校准：放平手机测最准';
+  const tilt = state.compass.tiltInfo || '单指拨盘或滑块 60fps 丝滑转动';
   document.getElementById('compassScrollArea').innerHTML = `
-    <div class="card" style="text-align:center;padding:14px 13px;">
+    <div class="flat-section" style="padding-top:4px;text-align:center;">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:6px;flex-wrap:wrap;">
         <span class="pill-mini xs accent">${escapeHtml(state.compass.stability)}</span>
         <div style="display:flex;gap:5px;flex-wrap:wrap;">
@@ -994,43 +1091,50 @@ function renderCompassOverlay() {
           <button class="pill-mini xs ${state.compass.locked?'seal':''}" onclick="state.compass.locked=!state.compass.locked;renderCompassOverlay()">${state.compass.locked?'已锁':'锁定'}</button>
         </div>
       </div>
-      <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px;border-radius:12px;background:var(--bg);margin-bottom:8px;">
-        <div style="text-align:left;">
-          <div style="font-family:'Songti SC',serif;font-size:21px;font-weight:700;color:var(--text);">坐${meta.sitM}向${meta.towardM}</div>
-          <div style="font-size:11.5px;color:var(--text-3);">${meta.jianDesc} · ${meta.zhaiGroup}</div>
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-radius:14px;background:var(--surface);border:1px solid var(--border);margin-bottom:8px;">
+        <div style="text-align:left;min-width:0;">
+          <div id="lpSitToward" style="font-family:'Songti SC',serif;font-size:22px;font-weight:700;color:var(--text);">坐${meta.sitM}向${meta.towardM}</div>
+          <div id="lpSubMeta" style="font-size:11.5px;color:var(--text-3);margin-top:2px;">${escapeHtml(meta.jianDesc)} · ${meta.zhaiGroup}${meta.warnKong ? ` · <strong style="color:var(--seal);">${meta.warnKong}</strong>` : ''}</div>
         </div>
-        <div style="text-align:right;">
-          <div style="font-size:20px;font-weight:700;color:var(--seal);">${meta.deg.toFixed(1)}°</div>
-          <div style="font-size:11px;color:var(--text-3);">${escapeHtml(tilt)}</div>
+        <div style="text-align:right;flex-shrink:0;">
+          <div id="lpDegVal" style="font-size:21px;font-weight:700;color:var(--seal);">${meta.deg.toFixed(1)}°</div>
+          <div style="font-size:10.5px;color:var(--text-3);">${escapeHtml(tilt)}</div>
         </div>
       </div>
-      <div style="display:flex;justify-content:center;gap:6px;margin-bottom:8px;">
-        ${Object.entries(LUOPAN_STYLES).map(([k, v]) => `<button class="chip ${styleKey===k?'accent':''}" style="padding:4px 10px;font-size:12px;" onclick="state.compass.styleKey='${k}';renderCompassOverlay()">${v.name}</button>`).join('')}
+      <div id="lpDetailStrip" style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 8px;padding:7px 10px;border-radius:11px;background:var(--surface);border:1px solid var(--border);font-size:11.5px;color:var(--text-2);margin-bottom:9px;text-align:left;">
+        <span>穿山龙：<strong>${meta.chuanDesc}</strong></span>
+        <span>人盘消砂：<strong>${meta.renM}</strong></span>
+        <span>天盘纳水：<strong>${meta.tianM}</strong></span>
+        <span>天星：<strong>${meta.xiuName}</strong></span>
       </div>
-      <div style="position:relative;width:100%;max-width:316px;height:316px;margin:0 auto;border-radius:18px;overflow:hidden;background:${arOn?'#000':'transparent'};display:flex;align-items:center;justify-content:center;">
+      <div style="display:flex;justify-content:center;gap:6px;margin-bottom:9px;">
+        ${Object.entries(LUOPAN_STYLES).map(([k, v]) => `<button class="chip ${styleKey===k?'accent':''}" style="padding:4px 11px;font-size:12px;" onclick="state.compass.styleKey='${k}';renderCompassOverlay()">${v.name}</button>`).join('')}
+      </div>
+      <div id="luopanTouchStage" style="position:relative;width:100%;max-width:366px;aspect-ratio:1/1;margin:0 auto;border-radius:20px;overflow:hidden;background:${arOn?'#000':'transparent'};display:flex;align-items:center;justify-content:center;touch-action:none;cursor:grab;">
         ${arOn ? `<video id="luopanArVideo" autoplay playsinline muted style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0.85;"></video>` : ''}
-        <div style="position:relative;z-index:2;transform:scale(${zoom});transition:transform 0.12s;opacity:${arOn?'0.82':'1'};">
-          ${buildInkLuopanSvg(meta.deg, state.compass.showCross !== false, 304, styleKey)}
+        <div id="luopanZoomBox" style="position:relative;z-index:2;width:100%;height:100%;transform:scale(${zoom});transform-origin:center center;will-change:transform;opacity:${arOn?'0.82':'1'};">
+          ${buildInkLuopanSvg(meta.deg, state.compass.showCross !== false, styleKey)}
         </div>
       </div>
-      <div style="display:flex;align-items:center;gap:8px;margin-top:10px;">
-        <span style="font-size:11.5px;color:var(--text-3);flex-shrink:0;">放大镜 ${zoom.toFixed(1)}x</span>
-        <input type="range" min="1" max="2.2" step="0.1" value="${zoom}" style="flex:1;accent-color:var(--accent);" oninput="state.compass.zoom=Number(this.value);renderCompassOverlay()" />
-        <button class="pill-mini xs" onclick="state.compass.zoom=1;renderCompassOverlay()">复原</button>
+      <div style="display:flex;align-items:center;gap:8px;margin-top:11px;">
+        <span id="lpZoomLbl" style="font-size:12px;color:var(--text-3);flex-shrink:0;min-width:68px;text-align:left;">放大镜 ${zoom.toFixed(1)}x</span>
+        <input type="range" min="1" max="2.6" step="0.05" value="${zoom}" style="flex:1;accent-color:var(--accent);" oninput="state.compass.zoom=Number(this.value);updateCompassLiveTransform()" />
+        <button class="pill-mini xs" onclick="state.compass.zoom=1;updateCompassLiveTransform();renderCompassOverlay()">复原</button>
       </div>
       <div style="display:flex;align-items:center;gap:8px;margin-top:8px;">
-        <button class="pill-mini xs" onclick="state.compass.heading=(state.compass.heading+359)%360;state.compass.stability='手动微调';renderCompassOverlay()">-1°</button>
-        <input type="range" min="0" max="359" value="${Math.round(meta.deg)}" style="flex:1;accent-color:var(--accent);" oninput="state.compass.heading=Number(this.value);state.compass.stability='手动微调';renderCompassOverlay()" />
-        <button class="pill-mini xs" onclick="state.compass.heading=(state.compass.heading+1)%360;state.compass.stability='手动微调';renderCompassOverlay()">+1°</button>
+        <button class="pill-mini xs" onclick="state.compass.heading=(state.compass.heading+359)%360;state.compass.stability='微调';updateCompassLiveTransform()">-1°</button>
+        <input id="lpDegSlider" type="range" min="0" max="359" step="0.5" value="${Math.round(meta.deg)}" style="flex:1;accent-color:var(--accent);" oninput="state.compass.heading=Number(this.value);state.compass.stability='滑块微调';updateCompassLiveTransform()" />
+        <button class="pill-mini xs" onclick="state.compass.heading=(state.compass.heading+1)%360;state.compass.stability='微调';updateCompassLiveTransform()">+1°</button>
       </div>
-      <div style="font-size:11.5px;color:var(--text-3);margin-top:8px;line-height:1.55;">多层实盘：内起天池海底 → 后天八卦 → 地盘正针 → 人盘中针 → 天盘缝针 → 360°周天分度。点「实景AR」可叠在房间实景上测坐向。</div>
+      <div style="font-size:11.5px;color:var(--text-3);margin-top:8px;line-height:1.55;">三合三元综合实盘：天池海底 → 先后天八卦 → 地盘正针 → 穿山七十二龙 → 人盘中针消砂 → 天盘缝针纳水 → 二十八宿 → 360°精密刻度。</div>
     </div>
-    <div class="card">
+    <div class="flat-section">
       <div class="card-head"><span class="card-title">${state.compass.year} 年玄空飞星吉凶</span><div style="display:flex;gap:6px;"><button class="pill-mini xs" onclick="state.compass.year--;renderCompassOverlay()">‹</button><button class="pill-mini xs" onclick="state.compass.year++;renderCompassOverlay()">›</button></div></div>
       <div class="nine-grid">${stars.map(c => `<div class="nine-cell"><strong>${c.dir}</strong><br/><span style="color:${c.good?'var(--wx-wood)':'var(--seal)'};font-weight:700;">${c.star}</span><br/><span style="font-size:11px;color:var(--text-3);">${c.desc}</span></div>`).join('')}</div>
-      <button class="btn-primary" style="width:100%;margin-top:14px;" onclick="stopLuopanCameraAR();closeOverlay('compassOverlay');castState.fsHeading=state.compass.heading;castState.fsYear=state.compass.year;submitFengshuiAI()">让参悟结合「坐${meta.sitM}向${meta.towardM}」与飞星解析</button>
+      <button class="btn-primary" style="width:100%;margin-top:14px;" id="lpAiBtnTxt" onclick="stopLuopanCameraAR();closeOverlay('compassOverlay');castState.fsHeading=state.compass.heading;castState.fsYear=state.compass.year;submitFengshuiAI()">让参悟结合「坐${meta.sitM}向${meta.towardM}」与飞星解析</button>
     </div>
   `;
+  bindLuopanDirectSpin();
   if (arOn && luopanArStream) {
     setTimeout(() => {
       const vid = document.getElementById('luopanArVideo');
@@ -1867,19 +1971,49 @@ function submitZiweiCast() {
   openGenericResult({ id: uid('arc'), category: '紫微', title: `紫微命盘（${info.year.gz}年 · ${castState.zwGender}）`, group: '默认', createdAt: Date.now(), castTimeStr: formatDateTimeCn(dt), lunarStr: info.lunarStr, lunarFull: info.lunarFull, data: { gz: `${info.year.gz}年 ${info.month.gz}月 ${info.day.gz}日 ${info.hour.gz}时`, wuxingJu: ['水二局','木三局','金四局','土五局','火六局'][(STEMS.indexOf(info.year.s) + mingPos) % 5], sihua: sihuaMap[info.year.s] || '', gongs }, reports: [], note: '', outcome: '', verdict: 'pending' }, false);
 }
 
+function updateInlineFsLuopan(val) {
+  castState.fsHeading = Number(val);
+  state.compass.heading = Number(val);
+  const meta = getLuopanMeta(castState.fsHeading);
+  const g = document.querySelector('#fsInlineLuopanBox #luopanRotGroup');
+  if (g) g.setAttribute('transform', `rotate(${(-meta.deg).toFixed(2)} 280 280)`);
+  const t1 = document.getElementById('fsInlineTitle'); if (t1) t1.textContent = `坐${meta.sitM}向${meta.towardM}（${meta.deg.toFixed(0)}°）`;
+  const t2 = document.getElementById('fsInlineSub'); if (t2) t2.textContent = `${meta.jianDesc} · ${meta.zhaiGroup} · 穿山龙${meta.chuanDesc}`;
+}
+
 function renderFengshuiCastForm(wrap) {
   const meta = getLuopanMeta(castState.fsHeading);
-  wrap.innerHTML = `<div class="card" style="text-align:center;">
-    <div class="card-head">
-      <span class="card-title">水墨二十四山罗盘</span>
-      <button class="pill-mini xs accent" onclick="state.compass.heading=castState.fsHeading;openCompassOverlay()">全屏实测罗盘 ›</button>
+  wrap.innerHTML = `
+    <div class="flat-section" style="padding-top:4px;">
+      <div class="card" style="padding:14px 15px;border-color:var(--accent);cursor:pointer;" onclick="openFengshui3DModal(0)">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">
+          <strong style="font-family:'Songti SC',serif;font-size:17px;color:var(--text);">✦ 3D 风水实景学堂（5 大场景）</strong>
+          <span class="pill-mini xs accent">俯瞰 + 第一人称 ›</span>
+        </div>
+        <div style="font-size:12.5px;color:var(--text-2);line-height:1.6;">
+          1. 山水峦头四象 ｜ 2. 城市买房形煞 ｜ 3. 三室两厅阳宅 ｜ 4. 小户型避坑 ｜ 5. 商铺办公招财
+        </div>
+        <div style="font-size:11.5px;color:var(--text-3);margin-top:5px;">融汇《葬书》《撼龙经》《雪心赋》《阳宅三要》《八宅明镜》《沈氏玄空学》</div>
+      </div>
     </div>
-    <div style="font-family:'Songti SC',serif;font-size:23px;font-weight:700;color:var(--accent);margin:4px 0 2px;">坐${meta.sitM}向${meta.towardM}（${meta.deg.toFixed(0)}°）</div>
-    <div style="font-size:12px;color:var(--text-3);margin-bottom:6px;">${meta.jianDesc} · ${meta.zhaiGroup}</div>
-    ${buildInkLuopanSvg(meta.deg, true, 210)}
-    <input type="range" min="0" max="359" value="${Math.round(meta.deg)}" style="width:100%;accent-color:var(--accent);margin:8px 0;" oninput="castState.fsHeading=Number(this.value);state.compass.heading=Number(this.value);renderDivineView()" />
-    <button class="btn-primary" style="width:100%;margin-top:8px;" onclick="submitFengshuiAI()">让参悟分析坐向与 ${castState.fsYear} 年飞星</button>
-  </div>`;
+
+    <div class="flat-section" style="text-align:center;">
+      <div class="card-head" style="margin-bottom:6px;">
+        <span class="card-title">三合三元综合电子罗盘</span>
+        <button class="pill-mini xs accent" onclick="state.compass.heading=castState.fsHeading;openCompassOverlay()">全屏超大详盘 ›</button>
+      </div>
+      <div id="fsInlineTitle" style="font-family:'Songti SC',serif;font-size:22px;font-weight:700;color:var(--text);margin:2px 0;">坐${meta.sitM}向${meta.towardM}（${meta.deg.toFixed(0)}°）</div>
+      <div id="fsInlineSub" style="font-size:12px;color:var(--text-3);margin-bottom:10px;">${meta.jianDesc} · ${meta.zhaiGroup} · 穿山龙${meta.chuanDesc}</div>
+      <div id="fsInlineLuopanBox" onclick="state.compass.heading=castState.fsHeading;openCompassOverlay()" style="width:100%;max-width:300px;aspect-ratio:1/1;margin:0 auto;cursor:pointer;">
+        ${buildInkLuopanSvg(meta.deg, true, state.compass.styleKey || 'ebony')}
+      </div>
+      <input type="range" min="0" max="359" step="0.5" value="${Math.round(meta.deg)}" style="width:100%;accent-color:var(--accent);margin:12px 0 8px;" oninput="updateInlineFsLuopan(this.value)" />
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <button class="btn-secondary" onclick="state.compass.heading=castState.fsHeading;openCompassOverlay()">放大详看 8 层罗盘</button>
+        <button class="btn-primary" onclick="submitFengshuiAI()">问参悟飞星布局</button>
+      </div>
+    </div>
+  `;
 }
 function enableLiveCompass() {
   const h = e => {
@@ -1895,7 +2029,7 @@ function enableLiveCompass() {
       const spread = Math.max(...state.compass.lastReadings) - Math.min(...state.compass.lastReadings);
       state.compass.stability = spread > 25 && spread < 335 ? '磁场波动 · 请8字晃动校准' : '磁场稳定 · 实测中';
       state.compass.heading = r; castState.fsHeading = r;
-      if (document.getElementById('compassOverlay')?.classList.contains('open')) renderCompassOverlay();
+      if (document.getElementById('compassOverlay')?.classList.contains('open')) requestAnimationFrame(updateCompassLiveTransform);
     }
   };
   if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') DeviceOrientationEvent.requestPermission().then(r => { if (r === 'granted') { window.addEventListener('deviceorientation', h); showToast('已开启陀螺仪，可做8字校准'); } });

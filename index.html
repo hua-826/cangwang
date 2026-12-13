@@ -1210,11 +1210,16 @@ button:active { transform: scale(0.96); }
       </button>
     </div>
 
-    <div class="drawer-section-lbl">罗盘工具</div>
+    <div class="drawer-section-lbl">风水与罗盘工具</div>
     <div class="drawer-menu">
+      <button class="drawer-item" onclick="closeSideDrawer();openFengshui3DModal(0)">
+        <span class="drawer-ico"><svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5z"></path><path d="M2 17l10 5 10-5"></path><path d="M2 12l10 5 10-5"></path></svg></span>
+        <span class="drawer-txt">3D 风水实景学堂</span>
+        <span class="drawer-badge" style="color:var(--accent);">5场景</span>
+      </button>
       <button class="drawer-item" onclick="closeSideDrawer();openCompassOverlay()">
         <span class="drawer-ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon></svg></span>
-        <span class="drawer-txt">电子罗盘</span>
+        <span class="drawer-txt">综合电子罗盘（8层）</span>
       </button>
     </div>
 
@@ -1227,7 +1232,7 @@ button:active { transform: scale(0.96); }
       <button class="drawer-item" onclick="closeSideDrawer();forceRefreshAppVersion()">
         <span class="drawer-ico"><svg viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg></span>
         <span class="drawer-txt">刷新到最新版</span>
-        <span class="drawer-badge" style="color:var(--accent);">v27</span>
+        <span class="drawer-badge" style="color:var(--accent);">v28</span>
       </button>
     </div>
     <div class="drawer-sync-box" id="drawerSyncBox">
@@ -2322,6 +2327,24 @@ button:active { transform: scale(0.96); }
   <div class="scroll-area" id="gua64DetailBody" style="padding-bottom:44px;"></div>
 </div>
 
+<!-- 全屏 3D 风水实景学堂（俯瞰全局 + 第一人称进屋 + 5大经典场景） -->
+<div class="overlay-page" id="fengshui3dOverlay">
+  <header class="top-header">
+    <div class="header-row">
+      <button class="btn-ghost" onclick="closeFengshui3DModal()">‹ 返回</button>
+      <span class="overlay-title">3D 风水实景学堂</span>
+      <button class="pill-mini xs accent" onclick="openCanwuPanel()">AI</button>
+    </div>
+    <div class="no-scrollbar" id="fs3dSceneTabs" style="display:flex;gap:6px;overflow-x:auto;padding:8px 0 4px;"></div>
+  </header>
+  <div style="flex-shrink:0;position:relative;width:100%;height:38vh;min-height:240px;max-height:330px;border-bottom:1px solid var(--border);background:var(--surface);">
+    <canvas id="fs3dCanvas" style="display:block;width:100%;height:100%;touch-action:none;cursor:grab;"></canvas>
+    <div id="fs3dModeBar" style="position:absolute;top:10px;left:10px;display:flex;gap:5px;flex-wrap:wrap;z-index:3;"></div>
+    <div style="position:absolute;bottom:8px;right:10px;font-size:11px;color:var(--text-3);background:var(--surface);opacity:0.86;padding:2px 8px;border-radius:999px;pointer-events:none;">单指 360° 拖动 · 点红点看讲解</div>
+  </div>
+  <div class="scroll-area" id="fs3dLessonBody" style="padding:12px 14px 36px;"></div>
+</div>
+
 <!-- 伏神点击放大详解卡片 -->
 <div class="fushen-pop-backdrop" id="fushenPopBackdrop" onclick="if(event.target===this)closeFushenPop()">
   <div class="fushen-pop-card">
@@ -2336,10 +2359,11 @@ button:active { transform: scale(0.96); }
 <div class="edge-back-pill" id="edgeBackIndicator">‹ 返回</div>
 <div class="toast" id="toast"></div>
 
-<script src="./engine.js?v=27"></script>
-<script src="./study.js?v=27"></script>
-<script src="./gua64.js?v=27"></script>
-<script src="./shefu.js?v=27"></script>
-<script src="./app.js?v=27"></script>
+<script src="./engine.js?v=28"></script>
+<script src="./study.js?v=28"></script>
+<script src="./gua64.js?v=28"></script>
+<script src="./shefu.js?v=28"></script>
+<script src="./fengshui3d.js?v=28"></script>
+<script src="./app.js?v=28"></script>
 </body>
 </html>

@@ -173,6 +173,14 @@ function renderShefuLearnSub(wrap) {
     <div style="padding:4px 2px 10px;font-size:12.5px;color:var(--text-3);line-height:1.6;">
       零基础也能学会！融汇《易林补遗》《梅花易数》《易冒》《增删卜易》，按下面 6 课一步步吃透射覆：
     </div>
+    <details style="margin-bottom:12px;padding:12px 13px;border-radius:14px;background:var(--surface);border:1px solid var(--border);">
+      <summary style="font-size:14px;font-weight:700;color:var(--accent);cursor:pointer;">展开精读：《易林补遗·射覆章》与《易冒》原典核心口诀</summary>
+      <div class="kp-list" style="margin-top:10px;">
+        <div class="kp-item"><span class="kp-num">1</span><div class="kp-body"><strong>《易林补遗》定物总诀：</strong>「先看八卦定其形，次察五行辨其质，再观六亲明其用，终以旺衰空破定其大小新旧与虚实。」</div></div>
+        <div class="kp-item"><span class="kp-num">2</span><div class="kp-body"><strong>《易冒》表里虚实法：</strong>外卦为外壳包装、内卦为内里实质；动爻所化之变卦，往往揭示物件的<strong>最终功能、颜色变化或内藏之物</strong>（如木化火=木盒里装发光电子物，土化水=陶瓷杯里装水）。</div></div>
+        <div class="kp-item"><span class="kp-num">3</span><div class="kp-body"><strong>《梅花易数》生克辨真伪：</strong>体用比和或相生，物品多完整崭新、成套好用；体用相克或逢冲破，物品多为带尖刃、拆封用过、残缺或异形之物。</div></div>
+      </div>
+    </details>
     ${SHEFU_LESSONS.map(ls => `
       <div class="flat-section" style="padding-top:10px;">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px;">

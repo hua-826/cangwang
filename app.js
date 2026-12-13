@@ -2171,7 +2171,7 @@ async function initApp() {
       swRefreshed = true;
       location.reload();
     });
-    navigator.serviceWorker.register('./sw.js?v=27', { updateViaCache: 'none' })
+    navigator.serviceWorker.register('./sw.js?v=28', { updateViaCache: 'none' })
       .then(reg => { if (reg && typeof reg.update === 'function') reg.update().catch(() => {}); })
       .catch(() => {});
   }
@@ -2187,7 +2187,7 @@ async function initApp() {
 }
 
 async function forceRefreshAppVersion() {
-  showToast('正在清理旧缓存并拉取最新版 v27...');
+  showToast('正在清理旧缓存并拉取最新版 v28...');
   try {
     if ('caches' in window) {
       const keys = await caches.keys();
@@ -2199,7 +2199,7 @@ async function forceRefreshAppVersion() {
     }
   } catch (e) {}
   const base = location.origin + location.pathname;
-  location.replace(`${base}?v=27&t=${Date.now()}`);
+  location.replace(`${base}?v=28&t=${Date.now()}`);
 }
 
 function askOnlyThisBook(bookId) {
@@ -2221,38 +2221,7 @@ function askOnlyThisBook(bookId) {
 }
 
 function bindMainSwipeNavigation() {
-  const shell = document.getElementById('appShell');
-  if (!shell || shell._mainSwipeBound) return;
-  shell._mainSwipeBound = true;
-  const tabOrder = ['divine', 'study', 'shefu', 'calendar'];
-  let sx = 0, sy = 0, ignore = false;
-  shell.addEventListener('touchstart', e => {
-    const t = e.target;
-    ignore = Boolean(
-      document.querySelector('.overlay-page.open, .sheet-backdrop.open, .side-drawer.open') ||
-      t.closest('.cat-strip, .bz-h-strip, .prac-toc-strip, .canwu-quick-bar, input, textarea, select, .zen-ring, .compass-dial-wrap')
-    );
-    if (ignore || !e.touches || e.touches.length !== 1) return;
-    sx = e.touches[0].clientX;
-    sy = e.touches[0].clientY;
-    if (sx <= 30) ignore = true; // 留给左边缘返回手势，绝不冲突
-  }, { passive: true });
-  shell.addEventListener('touchend', e => {
-    if (ignore || !e.changedTouches || !e.changedTouches.length) return;
-    const dx = e.changedTouches[0].clientX - sx;
-    const dy = e.changedTouches[0].clientY - sy;
-    if (Math.abs(dx) < 76 || Math.abs(dx) < Math.abs(dy) * 1.7) return;
-    if (state.mainTab === 'study') {
-      const subOrder = ['gua64', 'xiang', 'rules'];
-      const sIdx = subOrder.indexOf(state.studySub);
-      if (dx < 0 && sIdx >= 0 && sIdx < subOrder.length - 1) { switchStudySub(subOrder[sIdx + 1]); return; }
-      if (dx > 0 && sIdx > 0) { switchStudySub(subOrder[sIdx - 1]); return; }
-    }
-    const idx = tabOrder.indexOf(state.mainTab);
-    if (idx < 0) return;
-    const nextIdx = dx < 0 ? idx + 1 : idx - 1;
-    if (nextIdx >= 0 && nextIdx < tabOrder.length) switchMainTab(tabOrder[nextIdx]);
-  }, { passive: true });
+  // 已按用户要求取消屏幕中间左右滑切主栏，防止刷页面误跳；仅保留最左边缘右滑返回（bindGlobalSwipeBack）
 }
 
 // iPhone 习惯：全站左边缘右滑返回 + 侧边栏左滑收起 + 底部抽屉顶部下拉收起

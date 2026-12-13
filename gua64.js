@@ -652,6 +652,27 @@ const GUA64_DAXIANG = {
           <button class="btn-primary" style="padding:11px 8px;font-size:13px;" onclick="searchMyBooksForGua('${h.name}')">名家原书对照（本页看）</button>
           <button class="btn-secondary" style="padding:11px 8px;font-size:13px;color:var(--accent);font-weight:600;" onclick="askCanwuGuaXiang('${h.name}')">细讲六爻演变与取象</button>
         </div>
+
+        <details style="margin-top:14px;padding:12px 13px;border-radius:14px;background:var(--surface);border:1px solid var(--border);">
+          <summary style="font-size:14px;font-weight:700;color:var(--accent);cursor:pointer;">展开深度原典精读：初爻至上爻六阶演变（《周易》+《增删卜易》）</summary>
+          <div style="font-size:12px;color:var(--text-3);margin:8px 0;line-height:1.6;">
+            《周易》将一件事的发展拆为六步（初萌芽→二起步→三多凶→四多惧→五巅峰→上极反）。排盘若见某爻发动，即对应事情正落在此阶段：
+          </div>
+          <div class="kp-list">
+            ${[
+              ['初爻（潜伏萌芽期）', '事情刚起念头、根基初立，宜蓄力观望不宜急躁；若此爻发动，主事起于基层、起步阶段生变。'],
+              ['二爻（内卦中正期）', '居中得正、渐入佳境，多主自身实力与家庭/团队内部稳固；发动多利求财谋事、得中层贵人。'],
+              ['三爻（内外交接·多凶）', '处下卦之极、进退两难，最易遇阻力卡点与人际摩擦；发动需防冲动冒进，守正方免灾。'],
+              ['四爻（近君转折·多惧）', '刚跨入外卦、贴近决策层，机遇与风险并存；发动主环境变动、换跑道或迎来关键转机。'],
+              ['五爻（尊位巅峰·多功）', '全卦最高尊位（君位），实力与名望鼎盛；得用神旺相发动主大功告成、居高掌控全局。'],
+              ['上爻（盛极而反·收官）', '物极必反、事情走到尾声，吉者防乐极生悲及时收手，凶者则主困极思变、即将翻篇。']
+            ].map(([stage, desc], idx) => {
+              const r = rows[5 - idx];
+              const isProper = ((idx % 2 === 0 && r.bit === 1) || (idx % 2 === 1 && r.bit === 0));
+              return `<div class="kp-item"><span class="kp-num">${idx + 1}</span><div class="kp-body"><strong>${stage}</strong>（${r.lq}${r.gz}${r.wx} · ${r.bit ? '阳爻' : '阴爻'}${isProper ? '当位' : '不当位'}${r.isShi ? '·<span class="hl">世</span>' : ''}${r.isYing ? '·应' : ''}）：${desc}</div></div>`;
+            }).join('')}
+          </div>
+        </details>
       </div>
     `;
   }
