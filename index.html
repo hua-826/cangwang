@@ -194,6 +194,19 @@ button:active { transform: scale(0.96); }
 }
 .seg-wrap.seg-3 { grid-template-columns: repeat(3, 1fr); }
 .seg-wrap.seg-3 .seg-slider { width: calc((100% - 7px) / 3); }
+.seg-wrap.seg-4 { grid-template-columns: repeat(4, 1fr); }
+.seg-wrap.seg-4 .seg-slider { width: calc((100% - 7px) / 4); }
+.seg-wrap.seg-4 .seg-btn { font-size: 13px; padding: 7.5px 2px; }
+.case-list-card {
+  padding: 12px 13px; border-radius: 14px;
+  background: var(--surface); border: 1px solid var(--border);
+  cursor: pointer; transition: opacity 0.18s, transform 0.14s var(--ease);
+}
+.case-list-card:active { transform: scale(0.985); }
+.case-list-card.seen {
+  opacity: 0.56;
+  background: var(--bg);
+}
 /* 全站内置可缩放「悟」悬浮小圆球与半屏/全屏对话抽屉 */
 .float-canwu-fab {
   position: fixed; right: 16px; bottom: calc(var(--dock-space) + var(--safe-bottom) + 18px);
@@ -1287,7 +1300,7 @@ button:active { transform: scale(0.96); }
       <button class="drawer-item" onclick="closeSideDrawer();forceRefreshAppVersion()">
         <span class="drawer-ico"><svg viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg></span>
         <span class="drawer-txt">刷新到最新版</span>
-        <span class="drawer-badge" style="color:var(--accent);">v30</span>
+        <span class="drawer-badge" style="color:var(--accent);">v31</span>
       </button>
     </div>
     <div class="drawer-sync-box" id="drawerSyncBox">
@@ -1362,9 +1375,10 @@ button:active { transform: scale(0.96); }
           </div>
           <div class="header-actions"></div>
         </div>
-        <div class="seg-wrap seg-3">
+        <div class="seg-wrap seg-4">
           <div class="seg-slider" id="studySlider"></div>
-          <button class="seg-btn active" data-ssub="gua64" onclick="switchStudySub('gua64')">六十四卦</button>
+          <button class="seg-btn active" data-ssub="cases" onclick="switchStudySub('cases')">真实案例</button>
+          <button class="seg-btn" data-ssub="gua64" onclick="switchStudySub('gua64')">六十四卦</button>
           <button class="seg-btn" data-ssub="xiang" onclick="switchStudySub('xiang')">万象合象</button>
           <button class="seg-btn" data-ssub="rules" onclick="switchStudySub('rules')">案头铁律</button>
         </div>
@@ -2370,6 +2384,18 @@ button:active { transform: scale(0.96); }
   </div>
 </div>
 
+<!-- 全屏真实六爻案例精读浮层（真卦盘 + 防剧透揭晓 + 标记已看变灰） -->
+<div class="overlay-page" id="caseDetailOverlay">
+  <header class="top-header">
+    <div class="header-row">
+      <button class="btn-ghost" onclick="closeOverlay('caseDetailOverlay')">‹ 返回</button>
+      <span class="overlay-title" id="caseDetailTitle">真实案例精读</span>
+      <button class="pill-mini xs accent" onclick="askAiAboutActiveCase()">AI</button>
+    </div>
+  </header>
+  <div class="scroll-area" id="caseDetailBody" style="padding-bottom:36px;"></div>
+</div>
+
 <!-- 全屏六十四卦详情浮层（八宫属性 + 五事实战断法 + 搜原书 + 3D 预览） -->
 <div class="overlay-page" id="gua64DetailOverlay">
   <header class="top-header">
@@ -2396,10 +2422,11 @@ button:active { transform: scale(0.96); }
 <div class="edge-back-pill" id="edgeBackIndicator">‹ 返回</div>
 <div class="toast" id="toast"></div>
 
-<script src="./engine.js?v=30"></script>
-<script src="./study.js?v=30"></script>
-<script src="./gua64.js?v=30"></script>
-<script src="./shefu.js?v=30"></script>
-<script src="./app.js?v=30"></script>
+<script src="./engine.js?v=31"></script>
+<script src="./study.js?v=31"></script>
+<script src="./gua64.js?v=31"></script>
+<script src="./cases.js?v=31"></script>
+<script src="./shefu.js?v=31"></script>
+<script src="./app.js?v=31"></script>
 </body>
 </html>

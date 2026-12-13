@@ -2345,8 +2345,8 @@ async function updateTypo(k, v) {
 // ==================== 5. 象义：六十四卦精讲 + 万象合象器 + 案头铁律 ====================
 function ensureStudyHeaderPracticeFirst() {
   state.studySubInited = true;
-  if (!['gua64', 'xiang', 'rules'].includes(state.studySub)) {
-    state.studySub = 'gua64';
+  if (!['cases', 'gua64', 'xiang', 'rules'].includes(state.studySub)) {
+    state.studySub = 'cases';
   }
 }
 
@@ -2509,8 +2509,8 @@ function getAllFlatArticlesForCat(cat) {
 
 function switchStudySub(sub) {
   ensureStudyHeaderPracticeFirst();
-  state.studySub = ['gua64', 'xiang', 'rules'].includes(sub) ? sub : 'gua64';
-  const idxMap = { gua64: 0, xiang: 100, rules: 200 };
+  state.studySub = ['cases', 'gua64', 'xiang', 'rules'].includes(sub) ? sub : 'cases';
+  const idxMap = { cases: 0, gua64: 100, xiang: 200, rules: 300 };
   const sl = document.getElementById('studySlider');
   if (sl) sl.style.transform = `translateX(${idxMap[state.studySub] || 0}%)`;
   document.querySelectorAll('#view-study .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.ssub === state.studySub));
@@ -2521,7 +2521,9 @@ function renderStudyView() {
   ensureStudyHeaderPracticeFirst();
   const wrap = document.getElementById('studyScrollArea');
   if (!wrap) return;
-  if (state.studySub === 'xiang' && typeof renderXiangCombineView === 'function') {
+  if (state.studySub === 'cases' && typeof renderCasesListView === 'function') {
+    renderCasesListView(wrap);
+  } else if (state.studySub === 'xiang' && typeof renderXiangCombineView === 'function') {
     renderXiangCombineView(wrap);
   } else if (state.studySub === 'rules' && typeof renderRulesCheatSheetView === 'function') {
     renderRulesCheatSheetView(wrap);

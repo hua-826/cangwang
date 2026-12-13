@@ -51,7 +51,7 @@ function getVisibleCategories() {
 const state = {
   mainTab: 'divine', category: '六爻', extraCatsOpen: false, subTab: 'cast',
   libFilter: '全部', quickTransInput: '', quickTransBook: '', quickTransOut: '',
-  studySub: 'gua64', studyCat: '六爻',
+  studySub: 'cases', studyCat: '六爻',
   practiceMode: 'flash', flashIdx: 0, flashFlipped: false,
   blindCase: null, blindSubmitted: false, blindUserYs: '妻财', blindUserVerdict: '成', blindUserReason: '', blindAiReview: '',
   flawIdx: 0, flawCustom: null, flawUserAns: '', flawAiReview: '',
