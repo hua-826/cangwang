@@ -2015,7 +2015,7 @@ async function saveGeneralSettings(silent = false) {
   await saveSettingsMeta();
   renderAiProfileSelect();
   updateCanwuModelBadge();
-  if (!silent) showToast('全部设置已保存');
+  if (!silent) { closeSheet('sheet-settings'); showToast('全部设置已保存'); }
 }
 
 function startVoiceInput(id) {
@@ -2134,7 +2134,15 @@ async function loadAllFromDB() {
   state.footprints = Object.fromEntries((await dbGetAll('footprints')).map(f => [f.id, f.count]));
 }
 
+function dismissSplashScreen() {
+  const el = document.getElementById('splashScreen');
+  if (!el || el.classList.contains('fade-out')) return;
+  el.classList.add('fade-out');
+  setTimeout(() => { el.style.display = 'none'; }, 480);
+}
+
 async function initApp() {
+  setTimeout(dismissSplashScreen, 1480);
   await openDB();
   await loadAllFromDB();
   applyVisualTheme();
@@ -2163,7 +2171,7 @@ async function initApp() {
       swRefreshed = true;
       location.reload();
     });
-    navigator.serviceWorker.register('./sw.js?v=26', { updateViaCache: 'none' })
+    navigator.serviceWorker.register('./sw.js?v=27', { updateViaCache: 'none' })
       .then(reg => { if (reg && typeof reg.update === 'function') reg.update().catch(() => {}); })
       .catch(() => {});
   }
@@ -2179,7 +2187,7 @@ async function initApp() {
 }
 
 async function forceRefreshAppVersion() {
-  showToast('正在清理旧缓存并拉取最新版 v26...');
+  showToast('正在清理旧缓存并拉取最新版 v27...');
   try {
     if ('caches' in window) {
       const keys = await caches.keys();
@@ -2191,7 +2199,7 @@ async function forceRefreshAppVersion() {
     }
   } catch (e) {}
   const base = location.origin + location.pathname;
-  location.replace(`${base}?v=26&t=${Date.now()}`);
+  location.replace(`${base}?v=27&t=${Date.now()}`);
 }
 
 function askOnlyThisBook(bookId) {

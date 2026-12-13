@@ -199,7 +199,7 @@ function renderShefuTableSub(wrap) {
   const rows = SHEFU_TABLES[SHEFU_STATE.tableTab] || SHEFU_TABLES.wuxing;
   wrap.innerHTML = `
     <div class="flat-section" style="padding-top:4px;">
-      <div style="display:flex;gap:6px;overflow-x:auto;padding-bottom:10px;">
+      <div class="no-scrollbar" style="display:flex;gap:6px;overflow-x:auto;padding-bottom:10px;">
         ${tabs.map(([k, lbl]) => `<button class="chip ${SHEFU_STATE.tableTab===k?'accent':''}" onclick="SHEFU_STATE.tableTab='${k}';renderShefuView()">${lbl}</button>`).join('')}
       </div>
       <div class="kp-list">
@@ -250,6 +250,10 @@ function revealShefuAnswer() {
   SHEFU_STATE.revealed = true;
   SHEFU_STATE.playedCount++;
   renderShefuView();
+  setTimeout(() => {
+    const area = document.getElementById('shefuScrollArea');
+    if (area) area.scrollTo({ top: area.scrollHeight, behavior: 'smooth' });
+  }, 60);
 }
 
 function askAiAboutShefuRound() {
@@ -322,7 +326,7 @@ function renderShefuPlaySub(wrap) {
         ${hexRowsHtml}
       </div>
 
-      <div class="flat-section">
+      <div class="flat-section" style="padding-bottom:46px;">
         <div style="font-size:14px;font-weight:700;margin-bottom:8px;">按 4 步引导推理（不瞎蒙）</div>
         <div style="font-size:12px;color:var(--text-3);margin-bottom:5px;">1. 推材质（看动爻/财爻五行）</div>
         <div class="xiang-chip-wrap" style="margin-bottom:9px;">

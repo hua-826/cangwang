@@ -286,7 +286,79 @@ button:active { transform: scale(0.96); }
   border: 1px solid var(--border); white-space: nowrap; display: inline-flex; align-items: center; gap: 4px;
 }
 .pill-mini.accent { background: var(--accent-soft); color: var(--accent); border-color: transparent; box-shadow: none; }
+[data-theme="night"] .pill-mini.accent { background: rgba(94, 168, 152, 0.22); color: #9CE0D0; border: 1px solid rgba(156, 224, 208, 0.28); }
+[data-theme="night"] .pill-mini.seal { background: rgba(214, 92, 74, 0.22); color: #F5A395; }
 .pill-mini.seal { background: var(--seal-soft); color: var(--seal); border-color: transparent; box-shadow: none; }
+.no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+#view-canwu { z-index: 650; }
+#canwuModelBadge { max-width: 82px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#view-canwu .header-left { gap: 4px; min-width: 0; }
+#view-canwu .header-actions { gap: 4px; flex-shrink: 0; }
+#view-canwu .canwu-strip-row { gap: 5px; }
+#view-canwu .mentor-toggle-btn { padding: 4px 8px; font-size: 11.5px; flex-shrink: 0; }
+
+/* 1.5s 高级水墨朱砂印章动态开屏画面（适配宣纸/寒玉/松烟暗夜，轻点随时跳过） */
+.splash-screen {
+  position: fixed; inset: 0; z-index: 9999;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  background: var(--bg);
+  transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.45s;
+  user-select: none; -webkit-user-select: none; cursor: pointer;
+}
+.splash-screen.fade-out { opacity: 0; visibility: hidden; pointer-events: none; }
+.splash-halo {
+  position: absolute; width: 220px; height: 220px; border-radius: 50%;
+  border: 1px solid var(--border);
+  background: radial-gradient(circle, var(--accent-soft) 0%, transparent 72%);
+  opacity: 0; transform: scale(0.76) rotate(-25deg);
+  animation: splashHaloIn 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.splash-halo::after {
+  content: ""; position: absolute; inset: 14px; border-radius: 50%;
+  border: 1px dashed var(--border); opacity: 0.7;
+}
+.splash-core {
+  position: relative; z-index: 2;
+  display: flex; align-items: flex-end; gap: 10px;
+}
+.splash-title {
+  writing-mode: vertical-rl; text-orientation: upright;
+  font-family: "Songti SC", "STSong", "Noto Serif SC", serif;
+  font-size: 46px; font-weight: 700; letter-spacing: 0.28em;
+  color: var(--text); line-height: 1;
+  opacity: 0; transform: translateY(14px);
+  animation: splashInkIn 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.18s forwards;
+}
+.splash-seal {
+  width: 24px; height: 24px; border-radius: 5px;
+  border: 1.5px solid var(--seal); background: var(--seal); color: #FAF7F2;
+  font-family: "Songti SC", serif; font-size: 13px; font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+  margin-bottom: 10px;
+  opacity: 0; transform: scale(1.7) rotate(-10deg);
+  animation: splashSealStamp 0.42s cubic-bezier(0.22, 1, 0.36, 1) 0.58s forwards;
+}
+.splash-sub {
+  position: relative; z-index: 2; margin-top: 26px;
+  font-family: "Songti SC", serif; font-size: 13px; letter-spacing: 0.32em;
+  color: var(--text-3);
+  opacity: 0; transform: translateY(6px);
+  animation: splashInkIn 0.65s ease 0.72s forwards;
+}
+@keyframes splashHaloIn {
+  0% { opacity: 0; transform: scale(0.76) rotate(-25deg); }
+  100% { opacity: 1; transform: scale(1) rotate(0deg); }
+}
+@keyframes splashInkIn {
+  0% { opacity: 0; transform: translateY(12px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+@keyframes splashSealStamp {
+  0% { opacity: 0; transform: scale(1.7) rotate(-10deg); }
+  70% { opacity: 1; transform: scale(0.94) rotate(0deg); }
+  100% { opacity: 1; transform: scale(1) rotate(0deg); }
+}
 .pill-mini.xs { padding: 3.5px 9px; font-size: 11.5px; }
 
 /* 侧边抽屉 */
@@ -1091,6 +1163,15 @@ button:active { transform: scale(0.96); }
 </style>
 </head>
 <body>
+<!-- 1.5s 动态水墨开屏画面（轻点可立即跳过） -->
+<div class="splash-screen" id="splashScreen" onclick="dismissSplashScreen()">
+  <div class="splash-halo"></div>
+  <div class="splash-core">
+    <div class="splash-title">参悟</div>
+    <div class="splash-seal">易</div>
+  </div>
+  <div class="splash-sub">观象玩辞 · 格物参悟</div>
+</div>
 <div class="app-shell" id="appShell" data-realm="六爻">
 
   <!-- 左侧极简水墨抽屉（新增电子罗盘 + 节日节气倒计时 + 排盘历史） -->
@@ -1146,7 +1227,7 @@ button:active { transform: scale(0.96); }
       <button class="drawer-item" onclick="closeSideDrawer();forceRefreshAppVersion()">
         <span class="drawer-ico"><svg viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg></span>
         <span class="drawer-txt">刷新到最新版</span>
-        <span class="drawer-badge" style="color:var(--accent);">v26</span>
+        <span class="drawer-badge" style="color:var(--accent);">v27</span>
       </button>
     </div>
     <div class="drawer-sync-box" id="drawerSyncBox">
@@ -2048,7 +2129,10 @@ button:active { transform: scale(0.96); }
 <div class="sheet-backdrop" id="sheet-settings" onclick="backdropClose(event,'sheet-settings')">
   <div class="sheet-panel">
     <div class="sheet-handle"></div>
-    <h3 style="margin:0 0 10px;font-size:18px;">设置 · AI 模型与加密备份</h3>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin:0 0 10px;">
+      <h3 style="margin:0;font-size:18px;">设置 · AI 模型与加密备份</h3>
+      <button class="pill-mini xs" onclick="closeSheet('sheet-settings')" aria-label="关闭设置">关闭 ✕</button>
+    </div>
     <div class="settings-seg" id="settingsSegBar">
       <button class="active" data-stab="general" onclick="switchSettingsTab('general')">常用外观</button>
       <button data-stab="ai" onclick="switchSettingsTab('ai')">AI 与书站</button>
@@ -2252,10 +2336,10 @@ button:active { transform: scale(0.96); }
 <div class="edge-back-pill" id="edgeBackIndicator">‹ 返回</div>
 <div class="toast" id="toast"></div>
 
-<script src="./engine.js?v=26"></script>
-<script src="./study.js?v=26"></script>
-<script src="./gua64.js?v=26"></script>
-<script src="./shefu.js?v=26"></script>
-<script src="./app.js?v=26"></script>
+<script src="./engine.js?v=27"></script>
+<script src="./study.js?v=27"></script>
+<script src="./gua64.js?v=27"></script>
+<script src="./shefu.js?v=27"></script>
+<script src="./app.js?v=27"></script>
 </body>
 </html>

@@ -679,6 +679,7 @@ async function recordToHistory(rec) {
   const copy = JSON.parse(JSON.stringify(rec));
   copy.id = uid('hist');
   copy.histCreatedAt = Date.now();
+  rec._histId = copy.id;
   await dbPut('history', copy);
   state.history.unshift(copy);
   await markDirty();
@@ -805,12 +806,13 @@ function renderCalendarView() {
       <div class="cal-grid">${['日','一','二','三','四','五','六'].map(w => `<div class="cal-wk">${w}</div>`).join('')}${cells}</div>
     </div>
     <div class="card">
-      <div class="card-head">
-        <div>
-          <div class="card-title">${state.calSelectedDate} · 农历${info.lunarStr||''} ${info.jieqi?'【'+info.jieqi+'】':''}</div>
-          <div style="font-size:12.5px;color:var(--text-2);margin-top:2px;">日空 <strong style="color:var(--seal);">${info.xunkong}</strong> · ${info.chong}</div>
+      <div class="card-head" style="align-items:flex-start;">
+        <div style="min-width:0;flex:1;">
+          <div class="card-title">${state.calSelectedDate}</div>
+          <div style="font-size:13px;color:var(--text-2);margin-top:2px;">农历${info.lunarStr||''}${info.jieqi ? ` · <strong style="color:var(--seal);">${info.jieqi}</strong>` : ''}</div>
+          <div style="font-size:12px;color:var(--text-3);margin-top:2px;">日空 <strong style="color:var(--seal);">${info.xunkong}</strong> · ${info.chong}</div>
         </div>
-        <button class="pill-mini xs accent" onclick="instantCastFromCal()">即时起盘</button>
+        <button class="pill-mini xs accent" style="flex-shrink:0;" onclick="instantCastFromCal()">即时起盘</button>
       </div>
       <div class="pillars-grid">${[['年柱',info.year],['月柱',info.month],['日柱',info.day],['时柱',info.hour]].map(([l,p]) => `<div class="pillar-col"><div class="pillar-lbl">${l}</div><div class="pillar-gz wx-${p.swx}">${p.s}</div><div class="pillar-gz wx-${p.bwx}">${p.b}</div><div style="font-size:11px;color:var(--text-3);margin-top:3px;">藏 ${HIDDEN_STEMS[p.b]}</div></div>`).join('')}</div>
       <div style="margin-top:12px;padding:11px 13px;border-radius:14px;background:var(--bg);font-size:13.5px;line-height:1.7;">
@@ -2249,10 +2251,10 @@ function buildLiuyaoSimpleSummary(exam, d, mainHex) {
 function openFushenPop(fuLabel, feiLabel, posLabel, fuWx, feiWx) {
   const rel = getWxRelation(feiWx, fuWx);
   let relDesc = '飞伏比和（相扶有力，逢值临即出）';
-  if (rel === '生') relDesc = '飞来生伏（得长生庇护，最易引出）';
-  else if (rel === '克') relDesc = '飞来克伏（被压制，须等冲克飞神或伏神旺相值临方出）';
-  else if (rel === '泄') relDesc = '伏去生飞（泄气，须得月日生扶伏神）';
-  else if (rel === '耗') relDesc = '伏去克飞（克飞而出，只要伏神有气即可冲出）';
+  if (rel === '生') relDesc = '飞来生伏（得飞神长生庇护，最易引出）';
+  else if (rel === '克') relDesc = '飞来克伏（被飞神压制，须等冲克飞神或伏神旺相值临方出）';
+  else if (rel === '被生') relDesc = '伏去生飞（伏神泄气生飞，须得月建日辰生扶伏神方有力）';
+  else if (rel === '被克') relDesc = '伏去克飞（克飞而出，只要伏神有气即可冲出）';
   const body = document.getElementById('fushenPopBody');
   if (body) {
     body.innerHTML = `
@@ -2394,14 +2396,21 @@ async function saveResultNoteNow(showTip = false) {
     state.archives = state.archives.map(a => a.id === rec.id ? rec : a);
     savedAny = true;
   }
-  if (state.history.some(h => h.id === rec.id)) {
-    await dbPut('history', rec);
-    state.history = state.history.map(h => h.id === rec.id ? rec : h);
+  const hId = rec._histId || rec.id;
+  const existHist = state.history.find(h => h.id === hId);
+  if (existHist) {
+    existHist.note = rec.note;
+    existHist.updatedAt = rec.updatedAt;
+    await dbPut('history', existHist);
     savedAny = true;
   }
   if (!savedAny) {
-    await dbPut('history', rec);
-    state.history.unshift(rec);
+    const copy = JSON.parse(JSON.stringify(rec));
+    copy.id = uid('hist');
+    copy.histCreatedAt = Date.now();
+    rec._histId = copy.id;
+    await dbPut('history', copy);
+    state.history.unshift(copy);
   }
   await markDirty();
   const st = document.getElementById('noteSaveStatus');

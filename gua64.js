@@ -492,10 +492,10 @@ function renderGua64StudyView(wrap) {
         <input type="text" class="form-input" style="padding:8px 12px;font-size:13.5px;" placeholder="搜卦名/上下卦（如：泰、大有、上火下地）..." value="${escapeHtml(gua64Query)}" oninput="gua64Query=this.value;renderGua64StudyView(document.getElementById('studyScrollArea'))" />
         ${gua64Query ? `<button class="pill-mini xs" onclick="gua64Query='';renderGua64StudyView(document.getElementById('studyScrollArea'))">清空</button>` : ''}
       </div>
-      <div style="display:flex;gap:5px;overflow-x:auto;padding-bottom:6px;">
+      <div class="no-scrollbar" style="display:flex;gap:5px;overflow-x:auto;padding-bottom:6px;">
         ${filters.map(([k, lbl]) => `<button class="chip ${gua64Filter===k?'accent':''}" style="padding:4.5px 10px;font-size:12px;flex-shrink:0;" onclick="gua64Filter='${k}';renderGua64StudyView(document.getElementById('studyScrollArea'))">${lbl}</button>`).join('')}
       </div>
-      <div style="display:flex;gap:5px;overflow-x:auto;">
+      <div class="no-scrollbar" style="display:flex;gap:5px;overflow-x:auto;">
         ${palaces.map(pn => `<button class="pill-mini xs ${gua64Palace===pn?'seal':''}" style="flex-shrink:0;" onclick="gua64Palace='${pn}';renderGua64StudyView(document.getElementById('studyScrollArea'))">${pn === 'all' ? '八宫全览' : pn}</button>`).join('')}
       </div>
       ${filterTipMap[gua64Filter] ? `<div style="margin-top:9px;padding:9px 11px;border-radius:11px;background:var(--accent-soft);color:var(--accent);font-size:12.5px;line-height:1.62;">${escapeHtml(filterTipMap[gua64Filter])}</div>` : ''}
@@ -766,7 +766,7 @@ function renderXiangCombineView(wrap) {
 
     <div class="flat-section">
       <div style="font-size:15px;font-weight:700;margin-bottom:8px;">四大类象速查表</div>
-      <div style="display:flex;gap:6px;margin-bottom:10px;overflow-x:auto;">
+      <div class="no-scrollbar" style="display:flex;gap:6px;margin-bottom:10px;overflow-x:auto;">
         ${[['bagua','八卦万物'],['liuqin','六亲类象'],['liushen','六神类象'],['dizhi','十二地支']].map(([k, lbl]) => `<button class="chip ${XIANG_STATE.dictTab===k?'accent':''}" onclick="XIANG_STATE.dictTab='${k}';renderStudyView()">${lbl}</button>`).join('')}
       </div>
       <div class="kp-list">${dictHtml}</div>
@@ -935,7 +935,7 @@ function renderRulesCheatSheetView(wrap) {
   const cats = ['全部', '六爻', '八字', '择吉与综合'];
   const list = CHEAT_SHEETS.filter(sh => cheatSheetCat === '全部' || sh.cat === cheatSheetCat);
   wrap.innerHTML = `
-    <div style="display:flex;gap:6px;padding:4px 0 8px;overflow-x:auto;">
+    <div class="no-scrollbar" style="display:flex;gap:6px;padding:4px 0 8px;overflow-x:auto;">
       ${cats.map(c => `<button class="chip ${cheatSheetCat===c?'accent':''}" onclick="cheatSheetCat='${c}';renderStudyView()">${c}</button>`).join('')}
     </div>
     <div style="font-size:12px;color:var(--text-3);padding:0 2px 8px;">
