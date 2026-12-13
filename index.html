@@ -10,7 +10,7 @@
 <script>
 try{var _t=localStorage.getItem('canwu_theme');if(_t&&_t!=='shuimo'){document.documentElement.setAttribute('data-theme',_t);var _c={jade:'#F3F5F5',night:'#111312'}[_t];if(_c){document.getElementById('metaThemeColor').setAttribute('content',_c);document.documentElement.style.background=_c;}}}catch(e){}
 </script>
-<link rel="manifest" href="./manifest.json?v=32" />
+<link rel="manifest" href="./manifest.json?v=33" />
 <link rel="apple-touch-icon" sizes="512x512" href="./icon.png.JPG?v=22" />
 <link rel="icon" type="image/jpeg" href="./icon.png.JPG?v=22" />
 <title>参悟 · 水墨术数研习终端</title>
@@ -64,16 +64,24 @@ try{var _t=localStorage.getItem('canwu_theme');if(_t&&_t!=='shuimo'){document.do
 [data-theme="night"] {
   color-scheme: dark;
   --bg: #111312; --surface: #1A1D1C; --surface-2: #242826;
-  --border: rgba(244, 240, 232, 0.10);
-  --text: #ECE9E0; --text-2: #A6AAA3; --text-3: #757973;
+  --border: rgba(244, 240, 232, 0.11);
+  --text: #ECE9E0; --text-2: #B3B8B2; --text-3: #959B95;
   --primary: #E6E1D5; --primary-fg: #141615;
-  --accent: #9BB8B0; --accent-soft: rgba(155, 184, 176, 0.16);
-  --seal: #D95B4A; --seal-soft: rgba(217, 91, 74, 0.18);
+  --accent: #7DC4B2; --accent-soft: rgba(125, 196, 178, 0.18);
+  --seal: #E06B58; --seal-soft: rgba(224, 107, 88, 0.20);
   --btn-bg: #262B29; --btn-fg: #ECE9E0;
   --dock-bg: rgba(26, 29, 28, 0.94);
   --shadow-sm: 0 4px 18px rgba(0, 0, 0, 0.36);
   --shadow-md: 0 14px 36px rgba(0, 0, 0, 0.58);
   --wx-wood: #68BE92; --wx-fire: #E87466; --wx-earth: #D9AC6B; --wx-metal: #DFC066; --wx-water: #6FAEE0;
+}
+[data-theme="night"] .app-shell[data-realm] {
+  --accent: #7DC4B2;
+  --accent-soft: rgba(125, 196, 178, 0.18);
+}
+[data-theme="night"] .app-shell[data-realm="八字"] {
+  --accent: #D9B07C;
+  --accent-soft: rgba(217, 176, 124, 0.18);
 }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -571,22 +579,22 @@ button:active { transform: scale(0.96); }
 }
 .ly-grid-head {
   display: grid;
-  grid-template-columns: 30px 38px minmax(0, 1.52fr) 18px minmax(0, 0.92fr);
-  align-items: center; gap: 4px;
-  padding: 8px 8px;
+  grid-template-columns: 28px 46px minmax(0, 1.66fr) 15px minmax(0, 0.88fr);
+  align-items: center; gap: 3px;
+  padding: 8px 6px;
   background: var(--bg);
   border-bottom: 1px solid var(--border);
   font-size: 11px; font-weight: 600; color: var(--text-3);
 }
 .ly-row {
-  display: grid; grid-template-columns: 30px 38px minmax(0, 1.52fr) 18px minmax(0, 0.92fr);
-  align-items: center; gap: 4px; padding: 12.5px 8px; border-bottom: 1px solid var(--border);
-  font-size: 14.5px; cursor: pointer; animation: yaoReveal 0.3s var(--ease) both;
+  display: grid; grid-template-columns: 28px 46px minmax(0, 1.66fr) 15px minmax(0, 0.88fr);
+  align-items: center; gap: 3px; padding: 11.5px 6px; border-bottom: 1px solid var(--border);
+  font-size: 13.5px; cursor: pointer; animation: yaoReveal 0.3s var(--ease) both;
 }
 .ly-row.mov-row { background: rgba(184, 59, 42, 0.06); }
 .ly-row.mov-row .ly-yao-txt { color: var(--seal); font-weight: 700; }
-.ly-yao-txt { color: var(--text); font-weight: 600; letter-spacing: 0.02em; }
-.ly-bian-txt { color: var(--seal); font-weight: 600; font-size: 13.5px; }
+.ly-yao-txt { color: var(--text); font-weight: 600; letter-spacing: 0.01em; font-size: 13px; }
+.ly-bian-txt { color: var(--seal); font-weight: 600; font-size: 12.5px; }
 @keyframes yaoReveal { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
 .ly-row:last-child { border-bottom: none; }
 .ly-row.yongshen { background: var(--accent-soft); border-radius: 10px; }
@@ -596,9 +604,9 @@ button:active { transform: scale(0.96); }
 .ly-row.focus-rel { background: rgba(156, 114, 58, 0.12); border-radius: 10px; }
 .ly-focus-bar { margin-top: 8px; padding: 9px 11px; border-radius: 12px; background: var(--accent-soft); color: var(--accent); font-size: 12.5px; line-height: 1.62; }
 .term-hl { border-bottom: 1.2px dotted var(--accent); cursor: pointer; padding-bottom: 1px; }
-.ly-main-cell, .ly-bian-cell { display: flex; align-items: center; gap: 5px; white-space: nowrap; overflow: hidden; }
-.yao-svg { width: 58px; height: 11px; display: inline-flex; justify-content: space-between; flex-shrink: 0; }
-.yao-svg.sm { width: 34px; height: 8.5px; }
+.ly-main-cell, .ly-bian-cell { display: flex; align-items: center; gap: 3.5px; white-space: nowrap; overflow: visible; }
+.yao-svg { width: 42px; height: 10px; display: inline-flex; justify-content: space-between; flex-shrink: 0; }
+.yao-svg.sm { width: 24px; height: 8px; }
 .yao-svg.yang { background: var(--text); border-radius: 2px; }
 .yao-svg.yin::before, .yao-svg.yin::after { content: ""; width: 42%; height: 100%; background: var(--text); border-radius: 2px; }
 .yao-svg.mov.yang, .yao-svg.mov.yin::before, .yao-svg.mov.yin::after { background: var(--seal); }
@@ -1300,7 +1308,7 @@ button:active { transform: scale(0.96); }
       <button class="drawer-item" onclick="closeSideDrawer();forceRefreshAppVersion()">
         <span class="drawer-ico"><svg viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg></span>
         <span class="drawer-txt">刷新到最新版</span>
-        <span class="drawer-badge" style="color:var(--accent);">v32</span>
+        <span class="drawer-badge" style="color:var(--accent);">v33</span>
       </button>
     </div>
     <div class="drawer-sync-box" id="drawerSyncBox">
@@ -2422,13 +2430,13 @@ button:active { transform: scale(0.96); }
 <div class="edge-back-pill" id="edgeBackIndicator">‹ 返回</div>
 <div class="toast" id="toast"></div>
 
-<script src="./engine.js?v=32"></script>
-<script src="./study.js?v=32"></script>
-<script src="./gua64.js?v=32"></script>
-<script src="./cases_data_1.js?v=32"></script>
-<script src="./cases_data_2.js?v=32"></script>
-<script src="./cases.js?v=32"></script>
-<script src="./shefu.js?v=32"></script>
-<script src="./app.js?v=32"></script>
+<script src="./engine.js?v=33"></script>
+<script src="./study.js?v=33"></script>
+<script src="./gua64.js?v=33"></script>
+<script src="./cases_data_1.js?v=33"></script>
+<script src="./cases_data_2.js?v=33"></script>
+<script src="./cases.js?v=33"></script>
+<script src="./shefu.js?v=33"></script>
+<script src="./app.js?v=33"></script>
 </body>
 </html>

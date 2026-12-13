@@ -158,15 +158,60 @@ function jumpToCaseTechFilter(techTag) {
   showToast(`已筛出含「${techTag}」的全部真实案例`);
 }
 
+function onCasesSearchInput(val) {
+  CASES_STATE.query = val;
+  CASES_STATE.pageLimit = 40;
+  const clrBtn = document.getElementById('casesSearchClearBtn');
+  if (clrBtn) clrBtn.style.display = val ? '' : 'none';
+  renderCasesDynamicArea();
+}
+
+function clearCasesSearchInput() {
+  CASES_STATE.query = '';
+  CASES_STATE.pageLimit = 40;
+  const inp = document.getElementById('casesSearchInput');
+  if (inp) { inp.value = ''; inp.focus(); }
+  const clrBtn = document.getElementById('casesSearchClearBtn');
+  if (clrBtn) clrBtn.style.display = 'none';
+  renderCasesDynamicArea();
+}
+
 function renderCasesListView(wrap) {
   if (!wrap) return;
   const all = getAllRealCases();
   const readSet = getReadCaseIdSet();
   const totalCount = all.length;
   const readCount = all.filter(c => readSet.has(c.id)).length;
+
+  wrap.innerHTML = `
+    <div class="flat-section" style="padding-top:4px;padding-bottom:8px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;flex-wrap:wrap;">
+        <span style="font-size:13px;font-weight:700;color:var(--text);">真实案例库 · <span style="color:var(--accent);">已看 ${readCount} / ${totalCount}</span></span>
+        <div style="display:flex;gap:4px;align-items:center;">
+          ${[['all','全部'],['unread','未看'],['read','已看']].map(([k, lbl]) => `<button class="pill-mini xs ${CASES_STATE.readFilter===k?'accent':''}" onclick="CASES_STATE.readFilter='${k}';CASES_STATE.pageLimit=40;renderCasesListView(document.getElementById('studyScrollArea'))">${lbl}</button>`).join('')}
+          <button class="pill-mini xs" style="border-style:dashed;color:var(--accent);" onclick="openExtractCaseModal()">+ 录新例</button>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:6px;align-items:center;margin-bottom:9px;">
+        <input id="casesSearchInput" type="text" class="form-input" style="padding:8px 12px;font-size:13.5px;background:var(--surface);" placeholder="搜事项/技法/出处（如：月破、讨账、增删、伏神）..." value="${escapeHtml(CASES_STATE.query)}" oninput="onCasesSearchInput(this.value)" />
+        <button id="casesSearchClearBtn" class="pill-mini xs" style="${CASES_STATE.query ? '' : 'display:none;'}" onclick="clearCasesSearchInput()">清空</button>
+      </div>
+
+      <div id="casesDynamicArea"></div>
+    </div>
+  `;
+  renderCasesDynamicArea();
+}
+
+function renderCasesDynamicArea() {
+  const area = document.getElementById('casesDynamicArea');
+  if (!area) return;
+  const all = getAllRealCases();
+  const readSet = getReadCaseIdSet();
+  const totalCount = all.length;
   const filtered = getFilteredCases();
 
-  // 统计各分类和各知识点的实时例数
   const catCounts = {};
   const techCounts = {};
   CASE_CATEGORIES.forEach(x => catCounts[x] = 0);
@@ -183,56 +228,41 @@ function renderCasesListView(wrap) {
   const shown = filtered.slice(0, CASES_STATE.pageLimit);
   const hasActiveDual = CASES_STATE.cat !== '全部' || CASES_STATE.tech !== '全部';
 
-  wrap.innerHTML = `
-    <div class="flat-section" style="padding-top:4px;padding-bottom:10px;">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;flex-wrap:wrap;">
-        <span style="font-size:13px;font-weight:700;color:var(--text);">真实案例库 · <span style="color:var(--accent);">已看 ${readCount} / ${totalCount}</span></span>
-        <div style="display:flex;gap:4px;align-items:center;">
-          ${[['all','全部'],['unread','未看'],['read','已看']].map(([k, lbl]) => `<button class="pill-mini xs ${CASES_STATE.readFilter===k?'accent':''}" onclick="CASES_STATE.readFilter='${k}';CASES_STATE.pageLimit=40;renderCasesListView(document.getElementById('studyScrollArea'))">${lbl}</button>`).join('')}
-          <button class="pill-mini xs" style="border-style:dashed;color:var(--accent);" onclick="openExtractCaseModal()">+ 录新例</button>
-        </div>
-      </div>
-
-      <div style="display:flex;gap:6px;align-items:center;margin-bottom:9px;">
-        <input type="text" class="form-input" style="padding:8px 12px;font-size:13.5px;background:var(--surface);" placeholder="搜事项/技法/出处（如：月破、讨账、增删、伏神）..." value="${escapeHtml(CASES_STATE.query)}" oninput="CASES_STATE.query=this.value;CASES_STATE.pageLimit=40;renderCasesListView(document.getElementById('studyScrollArea'))" />
-        ${CASES_STATE.query ? `<button class="pill-mini xs" onclick="CASES_STATE.query='';CASES_STATE.pageLimit=40;renderCasesListView(document.getElementById('studyScrollArea'))">清空</button>` : ''}
-      </div>
-
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px;padding:3px;border-radius:10px;background:var(--surface);border:1px solid var(--border);">
-        <button class="pill-mini ${CASES_STATE.filterTab==='cat'?'accent':''}" style="border:none;padding:6px 8px;font-size:12.5px;font-weight:700;border-radius:7px;" onclick="CASES_STATE.filterTab='cat';renderCasesListView(document.getElementById('studyScrollArea'))">
-          按所问之事（12类）${CASES_STATE.cat!=='全部'?` · ${CASES_STATE.cat}`:''}
-        </button>
-        <button class="pill-mini ${CASES_STATE.filterTab==='tech'?'accent':''}" style="border:none;padding:6px 8px;font-size:12.5px;font-weight:700;border-radius:7px;" onclick="CASES_STATE.filterTab='tech';renderCasesListView(document.getElementById('studyScrollArea'))">
-          按知识点专攻（16技）${CASES_STATE.tech!=='全部'?` · ${CASES_STATE.tech}`:''}
-        </button>
-      </div>
-
-      ${CASES_STATE.filterTab === 'cat' ? `
-        <div class="no-scrollbar" style="display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;">
-          ${CASE_CATEGORIES.map(c => `<button class="chip ${CASES_STATE.cat===c?'accent':''}" style="flex-shrink:0;padding:5px 10px;font-size:12.5px;" onclick="CASES_STATE.cat='${c}';CASES_STATE.pageLimit=40;renderCasesListView(document.getElementById('studyScrollArea'))">${c} (${catCounts[c] || 0})</button>`).join('')}
-        </div>
-      ` : `
-        <div style="font-size:11.5px;color:var(--text-3);margin-bottom:6px;line-height:1.45;">每例均由引擎真实装盘演算，一卦多技自动全标，点任意薄弱点即可专攻：</div>
-        <div class="no-scrollbar" style="display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;">
-          ${CASE_TECH_TAGS.map(t => `<button class="chip ${CASES_STATE.tech===t?'accent':''}" style="flex-shrink:0;padding:5px 10px;font-size:12.5px;" onclick="CASES_STATE.tech='${t}';CASES_STATE.pageLimit=40;renderCasesListView(document.getElementById('studyScrollArea'))">${t} (${techCounts[t] || 0})</button>`).join('')}
-        </div>
-      `}
-
-      ${hasActiveDual ? `
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:8px;padding:6px 10px;border-radius:9px;background:var(--accent-soft);font-size:12px;">
-          <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;color:var(--text-2);">
-            <span>当前命中 <strong style="color:var(--accent);">${filtered.length}</strong> 例：</span>
-            ${CASES_STATE.cat !== '全部' ? `<span class="pill-mini xs accent" onclick="CASES_STATE.cat='全部';renderCasesListView(document.getElementById('studyScrollArea'))">${CASES_STATE.cat} ×</span>` : ''}
-            ${CASES_STATE.tech !== '全部' ? `<span class="pill-mini xs accent" onclick="CASES_STATE.tech='全部';renderCasesListView(document.getElementById('studyScrollArea'))">${CASES_STATE.tech} ×</span>` : ''}
-          </div>
-          <button class="pill-mini xs" onclick="CASES_STATE.cat='全部';CASES_STATE.tech='全部';CASES_STATE.pageLimit=40;renderCasesListView(document.getElementById('studyScrollArea'))">重置</button>
-        </div>
-      ` : ''}
+  area.innerHTML = `
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px;padding:3px;border-radius:10px;background:var(--surface);border:1px solid var(--border);">
+      <button class="pill-mini ${CASES_STATE.filterTab==='cat'?'accent':''}" style="border:none;padding:6px 8px;font-size:12.5px;font-weight:700;border-radius:7px;" onclick="CASES_STATE.filterTab='cat';renderCasesDynamicArea()">
+        按所问之事（12类）${CASES_STATE.cat!=='全部'?` · ${CASES_STATE.cat}`:''}
+      </button>
+      <button class="pill-mini ${CASES_STATE.filterTab==='tech'?'accent':''}" style="border:none;padding:6px 8px;font-size:12.5px;font-weight:700;border-radius:7px;" onclick="CASES_STATE.filterTab='tech';renderCasesDynamicArea()">
+        按知识点专攻（16技）${CASES_STATE.tech!=='全部'?` · ${CASES_STATE.tech}`:''}
+      </button>
     </div>
 
+    ${CASES_STATE.filterTab === 'cat' ? `
+      <div class="no-scrollbar" style="display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;">
+        ${CASE_CATEGORIES.map(c => `<button class="chip ${CASES_STATE.cat===c?'accent':''}" style="flex-shrink:0;padding:5px 10px;font-size:12.5px;" onclick="CASES_STATE.cat='${c}';CASES_STATE.pageLimit=40;renderCasesDynamicArea()">${c} (${catCounts[c] || 0})</button>`).join('')}
+      </div>
+    ` : `
+      <div style="font-size:11.5px;color:var(--text-3);margin-bottom:6px;line-height:1.45;">每例均由引擎真实装盘演算，一卦多技自动全标，点任意薄弱点即可专攻：</div>
+      <div class="no-scrollbar" style="display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;">
+        ${CASE_TECH_TAGS.map(t => `<button class="chip ${CASES_STATE.tech===t?'accent':''}" style="flex-shrink:0;padding:5px 10px;font-size:12.5px;" onclick="CASES_STATE.tech='${t}';CASES_STATE.pageLimit=40;renderCasesDynamicArea()">${t} (${techCounts[t] || 0})</button>`).join('')}
+      </div>
+    `}
+
+    ${hasActiveDual ? `
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:8px;padding:6px 10px;border-radius:9px;background:var(--accent-soft);font-size:12px;">
+        <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;color:var(--text-2);">
+          <span>当前命中 <strong style="color:var(--accent);">${filtered.length}</strong> 例：</span>
+          ${CASES_STATE.cat !== '全部' ? `<span class="pill-mini xs accent" onclick="CASES_STATE.cat='全部';renderCasesDynamicArea()">${CASES_STATE.cat} ×</span>` : ''}
+          ${CASES_STATE.tech !== '全部' ? `<span class="pill-mini xs accent" onclick="CASES_STATE.tech='全部';renderCasesDynamicArea()">${CASES_STATE.tech} ×</span>` : ''}
+        </div>
+        <button class="pill-mini xs" onclick="CASES_STATE.cat='全部';CASES_STATE.tech='全部';CASES_STATE.pageLimit=40;renderCasesDynamicArea()">重置</button>
+      </div>
+    ` : ''}
+
     ${!filtered.length ? `
-      <div class="card empty-box"><p>当前组合筛选下暂无案例，点上方「重置」查看全部 ${totalCount} 例真实卦案。</p></div>
-    ` : `<div style="display:flex;flex-direction:column;gap:9px;padding-top:8px;padding-bottom:18px;">
+      <div class="card empty-box" style="margin-top:10px;"><p>当前组合筛选下暂无案例，点上方「重置」查看全部 ${totalCount} 例真实卦案。</p></div>
+    ` : `<div style="display:flex;flex-direction:column;gap:9px;padding-top:10px;padding-bottom:18px;">
       ${shown.map(c => {
         const isRead = readSet.has(c.id);
         const mh = HEX_DATA?.byKey?.[c.mainKey];
@@ -254,7 +284,7 @@ function renderCasesListView(wrap) {
           </div>
           <div style="font-size:15px;font-weight:700;color:var(--text);line-height:1.45;margin-bottom:5px;">${idxNo}. ${escapeHtml(c.title)}</div>
           ${showTags.length ? `<div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:5px;">
-            ${showTags.map(t => `<span style="font-size:11px;padding:1.5px 6px;border-radius:5px;background:${CASES_STATE.tech===t?'var(--accent)':'var(--surface-2, rgba(128,128,128,0.1))'};color:${CASES_STATE.tech===t?'#fff':'var(--text-2)'};">${escapeHtml(t)}</span>`).join('')}
+            ${showTags.map(t => `<span style="font-size:11px;padding:1.5px 6px;border-radius:5px;background:${CASES_STATE.tech===t?'var(--accent)':'var(--surface-2, rgba(128,128,128,0.12))'};color:${CASES_STATE.tech===t?'var(--primary-fg)':'var(--text-2)'};">${escapeHtml(t)}</span>`).join('')}
             ${autoTags.length > 4 ? `<span style="font-size:11px;color:var(--text-3);">+${autoTags.length - 4}</span>` : ''}
           </div>` : ''}
           <div style="font-size:12.5px;color:var(--text-3);line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">${escapeHtml(c.bg)}</div>
@@ -262,7 +292,7 @@ function renderCasesListView(wrap) {
       }).join('')}
 
       ${filtered.length > CASES_STATE.pageLimit ? `
-        <button class="btn-secondary" style="width:100%;margin-top:4px;" onclick="CASES_STATE.pageLimit+=40;renderCasesListView(document.getElementById('studyScrollArea'))">
+        <button class="btn-secondary" style="width:100%;margin-top:4px;" onclick="CASES_STATE.pageLimit+=40;renderCasesDynamicArea()">
           加载更多案例（已显示 ${shown.length} / ${filtered.length} 例）
         </button>
       ` : ''}
@@ -341,10 +371,10 @@ function renderCasesDetailBody() {
         ${[5,4,3,2,1,0].map(i => {
           const r = exam.examRows[i], ls = LIU_SHEN[(lsStart + i) % 6], b = r.bian;
           const fuHtml = r.fushen
-            ? `<span class="fushen-tap" onclick="event.stopPropagation();openFushenPop('${escapeHtml(r.fushen.label)}','${escapeHtml(r.liuqin+r.branch+r.wx)}','${POS_CN[r.pos]}','${escapeHtml(r.fushen.wx || r.fushen.label.slice(-1))}','${r.wx}')">${escapeHtml(r.fushen.label)}</span>`
+            ? `<span class="fushen-tap" style="font-size:10.5px;letter-spacing:-0.02em;" onclick="event.stopPropagation();openFushenPop('${escapeHtml(r.fushen.label)}','${escapeHtml(r.liuqin+r.branch+r.wx)}','${POS_CN[r.pos]}','${escapeHtml(r.fushen.wx || r.fushen.label.slice(-1))}','${r.wx}')">${escapeHtml(r.fushen.label)}</span>`
             : '';
           return `<div class="ly-row ${r.isMov?'mov-row':''}" style="cursor:default;">
-            <span style="color:var(--text-3);font-size:12px;">${ls}</span>
+            <span style="color:var(--text-2);font-size:11.5px;">${ls}</span>
             <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${fuHtml}</span>
             <div class="ly-main-cell">
               <span class="yao-svg ${r.bit?'yang':'yin'} ${r.isMov?'mov':''}"></span>
@@ -385,6 +415,7 @@ function renderCasesDetailBody() {
         <button class="btn-secondary" ${prevCase ? `onclick="openCaseDetail('${prevCase.id}')"` : 'disabled style="opacity:0.4;"'}>‹ 上一例</button>
         <button class="btn-secondary" ${nextCase ? `onclick="openCaseDetail('${nextCase.id}')"` : 'disabled style="opacity:0.4;"'}>下一例 ›</button>
       </div>
+      ${String(c.id || '').startsWith('c_my_') ? `<button class="btn-secondary" style="width:100%;margin-top:10px;color:var(--seal);" onclick="deleteCustomRealCase('${c.id}')">删除此条自录案例</button>` : ''}
     </div>
   `;
 }
@@ -424,11 +455,11 @@ function openExtractCaseModal() {
         <div><label style="font-size:12px;color:var(--text-3);">出处（书名/自占）</label><input id="ncSource" class="form-input" style="margin-top:3px;" placeholder="如：《增删卜易》或自占反馈" value="个人藏书/自占实录" /></div>
       </div>
       <div style="margin-bottom:8px;"><label style="font-size:12px;color:var(--text-3);">案例标题</label><input id="ncTitle" class="form-input" style="margin-top:3px;" placeholder="如：寅月甲子日占合作开店" /></div>
-      <div style="display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:8px;margin-bottom:8px;">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
         <div><label style="font-size:12px;color:var(--text-3);">月建(单字)</label><input id="ncMonth" class="form-input" style="margin-top:3px;" value="寅" maxlength="1" /></div>
         <div><label style="font-size:12px;color:var(--text-3);">日干支</label><input id="ncDay" class="form-input" style="margin-top:3px;" value="甲子" maxlength="2" /></div>
-        <div><label style="font-size:12px;color:var(--text-3);">主卦</label><select id="ncHex" class="form-input" style="margin-top:3px;">${hexOpts}</select></div>
       </div>
+      <div style="margin-bottom:8px;"><label style="font-size:12px;color:var(--text-3);">主卦</label><select id="ncHex" class="form-input" style="margin-top:3px;">${hexOpts}</select></div>
       <div style="margin-bottom:8px;"><label style="font-size:12px;color:var(--text-3);">动爻（填 1-6 用逗号隔开，静卦留空）</label><input id="ncMov" class="form-input" style="margin-top:3px;" placeholder="例如：2,5 或留空" /></div>
       <div style="margin-bottom:8px;"><label style="font-size:12px;color:var(--text-3);">背景描述</label><textarea id="ncBg" class="form-input" rows="2" style="margin-top:3px;" placeholder="问什么事、当时什么情况..."></textarea></div>
       <div style="margin-bottom:8px;"><label style="font-size:12px;color:var(--text-3);">真实结局</label><textarea id="ncOutcome" class="form-input" rows="2" style="margin-top:3px;" placeholder="最后应验结果..."></textarea></div>
@@ -479,4 +510,13 @@ async function saveCustomRealCase() {
   showToast('已收录到真实案例库，并自动标好知识点！');
   renderCasesListView(document.getElementById('studyScrollArea'));
   openCaseDetail(newItem.id);
+}
+
+async function deleteCustomRealCase(caseId) {
+  if (!Array.isArray(state.settings.customCases)) return;
+  state.settings.customCases = state.settings.customCases.filter(x => x.id !== caseId);
+  await saveSettingsMeta();
+  closeOverlay('caseDetailOverlay');
+  showToast('已删除该条自录案例');
+  renderCasesListView(document.getElementById('studyScrollArea'));
 }
